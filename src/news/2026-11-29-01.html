@@ -1,0 +1,26 @@
+<!-- title: CloudWatch:AWSサービスのメトリクスを追加料金なしで OpenTelemetry 形式に拡張 -->
+<!-- category: 2026年11月 -->
+<!-- lead: CloudWatch が、AWS サービスのメトリクスを追加料金なしで OpenTelemetry 形式のデータに変換し、PromQL で検索できるようにしました。 -->
+<section class="chapter">
+<h2>1. 発表の内容</h2>
+<p>Amazon CloudWatch が、AWS の各サービスが出力するメトリクス(EC2 の CPUUtilization など)を、OpenTelemetry(監視データの業界標準の形式)のデータポイントとして扱える「基本エンリッチメント」を、追加料金なしで提供し始めました。エンリッチメントとは、元のデータに情報を付け足すことです。</p>
+<p>これまでの CloudWatch のメトリクスは、名前空間とディメンション(InstanceId など)で識別する独自の形式でした。基本エンリッチメントを有効にすると、リソースの ARN・クラウドプロバイダー・リージョン・アカウント ID が「リソース属性」として付き、元のディメンションはデータポイントの属性になります。これにより、Prometheus 系のクエリ言語である PromQL で AWS サービスのメトリクスを検索できます。</p>
+<p>リソースに付けたタグまで PromQL のラベルとして使いたい場合は、別の「リソースタグエンリッチメント」を選びます。こちらは有料(OTel Vended Metric Enrichment)で、レベルはいつでも切り替えられます。元のメトリクスは、従来の CloudWatch API でもこれまでどおり参照できます。CloudWatch Omni を設定すると基本エンリッチメントは既定で有効になり、そのほかのアカウントでもコンソール・AWS CLI・SDK から有効にできます。</p>
+<figure class="figure" data-diagram>
+grid 170 85
+node svc 0 0 blue "AWS サービス" "EC2 などの" "メトリクス"
+node enr 1.8 0 accent "基本拡張" "リソース情報を付与" "追加料金なし"
+node otel 3.6 0 ok "OTel 形式" "PromQL で検索"
+node api 1.8 1 box "従来の API" "そのまま利用可能"
+edge svc enr
+edge enr otel
+edge svc api dash
+<figcaption>図1 メトリクスにリソース情報を付けて OpenTelemetry 形式で扱えるようにする</figcaption>
+</figure>
+<dl>
+<dt>何がうれしいか</dt><dd>EC2 などの標準メトリクスとアプリケーション側の OpenTelemetry データを、同じ PromQL で検索・集計できます。</dd>
+<dt>試験・実務への影響</dt><dd>従来のメトリクスやアラームはそのまま使えます。試験では、標準メトリクスの確認とアラーム設定が基本です。OpenTelemetry や PromQL は、新しい監視の選択肢として名前を覚えておく程度で十分です。</dd>
+<dt>関連するページ</dt><dd><a href="../services/cloudwatch.html">CloudWatch</a>、<a href="../services/ec2.html">EC2</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-cloudwatch-opentelemetry-enrichment/">Amazon CloudWatch announces basic OpenTelemetry enrichment at no additional cost</a>(2026-11-27)</dd>
+</dl>
+</section>

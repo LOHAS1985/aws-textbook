@@ -1,0 +1,28 @@
+<!-- title: Network Firewall:アクセス制御と脅威防御を分ける Next Generation ポリシー -->
+<!-- category: 2026年11月 -->
+<!-- lead: Network Firewall に、アクセス制御用と脅威防御(IPS)用の2つの専用エンジンを持つ Next Generation ポリシーが加わりました。 -->
+<section class="chapter">
+<h2>1. 発表の内容</h2>
+<p>AWS Network Firewall は、VPC の通信を検査して許可・拒否するマネージドサービスです。従来の Classic ポリシーでは、「許可する通信を決めるアクセスルール」と「既知の脅威を検知する脅威ルール」を1つのステートフルエンジンで一緒に評価し、ルール容量も共有していました。</p>
+<p>新しい Next Generation ポリシーでは、同じファイアウォールの中に2つの専用エンジンが並びます。1つ目の「ファイアウォールエンジン」はアクセス制御を担当し、ルールで許可されない通信を既定でドロップします。2つ目の「IPS エンジン」(IPS は侵入防止システム)は、許可された通信だけを受け取り、AWS マネージドルールグループや自作のルールで脅威がないかを調べます。既定の動作は、前者が drop、後者が pass です。</p>
+<p>各エンジンが独自のルール容量を持つので、アクセスルールを増やしても脅威防御の容量は減りません。ネットワークチームがアクセスルール、セキュリティチームが脅威検知、と担当を分けることもできます。また、ファイアウォールエンジンは接続の進行(TCP ハンドシェイク、TLS Client Hello など)に合わせて各段階でルールを評価し、既定の drop は最初のパケットから効きます。ポリシーを検証できる新しい監視モードも用意されています。</p>
+<figure class="figure" data-diagram>
+grid 170 85
+node tr 0 0 blue "VPC の通信" "送信元から" "送信先へ"
+node fe 1.8 0 accent "FW エンジン" "アクセス制御" "既定は drop"
+node ips 3.6 0 accent "IPS エンジン" "脅威防御" "既定は pass"
+node ok 5.4 0 ok "通過" "許可かつ脅威なし"
+node ng 1.8 1 ng "ドロップ" "許可されない通信"
+edge tr fe
+edge fe ips "許可"
+edge ips ok
+edge fe ng dash
+<figcaption>図1 Next Generation ポリシーでは通信が2つの専用エンジンを順に通る</figcaption>
+</figure>
+<dl>
+<dt>何がうれしいか</dt><dd>アクセス制御と脅威防御を別々に設計・管理でき、片方のルールが増えてももう片方の容量を圧迫しません。</dd>
+<dt>試験・実務への影響</dt><dd>Network Firewall は VPC 境界で通信を検査するサービスで、セキュリティグループはインスタンス単位の許可リスト、という役割の違いが問われます。ポリシーの種類が増えたことを知っておくと、設問の選択肢を読み解きやすくなります。</dd>
+<dt>関連するページ</dt><dd><a href="../services/network-firewall.html">Network Firewall</a>、<a href="../services/vpc.html">VPC</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/jp/blogs/news/introducing-aws-network-firewall-next-generation-policy/">AWS Network Firewall の Next Generation ポリシーの紹介: アクセス制御と脅威防御を個別のエンジンで実現</a>(2026-11-27)</dd>
+</dl>
+</section>
