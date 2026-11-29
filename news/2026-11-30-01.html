@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ACM:Amazon N2 証明書で mTLS のクライアント認証用証明書を発行 | 2026年11月30日のAWSニュース | AWS教科書</title>
+<meta name="description" content="AWS Certificate Manager が、ブラウザー以外の相互 TLS(mTLS)などの認証に使える Amazon N2 証明書の発行に対応しました。">
+<script>
+// 表示設定(テーマ・文字サイズ)を、画面が描かれる前に反映する(設定画面は js/site.js)
+try {
+  var s = JSON.parse(localStorage.getItem("aws-textbook-prefs") || "{}");
+  if (s.theme) document.documentElement.setAttribute("data-theme", s.theme);
+  if (s.size) document.documentElement.setAttribute("data-size", s.size);
+} catch (e) {}
+</script>
+<link rel="stylesheet" href="../css/style.css">
+<link rel="icon" type="image/png" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1d2127" media="(prefers-color-scheme: dark)">
+<script>
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  navigator.serviceWorker.register("../sw.js").catch(function () {});
+}
+</script>
+<script src="../js/site.js" defer></script>
+</head>
+<body>
+<header class="site-header" id="top">
+  <div class="inner">
+    <a class="site-title" href="../index.html">AWS教科書</a>
+    <nav class="site-nav"><a href="../services/index.html">サービス</a><a href="../terms/index.html">用語</a><a href="../usecases/index.html">運用シナリオ</a><a href="../news/index.html" class="current">ニュース</a><a href="../exams/index.html">AWS認定資格</a><a href="../links.html">公式リンク</a></nav>
+  </div>
+</header>
+<main>
+<div class="page-head hero">
+  <div class="hero-text">
+  <a class="category" href="index.html#cat1">2026年11月</a>
+  <p class="news-date"><time datetime="2026-11-30">2026年11月30日</time>のAWSニュース</p>
+  <h1>ACM:Amazon N2 証明書で mTLS のクライアント認証用証明書を発行</h1>
+  <p class="lead">AWS Certificate Manager が、ブラウザー以外の相互 TLS(mTLS)などの認証に使える Amazon N2 証明書の発行に対応しました。</p>
+  <p class="updated">最終更新:<time datetime="2026-11-30">2026-11-30</time></p>
+  </div>
+</div>
+<section class="chapter">
+<h2 id="c1">1. 発表の内容<a class="anchor" href="#c1" aria-label="この見出しへのリンク">#</a></h2>
+<p>AWS Certificate Manager(ACM)が、mTLS(相互 TLS。サーバーだけでなくクライアントも証明書で身元を示す方式)などの、ブラウザー以外の認証に使える「Amazon N2 証明書」を発行できるようになりました。</p>
+<p>背景には、ACM のパブリック証明書がウェブの証明書に関する業界の決まり(WebPKI)に合わせて、クライアント認証の用途を含まなくなったことがあります。そのため、取引先のクライアントに自分の API を呼び出してもらう場合などは、これまで自前のプライベート認証局(CA)を作り、相手に信頼してもらう運用ルールまで自分で決める必要がありました。</p>
+<p>Amazon N2 証明書は、パブリック証明書と同じ Amazon Trust Services が運営する「Amazon N2 CA」から発行されます。相手は Amazon N2 のルート証明書を自分の信頼ストア(信頼する証明書の一覧)に追加するだけで、証明書を検証できます。有効期間は最長 395 日で、ACM が自動更新します。AWS のサービスは更新後の証明書を自動で使い、自分のクライアントやサーバーにエクスポートして使うこともできます。料金は証明書に含まれるドメイン名ごとに発生し、AWS のサービスと組み合わせて使う場合も同じです。ACM が使える商用リージョンすべてで利用できます。</p>
+<figure class="figure">
+<div class="fig-scroll">
+<svg viewBox="0 0 888 116" style="max-width:888px;min-width:710px" role="img" aria-label="図1 mTLS 用の証明書を、自前の CA なしで取引先に信頼してもらえる"><defs><marker id="dgnews-2026-11-30-01-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
+<g data-node="before">
+<rect x="34" y="40" width="150" height="52" rx="8" class="dg-box"/>
+<text x="109" y="62" text-anchor="middle" class="dg-t">これまで</text>
+<text x="109" y="80" text-anchor="middle" class="dg-s">自前の CA を作り</text>
+</g>
+<g data-node="after">
+<rect x="374" y="40" width="150" height="52" rx="8" class="dg-ok"/>
+<text x="449" y="62" text-anchor="middle" class="dg-t">これから</text>
+<text x="449" y="80" text-anchor="middle" class="dg-s">Amazon N2 証明書</text>
+</g>
+<g data-node="peer">
+<rect x="714" y="40" width="150" height="52" rx="8" class="dg-blue"/>
+<text x="789" y="62" text-anchor="middle" class="dg-t">取引先</text>
+<text x="789" y="80" text-anchor="middle" class="dg-s">N2 ルートを</text>
+</g>
+<path d="M184.0,66.5 L374.0,66.5" class="dg-line" marker-end="url(#dgnews-2026-11-30-01-1)"/>
+<text x="279" y="70" text-anchor="middle" class="dg-s dg-halo">今回の発表</text>
+<path d="M524.0,66.5 L714.0,66.5" class="dg-line" marker-end="url(#dgnews-2026-11-30-01-1)"/>
+<text x="619" y="70" text-anchor="middle" class="dg-s dg-halo">検証</text>
+</svg>
+</div>
+<figcaption>図1 mTLS 用の証明書を、自前の CA なしで取引先に信頼してもらえる</figcaption>
+</figure>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
+<dl>
+<dt>何がうれしいか</dt><dd>取引先など社外のクライアントとの mTLS を、CA の運用や信頼ルールの整備なしで始められます。更新は ACM に任せられます。</dd>
+<dt>試験・実務への影響</dt><dd>試験の基本は、ACM のパブリック証明書を ELB や CloudFront に付けて TLS を終端する構成です。社内向けのクライアント認証は AWS Private CA、社外向けは Amazon N2 証明書、という使い分けを知っておくと役立ちます。</dd>
+<dt>関連するページ</dt><dd><a href="../services/acm.html">ACM</a>、<a href="../services/private-ca.html">Private CA</a>、<a href="../terms/tls-termination.html">TLS 終端</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/11/acm-amazon-n2-certificates/">AWS Certificate Manager now supports Amazon N2 certificates for mTLS</a>(2026-11-21)</dd>
+</dl>
+</section>
+<nav class="pager">
+  <span class="prev empty"></span>
+  <a class="toc" href="index.html">目次へ戻る</a>
+  <a class="next" href="2026-11-30-02.html"><span class="label">次へ → 2026年11月30日</span>CloudWatch:Query Studio でクエリを保存して再利用</a>
+</nav>
+</main>
+<a class="to-top" href="#top" aria-label="ページの先頭へ">↑</a>
+</body>
+</html>
