@@ -1,0 +1,25 @@
+<!-- title: S3:既定のストレージクラスに Intelligent-Tiering を設定可能に -->
+<!-- category: 2026年12月 -->
+<!-- lead: S3 の汎用バケットで、ストレージクラスを指定せずに保存したオブジェクトを、S3 Standard ではなく S3 Intelligent-Tiering に入れる設定ができるようになりました。 -->
+<section class="chapter">
+<h2>1. 発表の内容</h2>
+<p>Amazon S3 の汎用バケットに「既定のストレージクラス」を設定できるようになり、S3 Intelligent-Tiering を選べます。ストレージクラスとは、オブジェクトの保存方法と料金の区分のことです。S3 Intelligent-Tiering は、アクセスの頻度に応じてオブジェクトを自動で別の階層へ移し、保存コストを下げるクラスで、取り出し料金はかかりません。</p>
+<p>これまで、アップロード時にクラスを指定しない PUT リクエストは、すべて S3 Standard に保存されました。今回の設定をすると、クラスのヘッダーがないリクエストは S3 Intelligent-Tiering に保存されます。クラスを明示したリクエストはこれまでどおり動くので、既存のアップロード用コードやクライアント、外部のツールを変えずに、バケット側で保存先を決められます。設定は S3 コンソール、AWS CLI、SDK から行えます。全リージョンで、追加料金なしに(S3 Intelligent-Tiering の通常料金のみで)使えます。</p>
+<figure class="figure" data-diagram>
+grid 170 85
+node up 0 0 blue "アップロード" "クラスの指定なし"
+node before 2 0 box "これまで" "S3 Standard に保存"
+node after 2 1 ok "これから" "バケットの既定が" "Intelligent-Tiering"
+node tier 4 1 accent "自動で階層移動" "アクセスに応じて" "コストを最適化"
+edge up before "従来"
+edge up after "既定を設定"
+edge after tier
+<figcaption>図1 クラスを指定しない保存の行き先を、バケットの設定で変えられる</figcaption>
+</figure>
+<dl>
+<dt>何がうれしいか</dt><dd>アクセス頻度が読めないデータを、コードを直さずに低コストな保存先へ誘導できます。ライフサイクルルールで後から移すより手間が少なくなります。</dd>
+<dt>試験・実務への影響</dt><dd>ストレージクラスの選び方(頻度が不明なら Intelligent-Tiering、長期保管なら Glacier 系)は定番の出題です。「コードを変えずに既定を変える」という新しい手段があることを覚えておくとよいでしょう。</dd>
+<dt>関連するページ</dt><dd><a href="../services/s3.html">S3</a>、<a href="../terms/storage-types.html">ストレージの種類</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-s3-intelligent-tiering-default-storage-class/">Amazon S3 now supports setting S3 Intelligent-Tiering as the default storage class</a>(2026-11-29)</dd>
+</dl>
+</section>

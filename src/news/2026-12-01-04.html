@@ -1,0 +1,26 @@
+<!-- title: AWS Backup:オンプレミスと自己管理ワークロードの保護に対応 -->
+<!-- category: 2026年12月 -->
+<!-- lead: AWS Backup が、オンプレミスの物理サーバー・NAS・VMware 仮想マシンや、Oracle・SQL Server のデータベースも同じバックアップ方針で保護できるようになりました。 -->
+<section class="chapter">
+<h2>1. 発表の内容</h2>
+<p>AWS Backup が、Cohesity のデータ保護技術を使って、オンプレミスのリソースや AWS 上の自己管理ワークロードにも対応しました。対象は、オンプレミスの物理サーバー、NAS(ネットワーク接続のファイルサーバー)、VMware 仮想マシンと、オンプレミスまたは AWS 上の自己管理で動く Oracle・Microsoft SQL Server のデータベースです。</p>
+<p>しくみは、オンプレミスの拠点または Amazon VPC に、Cohesity と作った「仮想バックアップアプライアンス」を置きます。このアプライアンスが、重複排除や、データベース標準の方式を使ったバックアップをその場で行うので、復旧も速くなります。さらに、復旧ポイントを AWS Backup の標準のボールト、または論理的エアギャップボールトにコピーでき、変更や削除ができない隔離された保管でランサムウェア対策になります。利用は従量課金で、長期保存にはコールドストレージでコストを下げられます。</p>
+<p>始めるには、AWS Backup のコンソールか CLI でアプライアンスをダウンロードして環境に配置し、守りたいリソースを登録して、バックアップ計画に割り当てます。以降は AWS 上のリソースと同じ画面で管理できます。</p>
+<figure class="figure" data-diagram>
+grid 170 85
+node src 0 0 blue "オンプレミス" "物理サーバー・NAS" "VMware・DB"
+node app 1.8 0 accent "バックアップ" "アプライアンス" "ローカルで取得"
+node vault 3.6 0 ok "AWS Backup" "ボールトにコピー" "エアギャップも可"
+node plan 3.6 1 box "バックアップ計画" "AWS のリソースと" "同じ方針で管理"
+edge src app
+edge app vault "復旧ポイント"
+edge plan app dash
+<figcaption>図1 オンプレミスの機器も、AWS のバックアップ方針とボールトで守れる</figcaption>
+</figure>
+<dl>
+<dt>何がうれしいか</dt><dd>AWS とオンプレミスで別々だったバックアップ運用を1つにまとめられます。隔離されたボールトに置けるので、ランサムウェアへの備えも強化できます。</dd>
+<dt>試験・実務への影響</dt><dd>バックアップ計画・ボールト・ボールトロック・クロスリージョンコピーは、信頼性・事業継続の定番です。ハイブリッド環境でも同じ方式で守れる、という選択肢が加わりました。</dd>
+<dt>関連するページ</dt><dd><a href="../services/backup.html">AWS Backup</a>、<a href="../services/storage-gateway.html">Storage Gateway</a>、<a href="../services/elastic-disaster-recovery.html">Elastic Disaster Recovery</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/11/aws-backup-on-premises-self-managed-workloads/">AWS Backup now protects on-premises and self-managed workloads</a>(2026-11-29)</dd>
+</dl>
+</section>
