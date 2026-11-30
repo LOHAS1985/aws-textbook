@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S3:既定のストレージクラスに Intelligent-Tiering を設定可能に | 2026年12月1日のAWSニュース | AWS教科書</title>
+<meta name="description" content="S3 の汎用バケットで、ストレージクラスを指定せずに保存したオブジェクトを、S3 Standard ではなく S3 Intelligent-Tiering に入れる設定ができるようになりました。">
+<script>
+// 表示設定(テーマ・文字サイズ)を、画面が描かれる前に反映する(設定画面は js/site.js)
+try {
+  var s = JSON.parse(localStorage.getItem("aws-textbook-prefs") || "{}");
+  if (s.theme) document.documentElement.setAttribute("data-theme", s.theme);
+  if (s.size) document.documentElement.setAttribute("data-size", s.size);
+} catch (e) {}
+</script>
+<link rel="stylesheet" href="../css/style.css">
+<link rel="icon" type="image/png" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1d2127" media="(prefers-color-scheme: dark)">
+<script>
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  navigator.serviceWorker.register("../sw.js").catch(function () {});
+}
+</script>
+<script src="../js/site.js" defer></script>
+</head>
+<body>
+<header class="site-header" id="top">
+  <div class="inner">
+    <a class="site-title" href="../index.html">AWS教科書</a>
+    <nav class="site-nav"><a href="../services/index.html">サービス</a><a href="../terms/index.html">用語</a><a href="../usecases/index.html">運用シナリオ</a><a href="../news/index.html" class="current">ニュース</a><a href="../exams/index.html">AWS認定資格</a><a href="../links.html">公式リンク</a></nav>
+  </div>
+</header>
+<main>
+<div class="page-head hero">
+  <div class="hero-text">
+  <a class="category" href="index.html#cat1">2026年12月</a>
+  <p class="news-date"><time datetime="2026-12-01">2026年12月1日</time>のAWSニュース</p>
+  <h1>S3:既定のストレージクラスに Intelligent-Tiering を設定可能に</h1>
+  <p class="lead">S3 の汎用バケットで、ストレージクラスを指定せずに保存したオブジェクトを、S3 Standard ではなく S3 Intelligent-Tiering に入れる設定ができるようになりました。</p>
+  <p class="updated">最終更新:<time datetime="2026-12-01">2026-12-01</time></p>
+  </div>
+</div>
+<section class="chapter">
+<h2 id="c1">1. 発表の内容<a class="anchor" href="#c1" aria-label="この見出しへのリンク">#</a></h2>
+<p>Amazon S3 の汎用バケットに「既定のストレージクラス」を設定できるようになり、S3 Intelligent-Tiering を選べます。ストレージクラスとは、オブジェクトの保存方法と料金の区分のことです。S3 Intelligent-Tiering は、アクセスの頻度に応じてオブジェクトを自動で別の階層へ移し、保存コストを下げるクラスで、取り出し料金はかかりません。</p>
+<p>これまで、アップロード時にクラスを指定しない PUT リクエストは、すべて S3 Standard に保存されました。今回の設定をすると、クラスのヘッダーがないリクエストは S3 Intelligent-Tiering に保存されます。クラスを明示したリクエストはこれまでどおり動くので、既存のアップロード用コードやクライアント、外部のツールを変えずに、バケット側で保存先を決められます。設定は S3 コンソール、AWS CLI、SDK から行えます。全リージョンで、追加料金なしに(S3 Intelligent-Tiering の通常料金のみで)使えます。</p>
+<figure class="figure">
+<div class="fig-scroll">
+<svg viewBox="0 0 888 202" style="max-width:888px;min-width:710px" role="img" aria-label="図1 クラスを指定しない保存の行き先を、バケットの設定で変えられる"><defs><marker id="dgnews-2026-12-01-03-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
+<g data-node="up">
+<rect x="34" y="40" width="150" height="52" rx="8" class="dg-blue"/>
+<text x="109" y="62" text-anchor="middle" class="dg-t">アップロード</text>
+<text x="109" y="80" text-anchor="middle" class="dg-s">クラスの指定なし</text>
+</g>
+<g data-node="before">
+<rect x="374" y="40" width="150" height="52" rx="8" class="dg-box"/>
+<text x="449" y="62" text-anchor="middle" class="dg-t">これまで</text>
+<text x="449" y="80" text-anchor="middle" class="dg-s">S3 Standard に保存</text>
+</g>
+<g data-node="after">
+<rect x="374" y="126" width="150" height="52" rx="8" class="dg-ok"/>
+<text x="449" y="147" text-anchor="middle" class="dg-t">これから</text>
+<text x="449" y="165" text-anchor="middle" class="dg-s">バケットの既定が</text>
+</g>
+<g data-node="tier">
+<rect x="714" y="126" width="150" height="52" rx="8" class="dg-accent"/>
+<text x="789" y="147" text-anchor="middle" class="dg-tb">自動で階層移動</text>
+<text x="789" y="165" text-anchor="middle" class="dg-s">アクセスに応じて</text>
+</g>
+<path d="M184.0,66.5 L374.0,66.5" class="dg-line" marker-end="url(#dgnews-2026-12-01-03-1)"/>
+<text x="279" y="70" text-anchor="middle" class="dg-s dg-halo">従来</text>
+<path d="M184.0,85.2 L374.0,132.8" class="dg-line" marker-end="url(#dgnews-2026-12-01-03-1)"/>
+<text x="279" y="113" text-anchor="middle" class="dg-s dg-halo">既定を設定</text>
+<path d="M524.0,151.5 L714.0,151.5" class="dg-line" marker-end="url(#dgnews-2026-12-01-03-1)"/>
+</svg>
+</div>
+<figcaption>図1 クラスを指定しない保存の行き先を、バケットの設定で変えられる</figcaption>
+</figure>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
+<dl>
+<dt>何がうれしいか</dt><dd>アクセス頻度が読めないデータを、コードを直さずに低コストな保存先へ誘導できます。ライフサイクルルールで後から移すより手間が少なくなります。</dd>
+<dt>試験・実務への影響</dt><dd>ストレージクラスの選び方(頻度が不明なら Intelligent-Tiering、長期保管なら Glacier 系)は定番の出題です。「コードを変えずに既定を変える」という新しい手段があることを覚えておくとよいでしょう。</dd>
+<dt>関連するページ</dt><dd><a href="../services/s3.html">S3</a>、<a href="../terms/storage-types.html">ストレージの種類</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-s3-intelligent-tiering-default-storage-class/">Amazon S3 now supports setting S3 Intelligent-Tiering as the default storage class</a>(2026-11-29)</dd>
+</dl>
+</section>
+<nav class="pager">
+  <a class="prev" href="2026-12-01-02.html"><span class="label">← 前へ 2026年12月1日</span>ACM:組織全体の証明書を一元管理する Essentials・Pro プラン</a>
+  <a class="toc" href="index.html">目次へ戻る</a>
+  <a class="next" href="2026-12-01-04.html"><span class="label">次へ → 2026年12月1日</span>AWS Backup:オンプレミスと自己管理ワークロードの保護に対応</a>
+</nav>
+</main>
+<a class="to-top" href="#top" aria-label="ページの先頭へ">↑</a>
+</body>
+</html>
