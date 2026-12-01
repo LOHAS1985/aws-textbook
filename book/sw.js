@@ -1,6 +1,6 @@
 // build.py が生成するファイル(直接編集しない)
 var PREFIX = "aws-textbook-";
-var CACHE = PREFIX + "024bf6ca54d3";
+var CACHE = PREFIX + "49299e2f742d";
 var FILES = {
 "chooser.html": "c97892d13e35",
 "compare.html": "d20b709f92d7",
@@ -221,7 +221,7 @@ var FILES = {
 "icons/services/waf.svg": "e67f918f21cf",
 "icons/services/well-architected-tool.svg": "1a660c904e61",
 "icons/services/xray.svg": "49c3a0c3f4e8",
-"index.html": "549cbfbd2fc2",
+"index.html": "0608c9993234",
 "js/glossary.js": "75cc97bdae0c",
 "js/mypage.js": "acda7541b712",
 "js/quiz.js": "74c52b201b64",
@@ -448,7 +448,7 @@ var FILES = {
 "news/2026-11-30-02.html": "6fd3fa50f309",
 "news/2026-11-30-03.html": "9a5c34a0d548",
 "news/2026-11-30.html": "aa0fe54fd093",
-"news/2026-12-01-01.html": "98f437814f8c",
+"news/2026-12-01-01.html": "454a66914fb5",
 "news/2026-12-01-02.html": "13fb5be37516",
 "news/2026-12-01-03.html": "5152a2ae677d",
 "news/2026-12-01-04.html": "8f6fa30f157b",
@@ -456,10 +456,17 @@ var FILES = {
 "news/2026-12-01-06.html": "5696f9881fb4",
 "news/2026-12-01-07.html": "b3fc6bfad008",
 "news/2026-12-01.html": "b697f709259d",
-"news/index.html": "0b9b632dc1bb",
+"news/2026-12-02-01.html": "677f61e6b5f0",
+"news/2026-12-02-02.html": "b3b3034156b9",
+"news/2026-12-02-03.html": "a61da35030b3",
+"news/2026-12-02-04.html": "12762f435f14",
+"news/2026-12-02-05.html": "8a69554eb796",
+"news/2026-12-02-06.html": "11c60aabbec8",
+"news/2026-12-02.html": "3064e583108e",
+"news/index.html": "bd2e60fd7ca4",
 "questions/dea-c01.html": "597c478d394b",
 "questions/index.html": "61dcbc436f23",
-"search.json": "de59c9dfe825",
+"search.json": "65d9eecb05d4",
 "services/acm.html": "a18fb4552f67",
 "services/amazon-q.html": "385700c27432",
 "services/amplify.html": "bf1d34c8e1ed",

@@ -1,0 +1,25 @@
+<!-- title: EBS:マルチ AZ ボリュームで2つの AZ に同期レプリケーション -->
+<!-- category: 2026年12月 -->
+<!-- lead: EBS ボリュームの書き込みを2つのアベイラビリティーゾーンへ同期で複製でき、障害時は API 1回でスタンバイ側に切り替えられるようになりました。 -->
+<section class="chapter">
+<h2>1. 発表の内容</h2>
+<p>これまで EBS ボリュームのデータは、1つのアベイラビリティーゾーン(AZ)の中で複製されるだけでした。そのため AZ 全体の障害に備えるには、スナップショットを別の AZ に復元するか、アプリケーション側で AZ をまたぐレプリケーションを自前で組む必要がありました。</p>
+<p>今回の「マルチ AZ ボリューム」では、スタンバイにする AZ を選ぶと、EBS が書き込みを2つの独立した AZ へ同期的に(両方に書けてから完了とする方式で)複製します。対象は gp3 と io2 です。障害時やメンテナンス時には、API を1回呼ぶだけでスタンバイ側へフェイルオーバーできます。同期で複製するので、データを失わない復旧(RPO ゼロ)になります。耐久性は、io2 で 99.99999999%、gp3 で 99.9999% と案内されています。</p>
+<figure class="figure" data-diagram>
+grid 170 85
+node ec2 0 0 blue "EC2" "(AZ-a)"
+node vol 1.7 0 accent "プライマリ" "ボリューム" "(AZ-a)"
+node sby 3.4 0 ok "スタンバイ" "ボリューム" "(AZ-c)"
+node old 1.7 1 box "これまで" "同じ AZ 内だけ" "で複製"
+edge ec2 vol "書き込み"
+edge vol sby "同期レプリケーション"
+edge old vol dash
+<figcaption>図1 書き込みを2つの AZ に同期で複製し、障害時は API 1回で切り替える</figcaption>
+</figure>
+<dl>
+<dt>何がうれしいか</dt><dd>AZ をまたぐ複製の仕組みを自前で作らずに、RPO ゼロに近い構成を取れます。使い慣れた EBS の API のまま使えます。</dd>
+<dt>試験・実務への影響</dt><dd>「単一 AZ の障害に耐えたい」という要件で、これまでは複数 AZ に EC2 を置いてスナップショットで復元する構成が定番でした。スタンバイ AZ に同期複製する選択肢が加わったので、RPO・RTO の違いで選び分けます。</dd>
+<dt>関連するページ</dt><dd><a href="../services/ebs.html">Amazon EBS</a>、<a href="../services/ec2.html">Amazon EC2</a>、<a href="../services/backup.html">AWS Backup</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/11/ebs-multi-az-volumes">Amazon EBS now supports multi-Availability Zone volumes</a>(2026-11-30)</dd>
+</dl>
+</section>

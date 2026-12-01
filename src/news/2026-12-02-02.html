@@ -1,0 +1,24 @@
+<!-- title: EBS:使った分だけ課金される Adaptive Volumes -->
+<!-- category: 2026年12月 -->
+<!-- lead: 新しい gp3a・io2a ボリュームは、確保したサイズではなく実際に保存したデータ量に応じて、ストレージ料金がかかります。 -->
+<section class="chapter">
+<h2>1. 発表の内容</h2>
+<p>EBS ボリュームの料金は、これまで「確保したサイズ」に対してかかっていました。将来の増加に備えて大きめに作ると、使っていない分も払うことになり、小さく作ると後でサイズ変更の手間がかかるのが悩みでした。</p>
+<p>新しい「Adaptive Volumes」は、保存しているデータの量に対して課金されます。汎用 SSD の gp3a と、プロビジョンド IOPS の io2a の2種類があります。性能と耐久性は gp3・io2 と同じで、gp3a は 250 GB を超えるボリュームで gp3 より最大50%、io2a は io2 より最大25%、費用を下げられると案内されています。</p>
+<p>ストレージと性能は別々に課金されます。性能(IOPS・スループット)は必要な分を指定して払い、gp3a には gp3 のような基本の IOPS・スループットは含まれません。TRIM(不要になったブロックを OS がストレージに伝える仕組み)が既定で有効なので、データを消せば料金も下がります。使用量は CloudWatch の VolumeConsumedBytes メトリクスで確認できます。</p>
+<figure class="figure" data-diagram>
+grid 170 85
+node before 0 0 box "gp3 など" "確保したサイズ" "に課金"
+node after 1.8 0 ok "gp3a・io2a" "保存したデータ量" "に課金"
+node perf 3.6 0 accent "性能は別に" "指定して課金" "IOPS・スループット"
+edge before after "今回の発表"
+edge after perf "分離"
+<figcaption>図1 ストレージ料金は使用量ベース、性能は別に指定する</figcaption>
+</figure>
+<dl>
+<dt>何がうれしいか</dt><dd>将来の増加を見込んで大きなボリュームを作っても、使っていない分は払わずに済みます。オンプレミスの容量の考え方(シンプロビジョニング)に近い使い方ができます。</dd>
+<dt>試験・実務への影響</dt><dd>EBS のコスト最適化では、これまでボリュームタイプの変更やサイズの見直しが定番でした。「確保サイズ課金」と「使用量課金」の違いが比べるポイントになります。</dd>
+<dt>関連するページ</dt><dd><a href="../services/ebs.html">Amazon EBS</a>、<a href="../services/cloudwatch.html">Amazon CloudWatch</a>、<a href="../services/ec2.html">Amazon EC2</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/11/ebs-adaptive-volumes">Amazon EBS announces Adaptive Volumes</a>(2026-11-30)</dd>
+</dl>
+</section>

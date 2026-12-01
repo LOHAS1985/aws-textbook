@@ -1,0 +1,25 @@
+<!-- title: IAM:AI エージェントとワークロードに固有の ID(プレビュー) -->
+<!-- category: 2026年12月 -->
+<!-- lead: IAM のロールに加えて、エージェントやワークロードごとに検証可能な ID を持たせ、ポリシーでの指定や CloudTrail での監査ができるようになります。 -->
+<section class="chapter">
+<h2>1. 発表の内容</h2>
+<p>アプリケーションや AI エージェントのような人以外の呼び出し元(ワークロード)は、IAM ロールを使って AWS にアクセスします。ただしロールは「何ができるか」を決めるもので、同じロールを複数のワークロードが使うと、「どれが呼んだのか」が分かりにくくなります。</p>
+<p>今回のプレビューでは、ロールの上に、エージェントやワークロードごとの「ID」を持たせられます。名前は自社の業務に合わせて付けられ、標準規格の SPIFFE に沿っています。ワークロードを動かすサービス(Amazon EKS・Bedrock AgentCore など)が正しいことを確認してから ID が発行され、有効期間の短い認証情報(JWT や X.509 証明書)が自動で更新されます。ID は IAM ポリシーで指定でき、CloudTrail で監査できます。</p>
+<figure class="figure" data-diagram>
+grid 170 85
+node wl 0 0 blue "エージェント" "ワークロード"
+node id 1.8 0 accent "固有の ID" "短期の認証情報" "自動更新"
+node role 3.6 0 ok "IAM ロール" "できることを決める"
+node log 1.8 1 box "CloudTrail" "どの ID が呼んだか" "を監査"
+edge wl id "サービスが検証"
+edge id role
+edge id log dash
+<figcaption>図1 ロールは権限、ID は「誰が呼んだか」を示す</figcaption>
+</figure>
+<dl>
+<dt>何がうれしいか</dt><dd>特定のエージェントだけにアクセスを許可したり、操作履歴を ID 単位でたどったりできます。保存した秘密情報なしで、AWS の外のサービスにも認証できます。</dd>
+<dt>試験・実務への影響</dt><dd>最小権限の原則と、一時的な認証情報を使う考え方の延長です。ロールと CloudTrail による監査という基本は変わりません。プレビューのため、試験に出る段階ではありません。</dd>
+<dt>関連するページ</dt><dd><a href="../services/iam.html">AWS IAM</a>、<a href="../services/cloudtrail.html">AWS CloudTrail</a>、<a href="../services/eks.html">Amazon EKS</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/aws-iam-agent-workload-identity/">AWS Identity and Access Management (IAM) announces support for agent and workload identity</a>(2026-12-01)</dd>
+</dl>
+</section>
