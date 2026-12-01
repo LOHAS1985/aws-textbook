@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EBS:マルチ AZ ボリュームで2つの AZ に同期レプリケーション | 2026年12月2日のAWSニュース | AWS教科書</title>
+<meta name="description" content="EBS ボリュームの書き込みを2つのアベイラビリティーゾーンへ同期で複製でき、障害時は API 1回でスタンバイ側に切り替えられるようになりました。">
+<script>
+// 表示設定(テーマ・文字サイズ)を、画面が描かれる前に反映する(設定画面は js/site.js)
+try {
+  var s = JSON.parse(localStorage.getItem("aws-textbook-prefs") || "{}");
+  if (s.theme) document.documentElement.setAttribute("data-theme", s.theme);
+  if (s.size) document.documentElement.setAttribute("data-size", s.size);
+} catch (e) {}
+</script>
+<link rel="stylesheet" href="../css/style.css">
+<link rel="icon" type="image/png" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1d2127" media="(prefers-color-scheme: dark)">
+<script>
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  navigator.serviceWorker.register("../sw.js").catch(function () {});
+}
+</script>
+<script src="../js/site.js" defer></script>
+</head>
+<body>
+<header class="site-header" id="top">
+  <div class="inner">
+    <a class="site-title" href="../index.html">AWS教科書</a>
+    <nav class="site-nav"><a href="../services/index.html">サービス</a><a href="../terms/index.html">用語</a><a href="../usecases/index.html">運用シナリオ</a><a href="../news/index.html" class="current">ニュース</a><a href="../exams/index.html">AWS認定資格</a><a href="../links.html">公式リンク</a></nav>
+  </div>
+</header>
+<main>
+<div class="page-head hero">
+  <div class="hero-text">
+  <a class="category" href="index.html#cat1">2026年12月</a>
+  <p class="news-date"><time datetime="2026-12-02">2026年12月2日</time>のAWSニュース</p>
+  <h1>EBS:マルチ AZ ボリュームで2つの AZ に同期レプリケーション</h1>
+  <p class="lead">EBS ボリュームの書き込みを2つのアベイラビリティーゾーンへ同期で複製でき、障害時は API 1回でスタンバイ側に切り替えられるようになりました。</p>
+  <p class="updated">最終更新:<time datetime="2026-12-02">2026-12-02</time></p>
+  </div>
+</div>
+<section class="chapter">
+<h2 id="c1">1. 発表の内容<a class="anchor" href="#c1" aria-label="この見出しへのリンク">#</a></h2>
+<p>これまで EBS ボリュームのデータは、1つのアベイラビリティーゾーン(AZ)の中で複製されるだけでした。そのため AZ 全体の障害に備えるには、スナップショットを別の AZ に復元するか、アプリケーション側で AZ をまたぐレプリケーションを自前で組む必要がありました。</p>
+<p>今回の「マルチ AZ ボリューム」では、スタンバイにする AZ を選ぶと、EBS が書き込みを2つの独立した AZ へ同期的に(両方に書けてから完了とする方式で)複製します。対象は gp3 と io2 です。障害時やメンテナンス時には、API を1回呼ぶだけでスタンバイ側へフェイルオーバーできます。同期で複製するので、データを失わない復旧(RPO ゼロ)になります。耐久性は、io2 で 99.99999999%、gp3 で 99.9999% と案内されています。</p>
+<figure class="figure">
+<div class="fig-scroll">
+<svg viewBox="0 0 786 202" style="max-width:786px;min-width:629px" role="img" aria-label="図1 書き込みを2つの AZ に同期で複製し、障害時は API 1回で切り替える"><defs><marker id="dgnews-2026-12-02-01-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
+<g data-node="ec2">
+<rect x="34" y="40" width="150" height="52" rx="8" class="dg-blue"/>
+<text x="109" y="62" text-anchor="middle" class="dg-t">EC2</text>
+<text x="109" y="80" text-anchor="middle" class="dg-s">(AZ-a)</text>
+</g>
+<g data-node="vol">
+<rect x="323" y="40" width="150" height="52" rx="8" class="dg-accent"/>
+<text x="398" y="62" text-anchor="middle" class="dg-tb">プライマリ</text>
+<text x="398" y="80" text-anchor="middle" class="dg-s">ボリューム</text>
+</g>
+<g data-node="sby">
+<rect x="612" y="40" width="150" height="52" rx="8" class="dg-ok"/>
+<text x="687" y="62" text-anchor="middle" class="dg-t">スタンバイ</text>
+<text x="687" y="80" text-anchor="middle" class="dg-s">ボリューム</text>
+</g>
+<g data-node="old">
+<rect x="323" y="126" width="150" height="52" rx="8" class="dg-box"/>
+<text x="398" y="147" text-anchor="middle" class="dg-t">これまで</text>
+<text x="398" y="165" text-anchor="middle" class="dg-s">同じ AZ 内だけ</text>
+</g>
+<path d="M184.0,66.5 L323.0,66.5" class="dg-line" marker-end="url(#dgnews-2026-12-02-01-1)"/>
+<text x="254" y="70" text-anchor="middle" class="dg-s dg-halo">書き込み</text>
+<path d="M473.0,66.5 L612.0,66.5" class="dg-line" marker-end="url(#dgnews-2026-12-02-01-1)"/>
+<text x="542" y="70" text-anchor="middle" class="dg-s dg-halo">同期レプリケーション</text>
+<path d="M398.0,125.5 L398.0,92.5" class="dg-line dg-dash" marker-end="url(#dgnews-2026-12-02-01-1)"/>
+</svg>
+</div>
+<figcaption>図1 書き込みを2つの AZ に同期で複製し、障害時は API 1回で切り替える</figcaption>
+</figure>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span><span class="fig-item"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true" focusable="false" style="vertical-align:-1px"><line x1="1" y1="5" x2="21" y2="5" class="dg-line dg-dash"/></svg> 点線の矢印(使われない・切り替え前・補足)</span></p>
+<dl>
+<dt>何がうれしいか</dt><dd>AZ をまたぐ複製の仕組みを自前で作らずに、RPO ゼロに近い構成を取れます。使い慣れた EBS の API のまま使えます。</dd>
+<dt>試験・実務への影響</dt><dd>「単一 AZ の障害に耐えたい」という要件で、これまでは複数 AZ に EC2 を置いてスナップショットで復元する構成が定番でした。スタンバイ AZ に同期複製する選択肢が加わったので、RPO・RTO の違いで選び分けます。</dd>
+<dt>関連するページ</dt><dd><a href="../services/ebs.html">Amazon EBS</a>、<a href="../services/ec2.html">Amazon EC2</a>、<a href="../services/backup.html">AWS Backup</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/11/ebs-multi-az-volumes">Amazon EBS now supports multi-Availability Zone volumes</a>(2026-11-30)</dd>
+</dl>
+</section>
+<nav class="pager">
+  <span class="prev empty"></span>
+  <a class="toc" href="index.html">目次へ戻る</a>
+  <a class="next" href="2026-12-02-02.html"><span class="label">次へ → 2026年12月2日</span>EBS:使った分だけ課金される Adaptive Volumes</a>
+</nav>
+</main>
+<a class="to-top" href="#top" aria-label="ページの先頭へ">↑</a>
+</body>
+</html>
