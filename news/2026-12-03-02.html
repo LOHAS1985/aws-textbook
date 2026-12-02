@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AWS Ops Agent:コード変更のリスク分析が一般提供 | 2026年12月3日のAWSニュース | AWS教科書</title>
+<meta name="description" content="デプロイ前にコード変更が本番の監視・権限・データの流れを壊さないかを調べる機能が、一般提供になりました。">
+<script>
+// 表示設定(テーマ・文字サイズ)を、画面が描かれる前に反映する(設定画面は js/site.js)
+try {
+  var s = JSON.parse(localStorage.getItem("aws-textbook-prefs") || "{}");
+  if (s.theme) document.documentElement.setAttribute("data-theme", s.theme);
+  if (s.size) document.documentElement.setAttribute("data-size", s.size);
+} catch (e) {}
+</script>
+<link rel="stylesheet" href="../css/style.css">
+<link rel="icon" type="image/png" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1d2127" media="(prefers-color-scheme: dark)">
+<script>
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  navigator.serviceWorker.register("../sw.js").catch(function () {});
+}
+</script>
+<script src="../js/site.js" defer></script>
+</head>
+<body>
+<header class="site-header" id="top">
+  <div class="inner">
+    <a class="site-title" href="../index.html">AWS教科書</a>
+    <nav class="site-nav"><a href="../services/index.html">サービス</a><a href="../terms/index.html">用語</a><a href="../usecases/index.html">運用シナリオ</a><a href="../news/index.html" class="current">ニュース</a><a href="../exams/index.html">AWS認定資格</a><a href="../links.html">公式リンク</a></nav>
+  </div>
+</header>
+<main>
+<div class="page-head hero">
+  <div class="hero-text">
+  <a class="category" href="index.html#cat1">2026年12月</a>
+  <p class="news-date"><time datetime="2026-12-03">2026年12月3日</time>のAWSニュース</p>
+  <h1>AWS Ops Agent:コード変更のリスク分析が一般提供</h1>
+  <p class="lead">デプロイ前にコード変更が本番の監視・権限・データの流れを壊さないかを調べる機能が、一般提供になりました。</p>
+  <p class="updated">最終更新:<time datetime="2026-12-03">2026-12-03</time></p>
+  </div>
+</div>
+<section class="chapter">
+<h2 id="c1">1. 発表の内容<a class="anchor" href="#c1" aria-label="この見出しへのリンク">#</a></h2>
+<p>AWS Ops Agent(旧 DevOps Agent)の「コード変更リスク分析」が一般提供になりました。接続したリポジトリと本番環境から、コードの依存関係やアプリケーションの構成を学び、デプロイの前に本番で起きそうな問題を指摘します。</p>
+<p>調べる内容は、変更によって監視の指標やアラームが機能しなくなるか、本番の IAM ポリシーやリソースポリシーが原因で動かなくなるか、データの流れが本番環境で失敗しないか、の3点です。プルリクエストごとの自動分析や、チャット・ウェブフックからの依頼ができます。</p>
+<p>ブランチごとに分析の深さを選べます。静的コード分析は速くて安価で、検証テストは時間をかけて指摘を裏づけます。例えば、コーディングエージェントの依頼は静的分析、main への統合は検証テスト、といった使い分けです。設定はリポジトリの <code>.aws-code-review.yaml</code> に書きます。</p>
+<figure class="figure">
+<div class="fig-scroll">
+<svg viewBox="0 0 718 202" style="max-width:718px;min-width:574px" role="img" aria-label="図1 ブランチに応じて分析の深さを選ぶ"><defs><marker id="dgnews-2026-12-03-02-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
+<g data-node="pr">
+<rect x="34" y="40" width="150" height="52" rx="8" class="dg-blue"/>
+<text x="109" y="62" text-anchor="middle" class="dg-t">プルリクエスト</text>
+<text x="109" y="80" text-anchor="middle" class="dg-s">コード変更</text>
+</g>
+<g data-node="st">
+<rect x="289" y="40" width="150" height="52" rx="8" class="dg-box"/>
+<text x="364" y="62" text-anchor="middle" class="dg-t">静的分析</text>
+<text x="364" y="80" text-anchor="middle" class="dg-s">速い・安価</text>
+</g>
+<g data-node="vt">
+<rect x="289" y="126" width="150" height="52" rx="8" class="dg-accent"/>
+<text x="364" y="147" text-anchor="middle" class="dg-tb">検証テスト</text>
+<text x="364" y="165" text-anchor="middle" class="dg-s">深い・確実</text>
+</g>
+<g data-node="out">
+<rect x="544" y="83" width="150" height="52" rx="8" class="dg-ok"/>
+<text x="619" y="104" text-anchor="middle" class="dg-t">本番のリスクを</text>
+<text x="619" y="122" text-anchor="middle" class="dg-s">デプロイ前に指摘</text>
+</g>
+<path d="M184.0,66.5 L289.0,66.5" class="dg-line" marker-end="url(#dgnews-2026-12-03-02-1)"/>
+<text x="236" y="70" text-anchor="middle" class="dg-s dg-halo">開発中</text>
+<path d="M184.0,91.5 L289.0,126.5" class="dg-line" marker-end="url(#dgnews-2026-12-03-02-1)"/>
+<text x="236" y="113" text-anchor="middle" class="dg-s dg-halo">main への統合</text>
+<path d="M439.0,79.0 L544.0,96.5" class="dg-line" marker-end="url(#dgnews-2026-12-03-02-1)"/>
+<path d="M439.0,139.0 L544.0,121.5" class="dg-line" marker-end="url(#dgnews-2026-12-03-02-1)"/>
+</svg>
+</div>
+<figcaption>図1 ブランチに応じて分析の深さを選ぶ</figcaption>
+</figure>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
+<dl>
+<dt>何がうれしいか</dt><dd>権限不足やアラームの設定漏れなど、本番に出してから気づく問題を事前に減らせます。</dd>
+<dt>試験・実務への影響</dt><dd>デプロイの安全性は、事前の検証と段階的な展開の組み合わせで高めます。なお2027年2月2日までは追加料金なしで、その後は課金されます。</dd>
+<dt>関連するページ</dt><dd><a href="../services/devops-agent.html">AWS DevOps Agent</a>、<a href="../services/codepipeline.html">AWS CodePipeline</a>、<a href="../terms/deploy-strategies.html">デプロイ戦略</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/ops-agent-code-change-analysis/">AWS Ops Agent code change risk analysis is now generally available</a>(2026-12-02)</dd>
+</dl>
+</section>
+<nav class="pager">
+  <a class="prev" href="2026-12-03-01.html"><span class="label">← 前へ 2026年12月3日</span>AWS Ops Agent:承認してから実行する緩和プラン(Directed mitigation plans)</a>
+  <a class="toc" href="index.html">目次へ戻る</a>
+  <a class="next" href="2026-12-03-03.html"><span class="label">次へ → 2026年12月3日</span>Billing and Cost Management:AI のコストを見て上限を決める AI cost governance</a>
+</nav>
+</main>
+<a class="to-top" href="#top" aria-label="ページの先頭へ">↑</a>
+</body>
+</html>
