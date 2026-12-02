@@ -1,0 +1,27 @@
+<!-- title: AWS Ops Agent:コード変更のリスク分析が一般提供 -->
+<!-- category: 2026年12月 -->
+<!-- lead: デプロイ前にコード変更が本番の監視・権限・データの流れを壊さないかを調べる機能が、一般提供になりました。 -->
+<section class="chapter">
+<h2>1. 発表の内容</h2>
+<p>AWS Ops Agent(旧 DevOps Agent)の「コード変更リスク分析」が一般提供になりました。接続したリポジトリと本番環境から、コードの依存関係やアプリケーションの構成を学び、デプロイの前に本番で起きそうな問題を指摘します。</p>
+<p>調べる内容は、変更によって監視の指標やアラームが機能しなくなるか、本番の IAM ポリシーやリソースポリシーが原因で動かなくなるか、データの流れが本番環境で失敗しないか、の3点です。プルリクエストごとの自動分析や、チャット・ウェブフックからの依頼ができます。</p>
+<p>ブランチごとに分析の深さを選べます。静的コード分析は速くて安価で、検証テストは時間をかけて指摘を裏づけます。例えば、コーディングエージェントの依頼は静的分析、main への統合は検証テスト、といった使い分けです。設定はリポジトリの <code>.aws-code-review.yaml</code> に書きます。</p>
+<figure class="figure" data-diagram>
+grid 170 85
+node pr 0 0 blue "プルリクエスト" "コード変更"
+node st 1.5 0 box "静的分析" "速い・安価"
+node vt 1.5 1 accent "検証テスト" "深い・確実"
+node out 3 0.5 ok "本番のリスクを" "デプロイ前に指摘"
+edge pr st "開発中"
+edge pr vt "main への統合"
+edge st out
+edge vt out
+<figcaption>図1 ブランチに応じて分析の深さを選ぶ</figcaption>
+</figure>
+<dl>
+<dt>何がうれしいか</dt><dd>権限不足やアラームの設定漏れなど、本番に出してから気づく問題を事前に減らせます。</dd>
+<dt>試験・実務への影響</dt><dd>デプロイの安全性は、事前の検証と段階的な展開の組み合わせで高めます。なお2027年2月2日までは追加料金なしで、その後は課金されます。</dd>
+<dt>関連するページ</dt><dd><a href="../services/devops-agent.html">AWS DevOps Agent</a>、<a href="../services/codepipeline.html">AWS CodePipeline</a>、<a href="../terms/deploy-strategies.html">デプロイ戦略</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/ops-agent-code-change-analysis/">AWS Ops Agent code change risk analysis is now generally available</a>(2026-12-02)</dd>
+</dl>
+</section>

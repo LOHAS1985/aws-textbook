@@ -1,0 +1,26 @@
+<!-- title: Aurora PostgreSQL:本番データで試せるデータベースのブランチ(プレビュー) -->
+<!-- category: 2026年12月 -->
+<!-- lead: 本番データベースから、開発者・エージェント・プルリクエストごとに独立したブランチを作り、本番に影響せずに変更を検証できます。 -->
+<section class="chapter">
+<h2>1. 発表の内容</h2>
+<p>Amazon Aurora PostgreSQL に「データベースブランチ」がプレビューで加わりました。Git のブランチのように、本番のデータベースから枝分かれした独立の環境を作り、スキーマの変更(マイグレーション)を本番データで試せます。</p>
+<p>各ブランチは、使わないときは 0 まで縮むサーバーレスのコンピュートで動き、変更したデータだけを別に保持する「コピーオンライト」のストレージを使います。そのため本番のデータには影響しません。ブランチは親の暗号化・IAM の制御・ユーザーやロール・データマスキングの設定を引き継ぎ、有効期限(TTL)が来ると自動で削除されます。対象は Aurora PostgreSQL 17 以降で、利用できるリージョンは限られます。ブランチ自体に追加料金はなく、使ったサーバーレスのコンピュートと変更したデータ分だけ課金されます。</p>
+<figure class="figure" data-diagram>
+grid 170 85
+node prod 0 0.5 accent "本番クラスター" "Aurora PostgreSQL"
+node b1 1.7 0 blue "ブランチ A" "開発者"
+node b2 1.7 1 blue "ブランチ B" "プルリクエスト"
+node ok 3.4 0.5 ok "検証後に本番へ" "期限で自動削除"
+edge prod b1 "コピーオンライト"
+edge prod b2
+edge b1 ok
+edge b2 ok
+<figcaption>図1 ブランチごとに独立して変更を試す</figcaption>
+</figure>
+<dl>
+<dt>何がうれしいか</dt><dd>共有のステージング環境を順番待ちせずに、本番に近いデータで安全に試せます。</dd>
+<dt>試験・実務への影響</dt><dd>プレビューのため試験範囲ではありません。既存のクローンやスナップショットからの復元との違いを意識しておくと役立ちます。</dd>
+<dt>関連するページ</dt><dd><a href="../services/aurora.html">Amazon Aurora</a>、<a href="../services/rds.html">Amazon RDS</a>、<a href="../terms/deploy-strategies.html">デプロイ戦略</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/aurora-postgresql-branching-preview/">Announcing database branching for Amazon Aurora PostgreSQL (Preview)</a>(2026-12-02)</dd>
+</dl>
+</section>
