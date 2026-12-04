@@ -1,0 +1,25 @@
+<!-- title: Ops Agent:ネットワークの専門エージェント(プレビュー) -->
+<!-- category: 2026年12月 -->
+<!-- lead: AWS Ops Agent にネットワークの専門機能が加わり、複数のアカウント・リージョンにまたがる接続の不具合の調査やセキュリティ設定の点検を、経路を検証しながら行えるようになりました(プレビュー)。 -->
+<section class="chapter">
+<h2>1. 発表の内容</h2>
+<p>AWS Ops Agent は、運用の調査や障害対応を手伝う AI のエージェントです。今回、ネットワークに詳しい専門機能(スペシャリスト)が加わりました。これまでは、リソースの設定を1つずつ API で集め、CloudTrail の変更履歴やメトリクス、ログと突き合わせて推測していました。</p>
+<p>新しい専門機能は、AWS のネットワーク障害の事例から作られた手順書(ランブック)を使います。あらかじめ VPC 間のつながり(トポロジー)を組み立てておくので、何千もの VPC があっても素早く答えられます。さらに「自動推論」という数学的な検証で、通信の経路を推測ではなく証明して確かめます。例えば「開発用 VPC と本番用 VPC は分離できているか」を尋ねると、両者の間の経路をすべて調べ、分離が破れている箇所を示します。WAF のウェブACL をすり抜けられないかの点検や、遅延の原因の調査(ファイアウォールが長時間使われていない接続を切っていた、など)にも使えます。</p>
+<figure class="figure" data-diagram>
+grid 170 85
+node q 0 0 blue "ネットワークの質問" "VPCは分離済みか"
+node topo 1.5 0 accent "Ops Agent" "ネットワーク専門機能"
+node ans 3 0 ok "検証済みの答え" "経路・設定の問題点"
+node old 1.5 1 box "これまで" "API呼び出しと" "ログから推測"
+edge q topo
+edge topo ans "自動推論で検証"
+edge q old "従来" dash
+<figcaption>図1 ネットワーク専門機能による調査の流れ</figcaption>
+</figure>
+<dl>
+<dt>何がうれしいか</dt><dd>通信が遅い・つながらない原因の調査や、環境どうしの分離の確認を、複数のアカウントとリージョンにまたがって短時間で行えます。</dd>
+<dt>試験・実務への影響</dt><dd>接続の調査では、ルートテーブル・セキュリティグループ・ネットワークACL・ファイアウォールを順に確認するのが基本です。この確認を自動化する流れとして押さえておきましょう。現在はプレビューです。</dd>
+<dt>関連するページ</dt><dd><a href="../services/devops-agent.html">AWS DevOps Agent</a>、<a href="../services/vpc.html">Amazon VPC</a>、<a href="../services/waf.html">AWS WAF</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/announcing-aws-ops-agent-for-networking-preview/">Simplify your network operations with AWS Ops Agent for networking, now available in preview</a>(2026-12-02)</dd>
+</dl>
+</section>
