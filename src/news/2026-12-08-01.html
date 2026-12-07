@@ -1,0 +1,26 @@
+<!-- title: ElastiCache for Valkey:データを失わない「耐久性」が European Sovereign Cloud でも利用可能 -->
+<!-- category: 2026年12月 -->
+<!-- lead: ElastiCache for Valkey の耐久性(durability)機能が、AWS European Sovereign Cloud(ドイツ)リージョンでも使えるようになりました。 -->
+<section class="chapter">
+<h2>1. 発表の内容</h2>
+<p>ElastiCache は、データをメモリ上に置いて高速に読み書きするキャッシュのサービスです。メモリ上のデータは、障害や再起動で消えることがあるのが弱点でした。「耐久性(durability)」は、書き込みを複数のアベイラビリティーゾーン(AZ。同じリージョン内の独立したデータセンター群)にまたがるログに記録することで、この弱点を補う機能です。Valkey 9.0 以降のクラスターで、作成時に有効にできます。今回、この機能が AWS European Sovereign Cloud(ドイツ)でも使えるようになりました。EU のデータ主権や運用の自律性が求められる環境でも、データを失えない用途にキャッシュを使えます。</p>
+<p>書き込み方式は2つから選びます。同期書き込みは、2つ以上のAZに記録してから応答するので、データを失いませんが、書き込みは1桁ミリ秒かかります。非同期書き込みは、応答した後で記録するので書き込みもマイクロ秒で済み、追加料金もありませんが、まれな障害では最大10秒分の未反映のデータを失うおそれがあります。どちらの方式でも、読み取りはマイクロ秒です。</p>
+<figure class="figure" data-diagram>
+grid 170 85
+node app 0 0.5 blue "アプリケーション" "書き込み"
+node sync 1.6 0 ok "同期書き込み" "2AZに記録後応答" "データを失わない"
+node async 1.6 1 accent "非同期書き込み" "応答してから記録" "最大10秒分を失う可能性"
+node log 3.2 0.5 box "Multi-AZ" "トランザクションログ"
+edge app sync
+edge app async
+edge sync log
+edge async log
+<figcaption>図1 耐久性の2つの書き込み方式</figcaption>
+</figure>
+<dl>
+<dt>何がうれしいか</dt><dd>「速さ」と「データを失わないこと」の両方が必要な処理(AIエージェントの記憶、決済のトークン化、在庫の管理など)で、キャッシュを主要なデータの置き場として使えます。書き込みの速さと安全性は、方式で選べます。</dd>
+<dt>試験・実務への影響</dt><dd>「キャッシュは消えてもよいデータ向け」という前提に、「耐久性を有効にすれば消えない」という選択肢が加わりました。データを失えないインメモリのデータベースとしては MemoryDB もあるため、要件(キャッシュの置き換えか、主要なデータベースか)から使い分けましょう。</dd>
+<dt>関連するページ</dt><dd><a href="../services/elasticache.html">ElastiCache</a>、<a href="../services/memorydb.html">MemoryDB</a>、<a href="../terms/region-az.html">リージョンとアベイラビリティーゾーン</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/elasticache-durability-european-sovereign-cloud/">Durability for Amazon ElastiCache for Valkey is now available in the AWS European Sovereign Cloud</a>(2026-12-07)</dd>
+</dl>
+</section>
