@@ -1,0 +1,23 @@
+<!-- title: MSK Express ブローカー:消費済みのデータを消せる DeleteRecords API に対応 -->
+<!-- category: 2026年12月 -->
+<!-- lead: MSK の Express ブローカーで、Kafka の DeleteRecords API が使えるようになり、処理済みデータを削除してストレージ料金を抑えられます。 -->
+<section class="chapter">
+<h2>1. 発表の内容</h2>
+<p>Amazon MSK は、Apache Kafka(イベントを順番に貯めて複数のアプリで読むストリーミング基盤)をマネージドで使えるサービスです。Kafka のデータは「トピック」の「パーティション」に並び、各レコードには通し番号(オフセット)が付きます。「DeleteRecords API」は、指定したオフセットより前のレコードをまとめて削除する命令です。これまで MSK の Express ブローカー(高いスループットと速い復旧を特徴とするブローカー)ではこの命令を使えませんでしたが、今回、新規・既存のクラスターで使えるようになりました。追加料金はなく、既存の Kafka ツール(kafka-delete-records.sh など)から呼び出せます。</p>
+<p>特に役立つのが Kafka Streams(Kafka 上でデータを加工するライブラリ)です。処理の途中で作られる「リパーティション用トピック」には、処理が終わったデータが残り続けがちです。DeleteRecords で消費済みの部分を削除すれば、不要なデータがたまってストレージ料金が増えるのを防げます。</p>
+<figure class="figure" data-diagram>
+grid 170 85
+node before 0 0.5 box "これまで" "消費済みデータが" "保持期間まで残る"
+node api 1.6 0.5 accent "DeleteRecords" "前の分を削除"
+node after 3.2 0.5 ok "これから" "処理済みの分だけ消せて" "ストレージ料金を抑える"
+edge before api "今回の対応"
+edge api after
+<figcaption>図1 DeleteRecords API による処理済みデータの削除</figcaption>
+</figure>
+<dl>
+<dt>何がうれしいか</dt><dd>保持期間(データを残す期間)が来るのを待たず、読み終えたデータを自分のタイミングで消せます。ストレージ料金の節約に直結します。</dd>
+<dt>試験・実務への影響</dt><dd>Kafka のデータは通常、保持期間で自動的に消えます。それとは別に、不要になったデータを明示的に消す手段が増えた、と理解しておきましょう。コストを意識したストリーム設計では、保持期間・パーティション数とあわせて考えます。</dd>
+<dt>関連するページ</dt><dd><a href="../services/msk.html">Amazon MSK</a>、<a href="../services/kinesis.html">Amazon Kinesis</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/msk-express-deleterecords-api/">Amazon MSK Express brokers now support Apache Kafka DeleteRecords API</a>(2026-12-07)</dd>
+</dl>
+</section>
