@@ -1,0 +1,25 @@
+<!-- title: S3 Tables:レプリケーションの CloudWatch メトリクスに対応 -->
+<!-- category: 2026年12月 -->
+<!-- lead: S3 Tables のテーブルレプリケーションで、遅延や未反映の更新数を CloudWatch で1分ごとに確認し、アラームも設定できるようになりました。 -->
+<section class="chapter">
+<h2>1. 発表の内容</h2>
+<p>Amazon S3 Tables は、Apache Iceberg 形式の表データを管理するS3の機能です。テーブルを別の場所へコピーする「レプリケーション」では、コピー先がどれだけ最新かを知ることが大切です。今回、CloudWatch のメトリクスで、レプリケーションの遅延、反映待ちの更新数、反映の成否を、1分ごとに確認できるようになりました。1つのテーブルのほか、名前空間やテーブルバケット単位の集計も見られます。</p>
+<p>メトリクスは、レプリケーション先ごとに、コンソール・SDK・API・CLI から有効にできます。しきい値を決めて CloudWatch アラームで通知することも可能で、通常の CloudWatch の料金がかかります。</p>
+<figure class="figure" data-diagram>
+grid 170 85
+node src 0 0.5 blue "元のテーブル" "更新が発生"
+node rep 1.6 0.5 box "レプリカ" "コピー先のテーブル"
+node cw 3.2 0 accent "CloudWatch" "遅延・未反映数・成否" "1分ごと"
+node alarm 3.2 1 ok "アラーム" "しきい値で通知"
+edge src rep "レプリケーション"
+edge rep cw "メトリクス"
+edge cw alarm
+<figcaption>図1 レプリケーションを CloudWatch で監視する流れ</figcaption>
+</figure>
+<dl>
+<dt>何がうれしいか</dt><dd>レプリカの遅れを数値で把握でき、しきい値を超えたときだけ通知を受けられます。障害対策や別リージョンでの分析で、データがどれだけ新しいかを確認する手間が減ります。</dd>
+<dt>試験・実務への影響</dt><dd>「状態の見える化はメトリクス、異常の通知はアラーム」という CloudWatch の基本の使い方どおりです。データを複製する構成では、遅延の監視が運用の要点になります。</dd>
+<dt>関連するページ</dt><dd><a href="../services/s3.html">Amazon S3</a>、<a href="../services/cloudwatch.html">Amazon CloudWatch</a>、<a href="../terms/open-table-formats.html">オープンテーブルフォーマット</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/s3-tables-cloudwatch-metrics/">Amazon S3 Tables now support CloudWatch metrics for table replication</a>(2026-12-08)</dd>
+</dl>
+</section>

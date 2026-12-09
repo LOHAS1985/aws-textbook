@@ -1,0 +1,21 @@
+<!-- title: Organizations:アカウント招待の承諾にワンタイムパスコード(OTP)検証 -->
+<!-- category: 2026年12月 -->
+<!-- lead: 組織への招待を承諾するとき、招待されたアカウントのルートユーザーのメールに届く OTP の入力を必須にでき、組織間の不正なアカウント移動を防げます。 -->
+<section class="chapter">
+<h2>1. 発表の内容</h2>
+<p>AWS Organizations では、既存のアカウントを組織に招待できます(招待は「ハンドシェイク」と呼ばれます)。これまでは、招待を受けたアカウントで organizations:AcceptHandshake の権限を持つ IAM プリンシパルなら、1人で承諾できました。今回、招待に OTP(ワンタイムパスコード。1回だけ使える確認用コード)の検証を求められるようになりました。</p>
+<p>OTP が必要な招待では、招待されたアカウントのプライマリメール(ルートユーザーのメール)にコードが届きます。コンソールまたは AcceptHandshake API でそのコードを入力しないと、承諾が完了しません。IAM の権限だけでは足りず、メールを受け取れる人の承認が、別経路の2つ目の確認になります。なお、この機能は現在、米国東部(バージニア北部)リージョンで提供されています。</p>
+<figure class="figure" data-diagram>
+grid 170 85
+node before 0 0 box "これまで" "IAM 権限があれば" "1人で承諾できた"
+node after 1.6 0 ok "これから" "メールの OTP も必要" "メールの持ち主が承認"
+edge before after "今回の発表"
+<figcaption>図1 招待の承諾に必要な確認の変化</figcaption>
+</figure>
+<dl>
+<dt>何がうれしいか</dt><dd>IAM の認証情報が漏れても、メールの持ち主の承認がなければ、アカウントを別の組織へ移されません。多数のアカウントを持つ環境や、組織間のアカウント移行で安全に使えます。</dd>
+<dt>試験・実務への影響</dt><dd>マルチアカウント管理では、アカウントの出入りを統制することが大切です。ルートユーザーのメールを管理された状態に保つ重要性とあわせて覚えましょう。</dd>
+<dt>関連するページ</dt><dd><a href="../services/organizations.html">AWS Organizations</a>、<a href="../terms/root-user.html">ルートユーザー</a>、<a href="../services/iam.html">AWS IAM</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/aws-orgs-one-time-passcode-verification/">AWS Organizations introduces one-time passcode verification for accepting account invitations</a>(2026-12-08)</dd>
+</dl>
+</section>

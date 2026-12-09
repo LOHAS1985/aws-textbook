@@ -1,0 +1,23 @@
+<!-- title: STS:OIDC フェデレーションで IdP が引き受けるロールやセッションを制御可能に -->
+<!-- category: 2026年12月 -->
+<!-- lead: AWS STS の AssumeRoleWithWebIdentity で、IdP が発行するトークンの追加クレームにより、引き受けられるロール・セッション名・最大期間を IdP 側から制御できるようになりました。 -->
+<section class="chapter">
+<h2>1. 発表の内容</h2>
+<p>OIDC(OpenID Connect。外部のIdP=ID提供元がログインした人や CI/CD ツールの身元を証明する仕組み)で AWS にアクセスするとき、利用者は IdP が発行したトークンを AWS STS の AssumeRoleWithWebIdentity API に渡し、IAM ロールの一時的な認証情報を受け取ります。これまで、どのロールを引き受けられるかは AWS 側の信頼ポリシー(ロールの「誰が引き受けてよいか」の設定)で決めるだけでした。</p>
+<p>今回、IdP がトークンに「AWS 用の名前空間のクレーム(トークンに載せる追加情報)」を入れられるようになりました。STS は API 呼び出しのたびにこのクレームを確認し、要求されたロールが IdP に許可されているか、またセッションの名前と最大期間が IdP の指定どおりかを検査します。クレームは任意で、使わない既存の連携はそのまま動きます。</p>
+<figure class="figure" data-diagram>
+grid 170 85
+node idp 0 0.5 blue "外部の IdP" "クレーム付き" "トークンを発行"
+node sts 1.6 0.5 accent "AWS STS" "AssumeRole" "WithWebIdentity" "クレームを検査"
+node role 3.2 0.5 ok "IAM ロール" "許可されたロールだけ" "名前・期間も指定どおり"
+edge idp sts "トークン"
+edge sts role "一時的な認証情報"
+<figcaption>図1 IdP のクレームで引き受け先とセッションを制御する流れ</figcaption>
+</figure>
+<dl>
+<dt>何がうれしいか</dt><dd>ロールの引き受けを IdP 側でも絞れるため、トークンの持ち主が想定外のロールを引き受けるリスクを減らせます。セッション名や最大期間を IdP が決められるので、監査ログでの追跡もしやすくなります。</dd>
+<dt>試験・実務への影響</dt><dd>外部 IdP との連携では、信頼ポリシーによる制限が基本であることは変わりません。そのうえで、IdP 側からも制御を重ねられる、と理解しておきましょう。一時的な認証情報は有効期間が短いほど安全、という考え方とも合います。</dd>
+<dt>関連するページ</dt><dd><a href="../services/sts.html">AWS STS</a>、<a href="../services/iam.html">AWS IAM</a>、<a href="../terms/oidc.html">OIDC</a>、<a href="../terms/iam-roles-credentials.html">IAMロールと認証情報</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/sts-oidc-federation-controls/">AWS Security Token Service (AWS STS) now supports additional controls for OpenID Connect (OIDC) federation via the AssumeRoleWithWebIdentity API</a>(2026-12-08)</dd>
+</dl>
+</section>

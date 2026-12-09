@@ -1,0 +1,25 @@
+<!-- title: Direct Connect:メンテナンスを BGP コミュニティで事前に通知 -->
+<!-- category: 2026年12月 -->
+<!-- lead: Direct Connect が計画メンテナンス中の経路に BGP コミュニティを付けるようになり、経路が取り下げられる前にトラフィックを別経路へ切り替えられます。 -->
+<section class="chapter">
+<h2>1. 発表の内容</h2>
+<p>AWS Direct Connect は、オンプレミスと AWS を専用線でつなぐサービスです。経路情報のやり取りには BGP(ネットワーク同士が経路を教え合うプロトコル)を使います。これまで、メンテナンスの前に Direct Connect は AS パス(経路が通る AS の並び)を長くして「この経路は使いにくい」と知らせていましたが、利用者側でも AS パスの長さを調整していると、切り替わらないことがありました。</p>
+<p>今回、従来の方法に加えて、メンテナンス対象の端点から広告する経路に 2 つの BGP コミュニティ(経路に付ける目印)が付くようになりました。7224:2200 と、RFC 8326 で定められた GRACEFUL_SHUTDOWN(65535:0)です。利用者はルーターでこの目印を見つけたら、ローカルプリファレンスを下げる、自分の AS 番号を足すなどの方針を設定しておけます。一度設定すれば、以後のメンテナンスにも自動で働きます。プライベート仮想インターフェイスとトランジット仮想インターフェイスで、すべての Direct Connect ロケーションが対象です。</p>
+<figure class="figure" data-diagram>
+grid 170 85
+node dx 0 0.5 accent "Direct Connect" "対象の経路に" "BGPコミュニティ" "を付与"
+node router 1.6 0.5 blue "利用者のルーター" "コミュニティを検知" "優先度を下げる"
+node other 3.2 0 ok "別の冗長経路" "トラフィックを移す"
+node maint 3.2 1 box "メンテナンス経路" "取り下げ前に" "利用が減る"
+edge dx router "経路広告"
+edge router other "切り替え"
+edge router maint dash
+<figcaption>図1 メンテナンス前に BGP コミュニティでトラフィックを逃がす流れ</figcaption>
+</figure>
+<dl>
+<dt>何がうれしいか</dt><dd>経路が取り下げられる前に、利用者が決めた方針で通信を別経路へ移せるため、メンテナンス時の通信の途切れを減らせます。</dd>
+<dt>試験・実務への影響</dt><dd>Direct Connect は単独だと障害や保守で止まるため、冗長化(複数の接続・ロケーションや VPN のバックアップ)が基本です。切り替えの仕組みが増えても、この考え方は変わりません。</dd>
+<dt>関連するページ</dt><dd><a href="../services/direct-connect.html">AWS Direct Connect</a>、<a href="../terms/hybrid-connectivity.html">ハイブリッド接続</a>、<a href="../services/transit-gateway.html">AWS Transit Gateway</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/direct-connect-maintenance-bgp/">AWS Direct Connect announces maintenance signaling BGP communities</a>(2026-12-09)</dd>
+</dl>
+</section>
