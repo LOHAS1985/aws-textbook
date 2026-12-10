@@ -1,0 +1,23 @@
+<!-- title: EKS:クラスターインサイトに CA ローテーションのワーカーノード状況を追加 -->
+<!-- category: 2026年12月 -->
+<!-- lead: EKS クラスターの認証局(CA)のローテーションに備え、各ワーカーノードが新しい CA を信頼できる状態かをクラスターインサイトで確認できるようになりました。 -->
+<section class="chapter">
+<h2>1. 発表の内容</h2>
+<p>EKS のクラスターには、ノードと管理側が互いを確かめるための認証局(CA。証明書を発行して通信相手の正しさを保証する仕組み)があります。この CA を新しいものに入れ替える(ローテーション)とき、新しい CA を信頼していないワーカーノードは、切り替えの日にクラスターとの接続を失います。</p>
+<p>EKS のクラスターインサイトは、運用やアップグレードに影響する問題を自動で調べる機能です。今回、ここに「CA ローテーションに対するワーカーノードの準備状況」が加わりました。ローテーションで対応が必要なときだけ自動で表示され、ノードごとの状況、切り替えの有効化日、おすすめの次の手順が分かります。EKS Auto Mode と Fargate のノードは AWS が自動で更新し、マネージドノードグループなど利用者が管理するノードは利用者が更新します。コンソールと API で、追加料金なし・設定不要で使えます。</p>
+<figure class="figure" data-diagram>
+grid 170 85
+node ins 0 0.5 accent "インサイト" "CA 更新時の" "ノード準備状況"
+node aws 1.6 0 ok "Auto Mode" "Fargate" "AWS が自動更新"
+node own 1.6 1 blue "マネージド" "ノードグループ等" "利用者が更新"
+edge ins aws "確認"
+edge ins own "確認して対応"
+<figcaption>図1 インサイトで準備状況を確認し、自分が管理するノードを更新する</figcaption>
+</figure>
+<dl>
+<dt>何がうれしいか</dt><dd>有効化の日より前に、更新が済んでいないノードを見つけられます。切り替えでノードが突然つながらなくなる障害を防げます。</dd>
+<dt>試験・実務への影響</dt><dd>証明書の入れ替えのような定期作業は、事前の確認が運用の要点です。どこまでが AWS の責任で、どこからが利用者の責任かという、責任共有モデルの考え方で整理しましょう。</dd>
+<dt>関連するページ</dt><dd><a href="../services/eks.html">Amazon EKS</a>、<a href="../terms/shared-responsibility.html">責任共有モデル</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/eks-cluster-insights-ca-rotation-status/">Amazon EKS Cluster Insights now provides CA rotation worker node status</a>(2026-12-09)</dd>
+</dl>
+</section>

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EKS:クラスターインサイトに CA ローテーションのワーカーノード状況を追加 | 2026年12月11日のAWSニュース | AWS教科書</title>
+<meta name="description" content="EKS クラスターの認証局(CA)のローテーションに備え、各ワーカーノードが新しい CA を信頼できる状態かをクラスターインサイトで確認できるようになりました。">
+<script>
+// 表示設定(テーマ・文字サイズ)を、画面が描かれる前に反映する(設定画面は js/site.js)
+try {
+  var s = JSON.parse(localStorage.getItem("aws-textbook-prefs") || "{}");
+  if (s.theme) document.documentElement.setAttribute("data-theme", s.theme);
+  if (s.size) document.documentElement.setAttribute("data-size", s.size);
+} catch (e) {}
+</script>
+<link rel="stylesheet" href="../css/style.css">
+<link rel="icon" type="image/png" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1d2127" media="(prefers-color-scheme: dark)">
+<script>
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  navigator.serviceWorker.register("../sw.js").catch(function () {});
+}
+</script>
+<script src="../js/site.js" defer></script>
+</head>
+<body>
+<header class="site-header" id="top">
+  <div class="inner">
+    <a class="site-title" href="../index.html">AWS教科書</a>
+    <nav class="site-nav"><a href="../services/index.html">サービス</a><a href="../terms/index.html">用語</a><a href="../usecases/index.html">運用シナリオ</a><a href="../news/index.html" class="current">ニュース</a><a href="../exams/index.html">AWS認定資格</a><a href="../links.html">公式リンク</a></nav>
+  </div>
+</header>
+<main>
+<div class="page-head hero">
+  <div class="hero-text">
+  <a class="category" href="index.html#cat1">2026年12月</a>
+  <p class="news-date"><time datetime="2026-12-11">2026年12月11日</time>のAWSニュース</p>
+  <h1>EKS:クラスターインサイトに CA ローテーションのワーカーノード状況を追加</h1>
+  <p class="lead">EKS クラスターの認証局(CA)のローテーションに備え、各ワーカーノードが新しい CA を信頼できる状態かをクラスターインサイトで確認できるようになりました。</p>
+  <p class="updated">最終更新:<time datetime="2026-12-11">2026-12-11</time></p>
+  </div>
+</div>
+<section class="chapter">
+<h2 id="c1">1. 発表の内容<a class="anchor" href="#c1" aria-label="この見出しへのリンク">#</a></h2>
+<p>EKS のクラスターには、ノードと管理側が互いを確かめるための認証局(CA。証明書を発行して通信相手の正しさを保証する仕組み)があります。この CA を新しいものに入れ替える(ローテーション)とき、新しい CA を信頼していないワーカーノードは、切り替えの日にクラスターとの接続を失います。</p>
+<p>EKS のクラスターインサイトは、運用やアップグレードに影響する問題を自動で調べる機能です。今回、ここに「CA ローテーションに対するワーカーノードの準備状況」が加わりました。ローテーションで対応が必要なときだけ自動で表示され、ノードごとの状況、切り替えの有効化日、おすすめの次の手順が分かります。EKS Auto Mode と Fargate のノードは AWS が自動で更新し、マネージドノードグループなど利用者が管理するノードは利用者が更新します。コンソールと API で、追加料金なし・設定不要で使えます。</p>
+<figure class="figure">
+<div class="fig-scroll">
+<svg viewBox="0 0 480 202" style="max-width:480px;min-width:480px" role="img" aria-label="図1 インサイトで準備状況を確認し、自分が管理するノードを更新する"><defs><marker id="dgnews-2026-12-11-02-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
+<g data-node="ins">
+<rect x="34" y="83" width="150" height="52" rx="8" class="dg-accent"/>
+<text x="109" y="104" text-anchor="middle" class="dg-tb">インサイト</text>
+<text x="109" y="122" text-anchor="middle" class="dg-s">CA 更新時の</text>
+</g>
+<g data-node="aws">
+<rect x="306" y="40" width="150" height="52" rx="8" class="dg-ok"/>
+<text x="381" y="62" text-anchor="middle" class="dg-t">Auto Mode</text>
+<text x="381" y="80" text-anchor="middle" class="dg-s">Fargate</text>
+</g>
+<g data-node="own">
+<rect x="306" y="126" width="150" height="52" rx="8" class="dg-blue"/>
+<text x="381" y="147" text-anchor="middle" class="dg-t">マネージド</text>
+<text x="381" y="165" text-anchor="middle" class="dg-s">ノードグループ等</text>
+</g>
+<path d="M184.0,97.3 L306.0,78.2" class="dg-line" marker-end="url(#dgnews-2026-12-11-02-1)"/>
+<text x="245" y="92" text-anchor="middle" class="dg-s dg-halo">確認</text>
+<path d="M184.0,120.7 L306.0,139.8" class="dg-line" marker-end="url(#dgnews-2026-12-11-02-1)"/>
+<text x="245" y="134" text-anchor="middle" class="dg-s dg-halo">確認して対応</text>
+</svg>
+</div>
+<figcaption>図1 インサイトで準備状況を確認し、自分が管理するノードを更新する</figcaption>
+</figure>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/></svg> 利用者・外部・送信元</span></p>
+<dl>
+<dt>何がうれしいか</dt><dd>有効化の日より前に、更新が済んでいないノードを見つけられます。切り替えでノードが突然つながらなくなる障害を防げます。</dd>
+<dt>試験・実務への影響</dt><dd>証明書の入れ替えのような定期作業は、事前の確認が運用の要点です。どこまでが AWS の責任で、どこからが利用者の責任かという、責任共有モデルの考え方で整理しましょう。</dd>
+<dt>関連するページ</dt><dd><a href="../services/eks.html">Amazon EKS</a>、<a href="../terms/shared-responsibility.html">責任共有モデル</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/eks-cluster-insights-ca-rotation-status/">Amazon EKS Cluster Insights now provides CA rotation worker node status</a>(2026-12-09)</dd>
+</dl>
+</section>
+<nav class="pager">
+  <a class="prev" href="2026-12-11-01.html"><span class="label">← 前へ 2026年12月11日</span>Secrets Manager:Workload Credentials Provider がリージョンフェイルオーバーに対応</a>
+  <a class="toc" href="index.html">目次へ戻る</a>
+  <a class="next" href="2026-12-11-03.html"><span class="label">次へ → 2026年12月11日</span>Route 53:Resolver エンドポイントが第2世代 Outposts ラックで利用可能に</a>
+</nav>
+</main>
+<a class="to-top" href="#top" aria-label="ページの先頭へ">↑</a>
+</body>
+</html>

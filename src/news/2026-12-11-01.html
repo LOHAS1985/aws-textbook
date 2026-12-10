@@ -1,0 +1,23 @@
+<!-- title: Secrets Manager:Workload Credentials Provider がリージョンフェイルオーバーに対応 -->
+<!-- category: 2026年12月 -->
+<!-- lead: AWS Workload Credentials Provider が、プライマリリージョンで障害やスロットリングが起きたとき、設定したフェイルオーバー先リージョンから自動でシークレットを取得できるようになりました。 -->
+<section class="chapter">
+<h2>1. 発表の内容</h2>
+<p>AWS Workload Credentials Provider は、アプリケーションが AWS Secrets Manager からシークレット(パスワードや API キーなどの機密情報)を取得するときに使う提供元のしくみです。今回、リージョン単位の障害やスロットリング(リクエストの出しすぎによる制限)が起きても、アプリケーションがシークレットを取り続けられるよう、リージョンフェイルオーバーに対応しました。</p>
+<p>動作はまずプライマリリージョンに問い合わせ、サービスエラー・タイムアウト・スロットリングなど、別のリージョンなら成功しうるエラーのときだけフェイルオーバー先に切り替えます。ロールを使ったアクセスでは、AWS STS の認証情報の取得も切り替えの対象です。フェイルオーバー先は、既定のリージョンを1つ決めるか、シークレットごとに指定します。切り替え先にも同じ名前・同じ値のシークレットが必要ですが、Secrets Manager のマルチリージョンシークレットを使えば自動で複製されます。</p>
+<figure class="figure" data-diagram>
+grid 170 85
+node app 0 0.5 blue "アプリケーション" "Workload" "Credentials Provider"
+node p 1.6 0 box "プライマリ" "リージョン" "障害・タイムアウト"
+node f 1.6 1 ok "フェイルオーバー先" "リージョン" "同じ名前・値のシークレット"
+edge app p "最初に問い合わせ" dash
+edge app f "エラー時に切り替え"
+<figcaption>図1 プライマリで失敗したときだけフェイルオーバー先から取得する流れ</figcaption>
+</figure>
+<dl>
+<dt>何がうれしいか</dt><dd>リージョン障害のときも、シークレットを取れずにアプリが止まる事態を減らせます。アプリのコードに切り替えの処理を書かなくても、設定だけで対応できます。</dd>
+<dt>試験・実務への影響</dt><dd>災害対策では、データだけでなく、シークレットのような依存先もほかのリージョンに用意しておく必要があります。マルチリージョンシークレットで複製しておく、と覚えておきましょう。</dd>
+<dt>関連するページ</dt><dd><a href="../services/secrets-manager.html">AWS Secrets Manager</a>、<a href="../services/sts.html">AWS STS</a>、<a href="../terms/dr-strategies.html">災害対策(DR)の戦略</a>、<a href="../terms/region-az.html">リージョンとアベイラビリティーゾーン</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/aws-workload-credentials-provider-failover/">AWS Workload Credentials Provider now supports Region failover for AWS Secrets Manager</a>(2026-12-09)</dd>
+</dl>
+</section>
