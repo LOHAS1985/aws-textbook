@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NLB:QUIC のコネクション ID の暗号化に対応 | 2026年12月12日のAWSニュース | AWS教科書</title>
+<meta name="description" content="Network Load Balancer が QUIC のコネクション ID を暗号化でき、通信の追跡やバックエンド構成の推測を防げるようになりました。">
+<script>
+// 表示設定(テーマ・文字サイズ)を、画面が描かれる前に反映する(設定画面は js/site.js)
+try {
+  var s = JSON.parse(localStorage.getItem("aws-textbook-prefs") || "{}");
+  if (s.theme) document.documentElement.setAttribute("data-theme", s.theme);
+  if (s.size) document.documentElement.setAttribute("data-size", s.size);
+} catch (e) {}
+</script>
+<link rel="stylesheet" href="../css/style.css">
+<link rel="icon" type="image/png" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1d2127" media="(prefers-color-scheme: dark)">
+<script>
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  navigator.serviceWorker.register("../sw.js").catch(function () {});
+}
+</script>
+<script src="../js/site.js" defer></script>
+</head>
+<body>
+<header class="site-header" id="top">
+  <div class="inner">
+    <a class="site-title" href="../index.html">AWS教科書</a>
+    <nav class="site-nav"><a href="../services/index.html">サービス</a><a href="../terms/index.html">用語</a><a href="../usecases/index.html">運用シナリオ</a><a href="../news/index.html" class="current">ニュース</a><a href="../exams/index.html">AWS認定資格</a><a href="../links.html">公式リンク</a></nav>
+  </div>
+</header>
+<main>
+<div class="page-head hero">
+  <div class="hero-text">
+  <a class="category" href="index.html#cat1">2026年12月</a>
+  <p class="news-date"><time datetime="2026-12-12">2026年12月12日</time>のAWSニュース</p>
+  <h1>NLB:QUIC のコネクション ID の暗号化に対応</h1>
+  <p class="lead">Network Load Balancer が QUIC のコネクション ID を暗号化でき、通信の追跡やバックエンド構成の推測を防げるようになりました。</p>
+  <p class="updated">最終更新:<time datetime="2026-12-12">2026-12-12</time></p>
+  </div>
+</div>
+<section class="chapter">
+<h2 id="c1">1. 発表の内容<a class="anchor" href="#c1" aria-label="この見出しへのリンク">#</a></h2>
+<p>QUIC は、UDP の上で動く新しい通信方式で、HTTP/3 などに使われます。QUIC の通信には、接続を見分ける「コネクション ID(CID)」が付き、NLB はこれを手がかりに同じ利用者を同じターゲットへ送り続けます。ところが CID に転送先の情報がそのまま入っていると、経路上の第三者が通信を追跡したり、バックエンドの構成を推測したりできてしまいます。</p>
+<p>今回の CID 暗号化を有効にすると、NLB が暗号鍵を作り、Secrets Manager に保存します。ターゲットはその鍵で CID を暗号化し、復号できるのは NLB だけになります。外から見える CID は意味のない値になります。鍵は既定で7日ごとに自動ローテーションされ、同時に有効な鍵は最大6つです。ターゲットは Secrets Manager の API やエージェントなどで鍵を取得します。</p>
+<figure class="figure">
+<div class="fig-scroll">
+<svg viewBox="0 0 616 202" style="max-width:616px;min-width:520px" role="img" aria-label="図1 CID の中身は NLB だけが読める"><defs><marker id="dgnews-2026-12-12-04-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
+<g data-node="user">
+<rect x="34" y="83" width="150" height="52" rx="8" class="dg-blue"/>
+<text x="109" y="104" text-anchor="middle" class="dg-t">利用者</text>
+<text x="109" y="122" text-anchor="middle" class="dg-s">QUIC</text>
+</g>
+<g data-node="nlb">
+<rect x="238" y="83" width="150" height="52" rx="8" class="dg-accent"/>
+<text x="313" y="104" text-anchor="middle" class="dg-tb">NLB</text>
+<text x="313" y="122" text-anchor="middle" class="dg-s">CID を復号して</text>
+</g>
+<g data-node="tg">
+<rect x="442" y="40" width="150" height="52" rx="8" class="dg-ok"/>
+<text x="517" y="62" text-anchor="middle" class="dg-t">ターゲット</text>
+<text x="517" y="80" text-anchor="middle" class="dg-s">CID を暗号化</text>
+</g>
+<g data-node="sm">
+<rect x="442" y="126" width="150" height="52" rx="8" class="dg-box"/>
+<text x="517" y="147" text-anchor="middle" class="dg-t">Secrets Manager</text>
+<text x="517" y="165" text-anchor="middle" class="dg-s">鍵を保存</text>
+</g>
+<path d="M184.0,109.0 L238.0,109.0" class="dg-line" marker-end="url(#dgnews-2026-12-12-04-1)"/>
+<text x="211" y="113" text-anchor="middle" class="dg-s dg-halo">暗号化された CID</text>
+<path d="M388.0,93.4 L442.0,82.1" class="dg-line" marker-end="url(#dgnews-2026-12-12-04-1)"/>
+<text x="415" y="92" text-anchor="middle" class="dg-s dg-halo">転送</text>
+<path d="M517.0,125.5 L517.0,92.5" class="dg-line" marker-end="url(#dgnews-2026-12-12-04-1)"/>
+<text x="517" y="113" text-anchor="middle" class="dg-s dg-halo">鍵を取得</text>
+</svg>
+</div>
+<figcaption>図1 CID の中身は NLB だけが読める</figcaption>
+</figure>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
+<dl>
+<dt>何がうれしいか</dt><dd>第三者による通信の追跡やバックエンド構成の推測を防ぎ、プライバシーを守れます。鍵の管理と更新は Secrets Manager が担当します。</dd>
+<dt>試験・実務への影響</dt><dd>NLB は TCP・UDP・TLS・QUIC など、ALB とは別の層(L4)で動くロードバランサーです。鍵を Secrets Manager で自動ローテーションする設計は、シークレット管理の典型例として押さえておきましょう。</dd>
+<dt>関連するページ</dt><dd><a href="../services/elb.html">Elastic Load Balancing</a>、<a href="../services/secrets-manager.html">AWS Secrets Manager</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/nlb-supports-quic-cid-encryption/">AWS Network Load Balancer now supports QUIC Connection ID Encryption</a>(2026-12-11)</dd>
+</dl>
+</section>
+<nav class="pager">
+  <a class="prev" href="2026-12-12-03.html"><span class="label">← 前へ 2026年12月12日</span>RDS:SQL Server・Oracle の追加ストレージボリュームがクロスリージョン自動バックアップに対応</a>
+  <a class="toc" href="index.html">目次へ戻る</a>
+  <a class="next" href="2026-12-12-05.html"><span class="label">次へ → 2026年12月12日</span>S3 Vectors:サーバーアクセスログに対応</a>
+</nav>
+</main>
+<a class="to-top" href="#top" aria-label="ページの先頭へ">↑</a>
+</body>
+</html>
