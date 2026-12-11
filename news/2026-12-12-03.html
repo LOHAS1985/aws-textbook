@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RDS:SQL Server・Oracle の追加ストレージボリュームがクロスリージョン自動バックアップに対応 | 2026年12月12日のAWSニュース | AWS教科書</title>
+<meta name="description" content="追加ストレージボリュームを使う RDS for SQL Server・Oracle も、別リージョンへ自動バックアップを複製して災害に備えられるようになりました。">
+<script>
+// 表示設定(テーマ・文字サイズ)を、画面が描かれる前に反映する(設定画面は js/site.js)
+try {
+  var s = JSON.parse(localStorage.getItem("aws-textbook-prefs") || "{}");
+  if (s.theme) document.documentElement.setAttribute("data-theme", s.theme);
+  if (s.size) document.documentElement.setAttribute("data-size", s.size);
+} catch (e) {}
+</script>
+<link rel="stylesheet" href="../css/style.css">
+<link rel="icon" type="image/png" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1d2127" media="(prefers-color-scheme: dark)">
+<script>
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  navigator.serviceWorker.register("../sw.js").catch(function () {});
+}
+</script>
+<script src="../js/site.js" defer></script>
+</head>
+<body>
+<header class="site-header" id="top">
+  <div class="inner">
+    <a class="site-title" href="../index.html">AWS教科書</a>
+    <nav class="site-nav"><a href="../services/index.html">サービス</a><a href="../terms/index.html">用語</a><a href="../usecases/index.html">運用シナリオ</a><a href="../news/index.html" class="current">ニュース</a><a href="../exams/index.html">AWS認定資格</a><a href="../links.html">公式リンク</a></nav>
+  </div>
+</header>
+<main>
+<div class="page-head hero">
+  <div class="hero-text">
+  <a class="category" href="index.html#cat1">2026年12月</a>
+  <p class="news-date"><time datetime="2026-12-12">2026年12月12日</time>のAWSニュース</p>
+  <h1>RDS:SQL Server・Oracle の追加ストレージボリュームがクロスリージョン自動バックアップに対応</h1>
+  <p class="lead">追加ストレージボリュームを使う RDS for SQL Server・Oracle も、別リージョンへ自動バックアップを複製して災害に備えられるようになりました。</p>
+  <p class="updated">最終更新:<time datetime="2026-12-12">2026-12-12</time></p>
+  </div>
+</div>
+<section class="chapter">
+<h2 id="c1">1. 発表の内容<a class="anchor" href="#c1" aria-label="この見出しへのリンク">#</a></h2>
+<p>RDS の追加ストレージボリュームは、DB インスタンスに最大3つのボリュームを足して、容量を最大256 TiB まで広げる機能です。今回、この機能を使う RDS for SQL Server と RDS for Oracle でも、クロスリージョン自動バックアップが使えるようになりました。</p>
+<p>クロスリージョン自動バックアップは、自動スナップショットとトランザクションログ(更新の記録)を、別のリージョンへ自動でコピーし続ける機能です。コピーの手間はありません。ログが頻繁に送られるので、復旧時に失うデータは直近の数分以内に収まります。元のリージョンが使えなくなっても、コピー先のリージョンでポイントインタイムリストアを行い、数分で DB インスタンスを復元できます。</p>
+<figure class="figure">
+<div class="fig-scroll">
+<svg viewBox="0 0 480 202" style="max-width:480px;min-width:480px" role="img" aria-label="図1 追加ボリュームの DB も別リージョンにバックアップを持てる"><defs><marker id="dgnews-2026-12-12-03-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
+<g data-node="src">
+<rect x="34" y="83" width="150" height="52" rx="8" class="dg-box"/>
+<text x="109" y="104" text-anchor="middle" class="dg-t">元のリージョン</text>
+<text x="109" y="122" text-anchor="middle" class="dg-s">RDS</text>
+</g>
+<g data-node="bak">
+<rect x="306" y="40" width="150" height="52" rx="8" class="dg-accent"/>
+<text x="381" y="62" text-anchor="middle" class="dg-tb">別リージョン</text>
+<text x="381" y="80" text-anchor="middle" class="dg-s">スナップショット</text>
+</g>
+<g data-node="res">
+<rect x="306" y="126" width="150" height="52" rx="8" class="dg-ok"/>
+<text x="381" y="147" text-anchor="middle" class="dg-t">復元した</text>
+<text x="381" y="165" text-anchor="middle" class="dg-s">DB インスタンス</text>
+</g>
+<path d="M184.0,97.3 L306.0,78.2" class="dg-line" marker-end="url(#dgnews-2026-12-12-03-1)"/>
+<text x="245" y="92" text-anchor="middle" class="dg-s dg-halo">自動で複製</text>
+<path d="M381.0,92.5 L381.0,125.5" class="dg-line" marker-end="url(#dgnews-2026-12-12-03-1)"/>
+<text x="381" y="113" text-anchor="middle" class="dg-s dg-halo">障害時に復元</text>
+</svg>
+</div>
+<figcaption>図1 追加ボリュームの DB も別リージョンにバックアップを持てる</figcaption>
+</figure>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
+<dl>
+<dt>何がうれしいか</dt><dd>大容量にするために追加ボリュームを使っている DB でも、リージョン単位の障害に備えた災害対策を、少ない手順で整えられます。</dd>
+<dt>試験・実務への影響</dt><dd>リージョン障害への備えは、リードレプリカ・スナップショットのコピー・クロスリージョン自動バックアップなど複数あります。RPO(許容できるデータ損失)と RTO(復旧までの時間)の要件から選びましょう。</dd>
+<dt>関連するページ</dt><dd><a href="../services/rds.html">Amazon RDS</a>、<a href="../services/backup.html">AWS Backup</a>、<a href="../terms/dr-strategies.html">災害対策(DR)の戦略</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/amazon-rds-additional-storage-volumes-cross-region-automated-backup/">Amazon RDS for SQL Server and Oracle now support cross-Region automated backups on additional storage volumes</a>(2026-12-11)</dd>
+</dl>
+</section>
+<nav class="pager">
+  <a class="prev" href="2026-12-12-02.html"><span class="label">← 前へ 2026年12月12日</span>Aurora DSQL:ポイントインタイムリカバリに対応</a>
+  <a class="toc" href="index.html">目次へ戻る</a>
+  <a class="next" href="2026-12-12-04.html"><span class="label">次へ → 2026年12月12日</span>NLB:QUIC のコネクション ID の暗号化に対応</a>
+</nav>
+</main>
+<a class="to-top" href="#top" aria-label="ページの先頭へ">↑</a>
+</body>
+</html>
