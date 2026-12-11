@@ -1,0 +1,23 @@
+<!-- title: RDS:SQL Server・Oracle の追加ストレージボリュームがクロスリージョン自動バックアップに対応 -->
+<!-- category: 2026年12月 -->
+<!-- lead: 追加ストレージボリュームを使う RDS for SQL Server・Oracle も、別リージョンへ自動バックアップを複製して災害に備えられるようになりました。 -->
+<section class="chapter">
+<h2>1. 発表の内容</h2>
+<p>RDS の追加ストレージボリュームは、DB インスタンスに最大3つのボリュームを足して、容量を最大256 TiB まで広げる機能です。今回、この機能を使う RDS for SQL Server と RDS for Oracle でも、クロスリージョン自動バックアップが使えるようになりました。</p>
+<p>クロスリージョン自動バックアップは、自動スナップショットとトランザクションログ(更新の記録)を、別のリージョンへ自動でコピーし続ける機能です。コピーの手間はありません。ログが頻繁に送られるので、復旧時に失うデータは直近の数分以内に収まります。元のリージョンが使えなくなっても、コピー先のリージョンでポイントインタイムリストアを行い、数分で DB インスタンスを復元できます。</p>
+<figure class="figure" data-diagram>
+grid 170 85
+node src 0 0.5 box "元のリージョン" "RDS" "追加ボリューム付き"
+node bak 1.6 0 accent "別リージョン" "スナップショット" "+ ログ"
+node res 1.6 1 ok "復元した" "DB インスタンス"
+edge src bak "自動で複製"
+edge bak res "障害時に復元"
+<figcaption>図1 追加ボリュームの DB も別リージョンにバックアップを持てる</figcaption>
+</figure>
+<dl>
+<dt>何がうれしいか</dt><dd>大容量にするために追加ボリュームを使っている DB でも、リージョン単位の障害に備えた災害対策を、少ない手順で整えられます。</dd>
+<dt>試験・実務への影響</dt><dd>リージョン障害への備えは、リードレプリカ・スナップショットのコピー・クロスリージョン自動バックアップなど複数あります。RPO(許容できるデータ損失)と RTO(復旧までの時間)の要件から選びましょう。</dd>
+<dt>関連するページ</dt><dd><a href="../services/rds.html">Amazon RDS</a>、<a href="../services/backup.html">AWS Backup</a>、<a href="../terms/dr-strategies.html">災害対策(DR)の戦略</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/amazon-rds-additional-storage-volumes-cross-region-automated-backup/">Amazon RDS for SQL Server and Oracle now support cross-Region automated backups on additional storage volumes</a>(2026-12-11)</dd>
+</dl>
+</section>

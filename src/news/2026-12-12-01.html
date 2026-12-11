@@ -1,0 +1,25 @@
+<!-- title: CloudFront:VPC オリジンが TLS リスナー付きの NLB に対応 -->
+<!-- category: 2026年12月 -->
+<!-- lead: TLS を終端する Network Load Balancer をプライベートサブネットに置いたまま、CloudFront の VPC オリジンとして使えるようになりました。 -->
+<section class="chapter">
+<h2>1. 発表の内容</h2>
+<p>CloudFront の VPC オリジンは、インターネットに公開していない VPC 内のリソース(プライベートサブネットにある ALB・NLB・EC2)を、CloudFront から直接オリジン(配信元)として使う機能です。これまで NLB を VPC オリジンにするときは、TCP リスナー(暗号化せずに通すだけの受け口)のものしか選べませんでした。</p>
+<p>今回、TLS リスナー(NLB 自身が証明書を持って暗号化を解く受け口)を持つ NLB も、VPC オリジンに指定できるようになりました。これまで TLS を NLB で終端したい場合は、NLB をパブリックサブネットに置き、セキュリティグループなどで CloudFront 以外からのアクセスを防ぐ必要がありました。これからはプライベートサブネットのまま、CloudFront だけを入口にできます。追加の設定は、ほかの NLB を VPC オリジンにするときと同じです。</p>
+<figure class="figure" data-diagram>
+grid 170 85
+node user 0 0.5 blue "利用者"
+node cf 1 0.5 accent "CloudFront" "VPC オリジン"
+node nlb 2 0 ok "NLB" "TLS リスナー" "プライベート"
+node old 2 1 box "これまで" "パブリックに置く" "必要があった"
+edge user cf "HTTPS"
+edge cf nlb "VPC 内の通信"
+edge cf old dash "切り替え前"
+<figcaption>図1 TLS 終端の NLB もプライベートサブネットのまま配信元にできる</figcaption>
+</figure>
+<dl>
+<dt>何がうれしいか</dt><dd>NLB を公開せずに済むので、攻撃を受ける範囲(攻撃対象領域)が小さくなり、アクセス制限の維持管理も減ります。証明書の管理と復号は、バックエンドのターゲットではなく NLB が担当します。</dd>
+<dt>試験・実務への影響</dt><dd>「配信元を CloudFront 経由でしか到達できないようにする」要件の選択肢が増えました。TLS をどこで終端するか(CloudFront・NLB・ターゲット)を整理しておきましょう。</dd>
+<dt>関連するページ</dt><dd><a href="../services/cloudfront.html">Amazon CloudFront</a>、<a href="../services/elb.html">Elastic Load Balancing</a>、<a href="../terms/tls-termination.html">TLS終端</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/amazon-cloudfront-vpc-origins-nlb-tls/">Amazon CloudFront VPC origins now support NLBs with TLS listeners</a>(2026-12-10)</dd>
+</dl>
+</section>

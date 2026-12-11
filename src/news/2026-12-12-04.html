@@ -1,0 +1,25 @@
+<!-- title: NLB:QUIC のコネクション ID の暗号化に対応 -->
+<!-- category: 2026年12月 -->
+<!-- lead: Network Load Balancer が QUIC のコネクション ID を暗号化でき、通信の追跡やバックエンド構成の推測を防げるようになりました。 -->
+<section class="chapter">
+<h2>1. 発表の内容</h2>
+<p>QUIC は、UDP の上で動く新しい通信方式で、HTTP/3 などに使われます。QUIC の通信には、接続を見分ける「コネクション ID(CID)」が付き、NLB はこれを手がかりに同じ利用者を同じターゲットへ送り続けます。ところが CID に転送先の情報がそのまま入っていると、経路上の第三者が通信を追跡したり、バックエンドの構成を推測したりできてしまいます。</p>
+<p>今回の CID 暗号化を有効にすると、NLB が暗号鍵を作り、Secrets Manager に保存します。ターゲットはその鍵で CID を暗号化し、復号できるのは NLB だけになります。外から見える CID は意味のない値になります。鍵は既定で7日ごとに自動ローテーションされ、同時に有効な鍵は最大6つです。ターゲットは Secrets Manager の API やエージェントなどで鍵を取得します。</p>
+<figure class="figure" data-diagram>
+grid 170 85
+node user 0 0.5 blue "利用者" "QUIC"
+node nlb 1.2 0.5 accent "NLB" "CID を復号して" "転送先を決定"
+node tg 2.4 0 ok "ターゲット" "CID を暗号化"
+node sm 2.4 1 box "Secrets Manager" "鍵を保存" "7日ごと更新"
+edge user nlb "暗号化された CID"
+edge nlb tg "転送"
+edge sm tg "鍵を取得"
+<figcaption>図1 CID の中身は NLB だけが読める</figcaption>
+</figure>
+<dl>
+<dt>何がうれしいか</dt><dd>第三者による通信の追跡やバックエンド構成の推測を防ぎ、プライバシーを守れます。鍵の管理と更新は Secrets Manager が担当します。</dd>
+<dt>試験・実務への影響</dt><dd>NLB は TCP・UDP・TLS・QUIC など、ALB とは別の層(L4)で動くロードバランサーです。鍵を Secrets Manager で自動ローテーションする設計は、シークレット管理の典型例として押さえておきましょう。</dd>
+<dt>関連するページ</dt><dd><a href="../services/elb.html">Elastic Load Balancing</a>、<a href="../services/secrets-manager.html">AWS Secrets Manager</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/nlb-supports-quic-cid-encryption/">AWS Network Load Balancer now supports QUIC Connection ID Encryption</a>(2026-12-11)</dd>
+</dl>
+</section>

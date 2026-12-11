@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aurora DSQL:ポイントインタイムリカバリに対応 | 2026年12月12日のAWSニュース | AWS教科書</title>
+<meta name="description" content="Aurora DSQL のクラスターを、最大35日以内の任意の時点の状態に戻して復元できるようになりました。">
+<script>
+// 表示設定(テーマ・文字サイズ)を、画面が描かれる前に反映する(設定画面は js/site.js)
+try {
+  var s = JSON.parse(localStorage.getItem("aws-textbook-prefs") || "{}");
+  if (s.theme) document.documentElement.setAttribute("data-theme", s.theme);
+  if (s.size) document.documentElement.setAttribute("data-size", s.size);
+} catch (e) {}
+</script>
+<link rel="stylesheet" href="../css/style.css">
+<link rel="icon" type="image/png" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1d2127" media="(prefers-color-scheme: dark)">
+<script>
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  navigator.serviceWorker.register("../sw.js").catch(function () {});
+}
+</script>
+<script src="../js/site.js" defer></script>
+</head>
+<body>
+<header class="site-header" id="top">
+  <div class="inner">
+    <a class="site-title" href="../index.html">AWS教科書</a>
+    <nav class="site-nav"><a href="../services/index.html">サービス</a><a href="../terms/index.html">用語</a><a href="../usecases/index.html">運用シナリオ</a><a href="../news/index.html" class="current">ニュース</a><a href="../exams/index.html">AWS認定資格</a><a href="../links.html">公式リンク</a></nav>
+  </div>
+</header>
+<main>
+<div class="page-head hero">
+  <div class="hero-text">
+  <a class="category" href="index.html#cat1">2026年12月</a>
+  <p class="news-date"><time datetime="2026-12-12">2026年12月12日</time>のAWSニュース</p>
+  <h1>Aurora DSQL:ポイントインタイムリカバリに対応</h1>
+  <p class="lead">Aurora DSQL のクラスターを、最大35日以内の任意の時点の状態に戻して復元できるようになりました。</p>
+  <p class="updated">最終更新:<time datetime="2026-12-12">2026-12-12</time></p>
+  </div>
+</div>
+<section class="chapter">
+<h2 id="c1">1. 発表の内容<a class="anchor" href="#c1" aria-label="この見出しへのリンク">#</a></h2>
+<p>Aurora DSQL は、サーバーレスで大規模に使える分散 SQL データベースです。今回、ポイントインタイムリカバリ(PITR。変更履歴を連続して保存し、指定した日時の状態に戻す機能)が使えるようになりました。保持期間は1〜35日の範囲で、コンソール・AWS CLI・SDK から設定します。</p>
+<p>これまでは定期的なスナップショットだけだったので、スナップショットとスナップショットの間に書き込まれたデータは戻せませんでした。これからは、操作ミスやアプリケーションの不具合でデータが消えたり壊れたりしても、直前の日時を指定すれば、その時点のデータを持つ新しいクラスターが作られます。料金は、保持期間内の保存量(平均のクラスターサイズと書き込みの記録)と、復元の操作に対して発生します。</p>
+<figure class="figure">
+<div class="fig-scroll">
+<svg viewBox="0 0 480 202" style="max-width:480px;min-width:480px" role="img" aria-label="図1 スナップショットの間隔に縛られず、指定した時点に戻せる"><defs><marker id="dgnews-2026-12-12-02-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
+<g data-node="before">
+<rect x="34" y="40" width="150" height="52" rx="8" class="dg-box"/>
+<text x="109" y="62" text-anchor="middle" class="dg-t">これまで</text>
+<text x="109" y="80" text-anchor="middle" class="dg-s">定期スナップショット</text>
+</g>
+<g data-node="after">
+<rect x="34" y="126" width="150" height="52" rx="8" class="dg-ok"/>
+<text x="109" y="147" text-anchor="middle" class="dg-t">これから</text>
+<text x="109" y="165" text-anchor="middle" class="dg-s">PITR</text>
+</g>
+<g data-node="new">
+<rect x="306" y="126" width="150" height="52" rx="8" class="dg-accent"/>
+<text x="381" y="147" text-anchor="middle" class="dg-tb">新しいクラスター</text>
+<text x="381" y="165" text-anchor="middle" class="dg-s">指定時点のデータ</text>
+</g>
+<path d="M109.0,92.5 L109.0,125.5" class="dg-line" marker-end="url(#dgnews-2026-12-12-02-1)"/>
+<text x="109" y="113" text-anchor="middle" class="dg-s dg-halo">発表</text>
+<path d="M184.0,151.5 L306.0,151.5" class="dg-line" marker-end="url(#dgnews-2026-12-12-02-1)"/>
+<text x="245" y="156" text-anchor="middle" class="dg-s dg-halo">復元</text>
+</svg>
+</div>
+<figcaption>図1 スナップショットの間隔に縛られず、指定した時点に戻せる</figcaption>
+</figure>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
+<dl>
+<dt>何がうれしいか</dt><dd>誤ってデータを消した直前の時点まで戻せるので、失うデータ(RPO。どこまで過去に戻れば許せるか)を小さくできます。</dd>
+<dt>試験・実務への影響</dt><dd>PITR は、RDS や DynamoDB でも出る定番の復旧手段です。復元は元のクラスターを上書きせず新しいクラスターを作る点を、あわせて覚えておきましょう。</dd>
+<dt>関連するページ</dt><dd><a href="../services/aurora.html">Amazon Aurora</a>、<a href="../services/backup.html">AWS Backup</a>、<a href="../terms/dr-strategies.html">災害対策(DR)の戦略</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/aurora-dsql-point-in-time-recovery/">Amazon Aurora DSQL now supports point-in-time recovery</a>(2026-12-10)</dd>
+</dl>
+</section>
+<nav class="pager">
+  <a class="prev" href="2026-12-12-01.html"><span class="label">← 前へ 2026年12月12日</span>CloudFront:VPC オリジンが TLS リスナー付きの NLB に対応</a>
+  <a class="toc" href="index.html">目次へ戻る</a>
+  <a class="next" href="2026-12-12-03.html"><span class="label">次へ → 2026年12月12日</span>RDS:SQL Server・Oracle の追加ストレージボリュームがクロスリージョン自動バックアップに対応</a>
+</nav>
+</main>
+<a class="to-top" href="#top" aria-label="ページの先頭へ">↑</a>
+</body>
+</html>
