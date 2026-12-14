@@ -1,0 +1,22 @@
+<!-- title: DynamoDB:データのある単一リージョンのテーブルを、強い整合性のグローバルテーブルに変換できる -->
+<!-- category: 2026年12月 -->
+<!-- lead: 既存のテーブルを作り直さずに、複数リージョンで強い整合性を持つグローバルテーブル(MRSC)へ変換できるようになりました。 -->
+<section class="chapter">
+<h2>1. 発表の内容</h2>
+<p>DynamoDB のグローバルテーブルは、複数のリージョンにテーブルの複製を持つ機能です。そのうち MRSC(マルチリージョン強整合性)は、どのリージョンから読んでも強い整合性(最新の書き込みが読める性質)を保ち、確定した書き込みのRPO(障害時に失われるデータ量の目標)がゼロになる方式です。</p>
+<p>これまで、すでにデータが入っている単一リージョンのテーブルを MRSC にするには、新しいテーブルを作ってデータを移す必要がありました。今回、既存のテーブルをそのまま変換できるようになりました。変換中も元のテーブルは読み書きを受け付け、既存のデータは新しい複製へコピーされます。</p>
+<figure class="figure" data-diagram>
+grid 170 85
+node before 0 0 box "これまで" "新しいテーブルを作成" "データ移行が必要"
+node after 1.7 0 ok "これから" "既存テーブルを" "そのまま変換"
+edge before after "今回の発表"
+<figcaption>図1 MRSC へ移るための手順の変化</figcaption>
+</figure>
+<p>変換を始めた時点から、テーブルは MRSC の動作になり、書き込みと強い整合性のある読み取りの待ち時間が長くなります。変換が終わる前に、アプリケーションがこの待ち時間で問題なく動くか確認できます。対象は MRSC が使える商用15リージョン(東京・大阪を含む)で、コンソール・CLI・API から実行できます。</p>
+<dl>
+<dt>何がうれしいか</dt><dd>アプリケーションの向き先を変えたり、移行用の仕組みを作ったりせずに、ユーザー情報や在庫、注文状態のように強い整合性と高い可用性が必要なデータを、複数リージョンで守れます。</dd>
+<dt>試験・実務への影響</dt><dd>MRSC は整合性が強い代わりに待ち時間が長くなる、というトレードオフを押さえましょう。RPO をゼロにしたいなら MRSC、待ち時間を優先するなら従来の結果整合性のグローバルテーブル、という使い分けが問われます。</dd>
+<dt>関連するページ</dt><dd><a href="../services/dynamodb.html">Amazon DynamoDB</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/dynamodb-mrsc-convert-tables-data/">Amazon DynamoDB global tables with multi-Region strong consistency now support converting single-Region tables</a>(2026-12-14)</dd>
+</dl>
+</section>

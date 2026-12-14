@@ -1,0 +1,26 @@
+<!-- title: Transit Gateway:ポリシーベースルーティングが一般提供に -->
+<!-- category: 2026年12月 -->
+<!-- lead: Transit Gateway が、送信先IPアドレスだけでなく、送信元・ポート・プロトコルも見て通信の行き先を決められるようになりました。 -->
+<section class="chapter">
+<h2>1. 発表の内容</h2>
+<p>Transit Gateway は、複数の VPC やオンプレミスのネットワークをつなぐ「ハブ」のサービスです。これまでの経路の決め方は、ルートテーブルに書いた「送信先IPアドレス」だけが頼りでした。そのため、同じ送信先でも通信の種類によって通り道を変えたいときは、VPC を何段にも重ねる構成が必要でした。</p>
+<p>今回一般提供になったポリシーベースルーティング(PBR)は、送信元のIPアドレス、送信先のIPアドレス、ポート、プロトコルを組み合わせて、通信の行き先を決める機能です。ポリシーテーブルを Transit Gateway のアタッチメント(VPC などとの接続)に関連付け、順番を付けたルールを並べます。ルールは上から順に調べ、最初に当てはまったものが使われます。当てはまった通信は、指定したルートテーブルへ送られます。</p>
+<figure class="figure" data-diagram>
+grid 170 85
+node src 0 0 blue "VPC" "送信元の通信"
+node tgw 1.3 0 accent "Transit Gateway" "ポリシーテーブル"
+node fw 2.8 -0.55 ok "ルートテーブルA" "Network Firewallへ"
+node dx 2.8 0.55 box "ルートテーブルB" "Direct Connectへ"
+edge src tgw
+edge tgw fw "ルール1に一致"
+edge tgw dx "それ以外"
+<figcaption>図1 ポリシーに合う通信だけを検査用の経路へ送る</figcaption>
+</figure>
+<p>使い道として、機密性の高い通信だけを Network Firewall やサードパーティの検査装置に通す、送信元やポートによって Direct Connect と VPN を使い分ける、本番環境と開発環境を別の経路に分けて被害の広がりを抑える、といった例が挙げられています。</p>
+<dl>
+<dt>何がうれしいか</dt><dd>検査や経路の振り分けのために VPC を増やさなくて済み、構成と運用が簡単になります。コンソール・CLI・SDK から設定でき、PBR 自体の追加料金はありません(Transit Gateway の通常料金のみ)。</dd>
+<dt>試験・実務への影響</dt><dd>従来のルートテーブルは送信先IPアドレスで決める、PBR は送信元・ポート・プロトコルでも決める、という違いを押さえましょう。ルールは上から順に見て、最初に一致したものが使われます。</dd>
+<dt>関連するページ</dt><dd><a href="../services/transit-gateway.html">AWS Transit Gateway</a>、<a href="../terms/route-table.html">ルートテーブル</a>、<a href="../services/network-firewall.html">AWS Network Firewall</a>、<a href="../services/direct-connect.html">AWS Direct Connect</a>、<a href="../services/site-to-site-vpn.html">AWS Site-to-Site VPN</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/aws-transit-gateway-policy-based-routing/">AWS announces general availability of Policy-Based Routing on AWS Transit Gateway</a>(2026-12-14)</dd>
+</dl>
+</section>

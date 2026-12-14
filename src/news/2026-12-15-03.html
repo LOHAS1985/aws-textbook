@@ -1,0 +1,26 @@
+<!-- title: CodeBuild:Lambda MicroVM のコンピューティングを選べるようになった -->
+<!-- category: 2026年12月 -->
+<!-- lead: CodeBuild のビルド環境に Lambda MicroVM が加わり、起動が速く、ビルドごとに分離され、最長8時間まで動かせます。 -->
+<section class="chapter">
+<h2>1. 発表の内容</h2>
+<p>CodeBuild は、ソースコードのコンパイルやテストを実行して、デプロイ用の成果物を作るマネージドなビルドサービスです。ビルドを動かす環境(コンピューティング)は選べますが、今回 Lambda MicroVM が新しく加わりました。MicroVM は、軽くて起動の速い小さな仮想マシンです。</p>
+<figure class="figure" data-diagram>
+grid 170 85
+node b1 0 0 blue "ビルド1"
+node b2 0 1 blue "ビルド2"
+node m1 1.5 0 accent "MicroVM" "ビルド専用"
+node m2 1.5 1 accent "MicroVM" "ビルド専用"
+edge b1 m1
+edge b2 m2
+node spec 3 0.5 ok "最大" "16 vCPU・32 GB" "最長8時間・Docker可"
+edge m1 spec dash
+<figcaption>図1 ビルドごとに専用の MicroVM が使われる</figcaption>
+</figure>
+<p>ビルドごとに専用の MicroVM が割り当てられるので、隔離の度合いが高くなります。Docker も使え、設定は最大で 16 vCPU・32 GB メモリ・128 GB ディスクです。料金は、基本のリソースを秒単位で払い、追加で割り当てた分にだけ上乗せされます。コンテナアプリのビルド、セルフホストランナーの利用、短いビルドを何度も回す場合に向きます。既存の buildspec(ビルド手順を書くファイル)は変更なしで使えます。東京・大阪を含む多数のリージョンで使えます。</p>
+<dl>
+<dt>何がうれしいか</dt><dd>起動が速く、ビルド同士が互いに影響しません。ビルドの時間の上限も長く、重いビルドにも対応できます。</dd>
+<dt>試験・実務への影響</dt><dd>CodeBuild はサーバーを管理せずにビルドできるサービスで、コンピューティングの種類によって性能・料金・隔離が変わる点を理解しておきましょう。</dd>
+<dt>関連するページ</dt><dd><a href="../services/codebuild.html">AWS CodeBuild</a>、<a href="../services/lambda.html">AWS Lambda</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/codebuild-lambda-microvm-support/">AWS CodeBuild now supports Lambda MicroVM compute</a>(2026-12-14)</dd>
+</dl>
+</section>

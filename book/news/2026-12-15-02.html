@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DynamoDB:データのある単一リージョンのテーブルを、強い整合性のグローバルテーブルに変換できる | 2026年12月15日のAWSニュース | AWS教科書</title>
+<meta name="description" content="既存のテーブルを作り直さずに、複数リージョンで強い整合性を持つグローバルテーブル(MRSC)へ変換できるようになりました。">
+<script>
+// 表示設定(テーマ・文字サイズ)を、画面が描かれる前に反映する(設定画面は js/site.js)
+try {
+  var s = JSON.parse(localStorage.getItem("aws-textbook-prefs") || "{}");
+  if (s.theme) document.documentElement.setAttribute("data-theme", s.theme);
+  if (s.size) document.documentElement.setAttribute("data-size", s.size);
+} catch (e) {}
+</script>
+<link rel="stylesheet" href="../css/style.css">
+<link rel="icon" type="image/png" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1d2127" media="(prefers-color-scheme: dark)">
+<script>
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  navigator.serviceWorker.register("../sw.js").catch(function () {});
+}
+</script>
+<script src="../js/site.js" defer></script>
+</head>
+<body>
+<header class="site-header" id="top">
+  <div class="inner">
+    <a class="site-title" href="../index.html">AWS教科書</a>
+    <nav class="site-nav"><a href="../services/index.html">サービス</a><a href="../terms/index.html">用語</a><a href="../usecases/index.html">運用シナリオ</a><a href="../news/index.html" class="current">ニュース</a><a href="../exams/index.html">AWS認定資格</a><a href="../links.html">公式リンク</a></nav>
+  </div>
+</header>
+<main>
+<div class="page-head hero">
+  <div class="hero-text">
+  <a class="category" href="index.html#cat1">2026年12月</a>
+  <p class="news-date"><time datetime="2026-12-15">2026年12月15日</time>のAWSニュース</p>
+  <h1>DynamoDB:データのある単一リージョンのテーブルを、強い整合性のグローバルテーブルに変換できる</h1>
+  <p class="lead">既存のテーブルを作り直さずに、複数リージョンで強い整合性を持つグローバルテーブル(MRSC)へ変換できるようになりました。</p>
+  <p class="updated">最終更新:<time datetime="2026-12-15">2026-12-15</time></p>
+  </div>
+</div>
+<section class="chapter">
+<h2 id="c1">1. 発表の内容<a class="anchor" href="#c1" aria-label="この見出しへのリンク">#</a></h2>
+<p>DynamoDB のグローバルテーブルは、複数のリージョンにテーブルの複製を持つ機能です。そのうち MRSC(マルチリージョン強整合性)は、どのリージョンから読んでも強い整合性(最新の書き込みが読める性質)を保ち、確定した書き込みのRPO(障害時に失われるデータ量の目標)がゼロになる方式です。</p>
+<p>これまで、すでにデータが入っている単一リージョンのテーブルを MRSC にするには、新しいテーブルを作ってデータを移す必要がありました。今回、既存のテーブルをそのまま変換できるようになりました。変換中も元のテーブルは読み書きを受け付け、既存のデータは新しい複製へコピーされます。</p>
+<figure class="figure">
+<div class="fig-scroll">
+<svg viewBox="0 0 497 116" style="max-width:497px;min-width:497px" role="img" aria-label="図1 MRSC へ移るための手順の変化"><defs><marker id="dgnews-2026-12-15-02-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
+<g data-node="before">
+<rect x="34" y="40" width="150" height="52" rx="8" class="dg-box"/>
+<text x="109" y="62" text-anchor="middle" class="dg-t">これまで</text>
+<text x="109" y="80" text-anchor="middle" class="dg-s">新しいテーブルを作成</text>
+</g>
+<g data-node="after">
+<rect x="323" y="40" width="150" height="52" rx="8" class="dg-ok"/>
+<text x="398" y="62" text-anchor="middle" class="dg-t">これから</text>
+<text x="398" y="80" text-anchor="middle" class="dg-s">既存テーブルを</text>
+</g>
+<path d="M184.0,66.5 L323.0,66.5" class="dg-line" marker-end="url(#dgnews-2026-12-15-02-1)"/>
+<text x="254" y="70" text-anchor="middle" class="dg-s dg-halo">今回の発表</text>
+</svg>
+</div>
+<figcaption>図1 MRSC へ移るための手順の変化</figcaption>
+</figure>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
+<p>変換を始めた時点から、テーブルは MRSC の動作になり、書き込みと強い整合性のある読み取りの待ち時間が長くなります。変換が終わる前に、アプリケーションがこの待ち時間で問題なく動くか確認できます。対象は MRSC が使える商用15リージョン(東京・大阪を含む)で、コンソール・CLI・API から実行できます。</p>
+<dl>
+<dt>何がうれしいか</dt><dd>アプリケーションの向き先を変えたり、移行用の仕組みを作ったりせずに、ユーザー情報や在庫、注文状態のように強い整合性と高い可用性が必要なデータを、複数リージョンで守れます。</dd>
+<dt>試験・実務への影響</dt><dd>MRSC は整合性が強い代わりに待ち時間が長くなる、というトレードオフを押さえましょう。RPO をゼロにしたいなら MRSC、待ち時間を優先するなら従来の結果整合性のグローバルテーブル、という使い分けが問われます。</dd>
+<dt>関連するページ</dt><dd><a href="../services/dynamodb.html">Amazon DynamoDB</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/dynamodb-mrsc-convert-tables-data/">Amazon DynamoDB global tables with multi-Region strong consistency now support converting single-Region tables</a>(2026-12-14)</dd>
+</dl>
+</section>
+<nav class="pager">
+  <a class="prev" href="2026-12-15-01.html"><span class="label">← 前へ 2026年12月15日</span>Transit Gateway:ポリシーベースルーティングが一般提供に</a>
+  <a class="toc" href="index.html">目次へ戻る</a>
+  <a class="next" href="2026-12-15-03.html"><span class="label">次へ → 2026年12月15日</span>CodeBuild:Lambda MicroVM のコンピューティングを選べるようになった</a>
+</nav>
+</main>
+<a class="to-top" href="#top" aria-label="ページの先頭へ">↑</a>
+</body>
+</html>
