@@ -1,0 +1,25 @@
+<!-- title: Network Firewall:AIによる攻撃ツール(Agentic Offensive Frameworks)の通信を自動で検知 -->
+<!-- category: 2026年12月 -->
+<!-- lead: Network Firewall のアクティブ脅威防御マネージドルールグループに、AIが攻撃を自動で進めるツール群に関係する通信の情報が加わり、設定なしで遮断の対象になりました。 -->
+<section class="chapter">
+<h2>1. 発表の内容</h2>
+<p>最近は、AIエージェントが偵察・脆弱性探し・攻撃の実行までを自動で進める「Agentic Offensive Frameworks(AOF)」と呼ばれるツールが使われるようになり、攻撃が速く大規模になっています。今回、AWS Network Firewall の「アクティブ脅威防御」マネージドルールグループに、こうしたツール(HexStrike、PentAGI、Strix など)に関係する侵害の痕跡(IoC。攻撃に使われる既知のIPアドレスやドメインなどの手がかり)が追加されました。</p>
+<p>マネージドルールグループとは、AWS が脅威の情報をもとに作って更新してくれるルールのまとまりです。利用者がルールを調べたり書いたりする必要はありません。アクティブ脅威防御はNetwork Firewall のポリシーで既定で有効で、自動インターネットファイアウォールモードの推奨ポリシーにも含まれるため、すでに使っていれば何もしなくても、これらのツールに関係するインフラとの通信が遮断されます。GovCloud と中国リージョンを含む、Network Firewall が使えるすべてのリージョンで利用できます。</p>
+<figure class="figure" data-diagram>
+grid 170 85
+node atk 0 0 ng "攻撃ツール" "AOF の関連インフラ"
+node nfw 1.4 0 accent "Network Firewall" "アクティブ脅威防御"
+node vpc 2.8 0 blue "VPC" "守りたいワークロード"
+node aws 1.4 1 ok "AWS が更新" "IoC を自動で追加"
+edge atk nfw "通信" dash
+edge nfw vpc "安全な通信だけ"
+edge aws nfw "ルールを更新"
+<figcaption>図1 AWS が更新するルールで、攻撃ツールに関係する通信が自動で遮断される</figcaption>
+</figure>
+<dl>
+<dt>何がうれしいか</dt><dd>新しい種類の攻撃ツールに対しても、セキュリティ担当者が自分でルールを調べて書き続ける必要がなく、設定変更なしで防御が強まります。</dd>
+<dt>試験・実務への影響</dt><dd>VPC のネットワーク層の防御には、ルールを自分で書く方法と、AWS が更新するマネージドルールグループを使う方法があります。運用の手間を減らしたい場面では後者が選択肢になる、と押さえましょう。</dd>
+<dt>関連するページ</dt><dd><a href="../services/network-firewall.html">AWS Network Firewall</a>、<a href="../services/vpc.html">Amazon VPC</a>、<a href="../services/guardduty.html">Amazon GuardDuty</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/aws-network-firewall-agentic-offensive-frameworks">AWS Network Firewall now detects Agentic Offensive Frameworks</a>(2026-12-14)</dd>
+</dl>
+</section>

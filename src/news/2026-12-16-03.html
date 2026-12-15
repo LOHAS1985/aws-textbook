@@ -1,0 +1,23 @@
+<!-- title: Managed Service for Apache Flink:更新・メンテナンス・スケーリング中の停止時間が70%以上減る -->
+<!-- category: 2026年12月 -->
+<!-- lead: Flink 2.2 以降のアプリケーションでは、更新などの操作がBlue/Green方式で行われ、処理が止まる時間が大幅に短くなります。 -->
+<section class="chapter">
+<h2>1. 発表の内容</h2>
+<p>Amazon Managed Service for Apache Flink は、ストリームデータ(流れ続けるデータ)をリアルタイムで処理するサービスです。アプリケーションの更新、メンテナンス、スケーリング(処理能力の増減)の最中は、処理が一時的に止まり、後ろにつながるシステムにデータの遅れが出ることがありました。</p>
+<p>Flink 2.2 以降のアプリケーションでは、これらの操作がBlue/Greenデプロイとして行われるようになりました。Blue/Greenとは、動いている環境(ブルー)を止めずに、新しい環境(グリーン)を別に用意し、準備ができてから切り替える方法です。新しいジョブを新しいインフラで用意している間も、今のジョブは処理を続けます。その後、今のジョブが状態(処理の途中経過)を新しいジョブに引き渡し、新しいジョブが続きから処理します。「ちょうど1回」の処理の保証も保たれます。オープンソースの Flink と比べて、停止時間は少なくとも70%減ります。</p>
+<figure class="figure" data-diagram>
+grid 170 85
+node cur 0 0 box "今のジョブ" "処理を続ける"
+node new 1.5 0 accent "新しいジョブ" "新しいインフラで準備"
+node done 3 0 ok "切り替え完了" "状態を引き継ぐ"
+edge cur new "並行して準備"
+edge new done "短い停止で切り替え"
+<figcaption>図1 動かしたまま新しい環境を用意してから切り替える</figcaption>
+</figure>
+<dl>
+<dt>何がうれしいか</dt><dd>アプリケーションのコードや設定を変えなくても、自動で適用されます。下流のシステムの処理の遅れが小さくなります。提供されるすべてのリージョンで使えます。</dd>
+<dt>試験・実務への影響</dt><dd>Blue/Greenは、サービスを止めずに更新・切り替えを行うデプロイの代表的な考え方で、CodeDeploy や Elastic Beanstalk などでも出てきます。仕組みを説明できるようにしておきましょう。</dd>
+<dt>関連するページ</dt><dd><a href="../services/managed-flink.html">Amazon Managed Service for Apache Flink</a>、<a href="../services/kinesis.html">Amazon Kinesis</a>、<a href="../services/msk.html">Amazon MSK</a>、<a href="../services/codedeploy.html">AWS CodeDeploy</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/managed-flink-reduces-downtime/">Amazon Managed Service for Apache Flink reduces downtime during application updates, maintenance, and scaling by 70%</a>(2026-12-14)</dd>
+</dl>
+</section>
