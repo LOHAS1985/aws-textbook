@@ -1,0 +1,23 @@
+<!-- title: VPC Flow Logs:Transit Gateway の NAT・ポリシールーティング・ファイアウォールの情報を記録できる -->
+<!-- category: 2026年12月 -->
+<!-- lead: Transit Gateway のフローログに4つのフィールドが加わり、NAT後のアドレスやポリシーに合わず破棄されたパケット数などを見て、原因調査を速くできます。 -->
+<section class="chapter">
+<h2>1. 発表の内容</h2>
+<p>VPC Flow Logs は、ネットワークを通った通信の記録(送信元・送信先・許可か拒否かなど)を残す機能です。Transit Gateway(複数のVPCやオンプレミスをつなぐ中継点)に、1:1 NAT(アドレスの変換)、ポリシーベースルーティング(条件に応じた経路の選択)、ファイアウォールへの送信元情報の共有という新機能が加わっていますが、これまでのフローログからは、これらが通信にどう影響したかが分かりませんでした。</p>
+<p>今回、フローログに次の4つのフィールドが追加されました。NAT後のアドレスを示すもの(2つ)、どのポリシーのルールにも合わずに破棄されたパケット数、ファイアウォールに渡した送信元の情報(サブネットやセキュリティグループなど)です。使うには、Transit Gateway またはアタッチメントのフローログを作り、ログの形式にこれらのフィールドを加えます。出力先は従来どおり CloudWatch Logs・S3・Data Firehose で、追加料金はなく、通常のログの配信・保存料金だけがかかります。</p>
+<figure class="figure" data-diagram>
+grid 170 85
+node before 0 0 box "これまで" "変換や破棄が見えない"
+node after 1.6 0 ok "これから" "新しい4フィールド"
+node use 3.2 0 accent "原因調査" "NAT・ポリシー・FW"
+edge before after "フィールド追加"
+edge after use "ログから追跡"
+<figcaption>図1 フローログで NAT・ポリシー・ファイアウォールの影響を追える</figcaption>
+</figure>
+<dl>
+<dt>何がうれしいか</dt><dd>重なったアドレスの環境やルーティングポリシー、ファイアウォールの判断が絡む接続の問題を、NATルールやファイアウォールのログを突き合わせなくても、フローログだけで追いやすくなります。</dd>
+<dt>試験・実務への影響</dt><dd>「通信が届かない原因をネットワークの記録から調べる」問題では VPC Flow Logs が答えになります。取得できる範囲(VPC・サブネット・ENI・Transit Gateway)と出力先を確認しておきましょう。</dd>
+<dt>関連するページ</dt><dd><a href="../terms/vpc-flow-logs.html">VPC フローログ</a>、<a href="../services/transit-gateway.html">AWS Transit Gateway</a>、<a href="../services/cloudwatch.html">Amazon CloudWatch</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/vpc-flow-logs-tgw-nat-routing-firewall/">Amazon VPC Flow Logs adds support for AWS Transit Gateway NAT, routing policy, and firewall context</a>(2026-12-15)</dd>
+</dl>
+</section>

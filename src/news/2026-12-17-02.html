@@ -1,0 +1,27 @@
+<!-- title: IAM Identity Center:外部IDプロバイダーを複数つなげられる -->
+<!-- category: 2026年12月 -->
+<!-- lead: IAM Identity Center の1つのインスタンスに、外部IDプロバイダーを最大3つまでつなげられるようになりました。 -->
+<section class="chapter">
+<h2>1. 発表の内容</h2>
+<p>IAM Identity Center は、社員が会社のIDでAWSアカウントやアプリにサインインするための仕組み(シングルサインオン)です。会社のIDを管理する外部のサービスを「外部IDプロバイダー(IdP)」と呼び、Okta・Microsoft Entra ID・Ping Identity などが該当します。今回、1つの Identity Center のインスタンスに、SAML 2.0 の外部IdPを最大3つまでつなげられるようになりました。それぞれのIdPが自分のユーザーとグループを同期(SCIM プロビジョニング)します。</p>
+<p>これまでは1インスタンスにつきIdPは1つだけでした。子会社や買収した会社などでIdPが複数あると、IdPを1つに統合する、仲介サービスを挟む、IdPごとに別のインスタンスを作る、のどれかが必要で、費用も管理の手間も増えていました。これからは、各社のIdPをそのまま1つのインスタンスにつなぎ、アカウントとアプリへのアクセスを一元的に管理できます。取引先に、相手のIdPでのサインインを許可する使い方もできます。新しいIdPを足しても、既存のIdPのサインインには影響しません。追加料金はかからず、外部IdPとSCIM を使うインスタンスが対象です。</p>
+<figure class="figure" data-diagram>
+grid 170 85
+node idp1 0 0 blue "IdP A" "本社"
+node idp2 0 1 blue "IdP B" "子会社"
+node idp3 0 2 blue "IdP C" "取引先"
+node ic 1.6 1 accent "Identity Center" "1つのインスタンス"
+node acc 3.2 1 ok "AWSアカウント" "アプリ"
+edge idp1 ic "SAML・SCIM"
+edge idp2 ic "SAML・SCIM"
+edge idp3 ic "SAML・SCIM"
+edge ic acc "割り当てたアクセス"
+<figcaption>図1 複数のIdPのユーザーを1つのインスタンスで管理する</figcaption>
+</figure>
+<dl>
+<dt>何がうれしいか</dt><dd>IdPを無理に統合したり、仲介サービスや追加のインスタンスを用意したりせずに済み、費用と管理の手間が減ります。</dd>
+<dt>試験・実務への影響</dt><dd>複数のAWSアカウントへのサインインを一元管理する要件では Identity Center が基本の答えです。「1インスタンスにつなげるIdPは1つ」という前提が変わった点を押さえておきましょう。</dd>
+<dt>関連するページ</dt><dd><a href="../services/identity-center.html">AWS IAM Identity Center</a>、<a href="../services/iam.html">AWS IAM</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/iam-identity-center-multiple-idps/">AWS IAM Identity Center now supports multiple external identity providers</a>(2026-12-16)</dd>
+</dl>
+</section>

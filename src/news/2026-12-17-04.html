@@ -1,0 +1,23 @@
+<!-- title: Private CA:証明書を1回のAPI呼び出しで受け取れる(同期発行) -->
+<!-- category: 2026年12月 -->
+<!-- lead: AWS Private CA の IssueCertificate が証明書そのものを同じ応答で返せるようになり、ポーリングが不要になりました。 -->
+<section class="chapter">
+<h2>1. 発表の内容</h2>
+<p>AWS Private CA は、社内用の証明書(サーバーや機器の身元を証明するデジタルな証明書)を発行する認証局を、AWS上で運用するサービスです。これまで証明書を発行する IssueCertificate API は、証明書の ARN(識別子)だけを返したため、証明書の中身を受け取るには GetCertificate を繰り返し呼ぶ(ポーリングする)仕組みを作る必要がありました。</p>
+<p>今回、リクエストで ReturnValues を CERTIFICATE に設定すると、証明書と証明書チェーンが同じ応答で返る「同期発行」が使えるようになりました。設定しなければ従来どおり ARN が返るので、既存の仕組みはそのまま動きます。あわせて、クォータの引き上げを申請すれば、より高い頻度で証明書を発行できます(既定のクォータは変わりません)。追加料金はなく、発行した証明書には通常の料金がかかります。</p>
+<figure class="figure" data-diagram>
+grid 170 85
+node req 0 0 blue "アプリ・機器" "証明書を要求"
+node old 1.6 0 box "これまで" "ARNを返す"
+node new 1.6 1 ok "これから" "証明書を同じ応答で返す"
+edge req old "IssueCertificate" dash
+edge req new "ReturnValues=CERTIFICATE"
+<figcaption>図1 ポーリングなしで、1回の呼び出しで証明書を受け取る</figcaption>
+</figure>
+<dl>
+<dt>何がうれしいか</dt><dd>待ちの処理やリトライの仕組みを書かずに済み、サインインの集中やスケールアウトなど、証明書が一気に必要になる場面でも扱いやすくなります。</dd>
+<dt>試験・実務への影響</dt><dd>社内向けの証明書を自分で発行・管理するのが Private CA、公開用の証明書を無料で発行・自動更新するのが ACM です。使い分けを押さえておきましょう。</dd>
+<dt>関連するページ</dt><dd><a href="../services/private-ca.html">AWS Private CA</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/private-ca-synchronous-issuance/">AWS Private CA now supports synchronous issuance and higher request rates</a>(2026-12-15)</dd>
+</dl>
+</section>
