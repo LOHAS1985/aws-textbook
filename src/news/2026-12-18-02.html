@@ -1,0 +1,27 @@
+<!-- title: CloudWatch Logs:サブスクリプションフィルターでOTLPエンドポイントへ直接送れる -->
+<!-- category: 2026年12月 -->
+<!-- lead: CloudWatch Logs のサブスクリプションフィルターが、ログとトレースを OpenTelemetry Protocol(OTLP)のエンドポイントへ HTTP で直接届けられるようになりました。 -->
+<section class="chapter">
+<h2>1. 発表の内容</h2>
+<p>サブスクリプションフィルターは、CloudWatch Logs に届いたログをほぼリアルタイムで別の場所へ流す機能です。これまでの送り先は Kinesis Data Streams・Data Firehose・Lambda などで、OpenTelemetry(OTel。ログ・メトリクス・トレースを共通の形で扱うオープンな規格)に対応した外部の監視ツールへ送るには、変換用の仕組み(OpenTelemetry Collector など)を自分で用意する必要がありました。</p>
+<p>今回、送り先として OTLP(OpenTelemetry Protocol。OTel のデータを送る通信の取り決め)のエンドポイントを HTTP で直接指定できるようになりました。OTel 形式でないログは OTLP のログ形式に変換され、元のロググループやログストリームの情報も付くので、トレースから関連するログをたどれます。ただし、中東(バーレーン)と中東(UAE)リージョンでは使えません。</p>
+<figure class="figure" data-diagram>
+grid 170 85
+node b1 0 0 box "これまで" "変換の仕組みを自作"
+node b2 1.5 0 box "Collector" "OTLPへ変換"
+node a1 0 1 ok "これから" "直接OTLPで届く"
+node cw 3 0.5 accent "CloudWatch Logs" "サブスク\nフィルター"
+node tool 4.5 0.5 blue "監視ツール" "OTLPエンドポイント"
+edge b1 b2 dash
+edge b2 tool dash
+edge a1 cw dash
+edge cw tool "OTLP(HTTP)"
+<figcaption>図1 変換用の仕組みを挟まずに、OTLP対応のツールへ送れる</figcaption>
+</figure>
+<dl>
+<dt>何がうれしいか</dt><dd>OpenTelemetry を標準にしている組織は、変換の仕組みを作って運用する手間なく、CloudWatch のログとトレースを好きな監視ツールに集められます。</dd>
+<dt>試験・実務への影響</dt><dd>ログを別の場所へほぼリアルタイムで流す機能がサブスクリプションフィルターです。試験では、保管・分析のための送り先(S3・OpenSearch など)や複数アカウントからの集約と組み合わせて問われます。</dd>
+<dt>関連するページ</dt><dd><a href="../services/cloudwatch.html">Amazon CloudWatch</a>、<a href="../services/kinesis.html">Amazon Kinesis</a>、<a href="../services/data-firehose.html">Amazon Data Firehose</a>、<a href="../services/xray.html">AWS X-Ray</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/cloudwatch-logs-otlp-delivery/">Amazon CloudWatch Logs subscription filters now support OpenTelemetry Protocol delivery</a>(2026-12-16)</dd>
+</dl>
+</section>

@@ -1,0 +1,26 @@
+<!-- title: RDS:復元・リードレプリカ作成の際に暗号化を切り替えられる -->
+<!-- category: 2026年12月 -->
+<!-- lead: RDS で、スナップショットからの復元・ポイントインタイム復元・リードレプリカ作成のときに暗号化の有効化や KMS キーの変更ができ、他アカウントの暗号化スナップショットも直接復元できます。 -->
+<section class="chapter">
+<h2>1. 発表の内容</h2>
+<p>RDS のストレージ暗号化は、これまでDBインスタンスを作るときにしか選べませんでした。暗号化していないインスタンスを暗号化したり、KMS キーを変えたりするには、スナップショットを取り、新しいキーを指定してコピーし、そのコピーから復元する、という手順が必要でした。今回、復元やリードレプリカ作成の API(RestoreDBInstanceFromDBSnapshot・RestoreDBInstanceToPointInTime・CreateDBInstanceReadReplica)に KmsKeyId を渡すだけで、暗号化の有効化やキーの変更ができるようになりました。ダウンタイムを小さくしたいときは、Blue/Greenデプロイで TargetKmsKeyId を指定し、新しいキーで作ったグリーン環境へ切り替えます。</p>
+<p>もう1つの変更は、他のAWSアカウントから共有された暗号化スナップショットを、コピーなしで直接復元できることです。コピーの手間とストレージ料金、コピーの残りがなくなり、復元も早くなります。対象は、カスタマーマネージドキーで暗号化した手動スナップショットで、共有元がそのキーへのアクセスを許可している必要があります。すべての RDS エンジンで使えます。</p>
+<figure class="figure" data-diagram>
+grid 170 85
+node s1 0 0 box "これまで" "スナップショット"
+node s2 1.5 0 box "コピー" "新しいキーを指定"
+node s3 3 0 box "復元" "コピーから"
+node n1 0 1 ok "これから" "復元のときに"
+node n2 1.5 1 accent "KmsKeyId" "を渡すだけ"
+edge s1 s2 dash
+edge s2 s3 dash
+edge n1 n2
+<figcaption>図1 コピーを挟まず、復元の操作の中で暗号化を切り替えられる</figcaption>
+</figure>
+<dl>
+<dt>何がうれしいか</dt><dd>暗号化の後付けやキーの切り替えの手順が短くなります。アカウント間のスナップショット共有でも、コピーの手間と費用が省けます。</dd>
+<dt>試験・実務への影響</dt><dd>「暗号化していない既存のRDSを暗号化したい」という要件は定番です。これまでの答えは「スナップショットをコピーして暗号化し、復元する」でしたが、今後は復元時に直接指定する方法も選べます。コピーが必要な古い手順と混同しないようにしましょう。</dd>
+<dt>関連するページ</dt><dd><a href="../services/rds.html">Amazon RDS</a>、<a href="../services/kms.html">AWS KMS</a>、<a href="../terms/encryption.html">暗号化</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/amazon-rds-simplifies-encryption-changes-cross-account-snapshot-restores/">Amazon RDS simplifies encryption changes and cross-account snapshot restores</a>(2026-12-16)</dd>
+</dl>
+</section>

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lambda:レイヤーがリソースになり、タグによるアクセス制御(ABAC)が使える | 2026年12月18日のAWSニュース | AWS教科書</title>
+<meta name="description" content="Lambda のレイヤーがバージョンの親となるリソースになり、タグと IAM ポリシー(ABAC)でレイヤーとその全バージョンの権限をまとめて管理できます。">
+<script>
+// 表示設定(テーマ・文字サイズ)を、画面が描かれる前に反映する(設定画面は js/site.js)
+try {
+  var s = JSON.parse(localStorage.getItem("aws-textbook-prefs") || "{}");
+  if (s.theme) document.documentElement.setAttribute("data-theme", s.theme);
+  if (s.size) document.documentElement.setAttribute("data-size", s.size);
+} catch (e) {}
+</script>
+<link rel="stylesheet" href="../css/style.css">
+<link rel="icon" type="image/png" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1d2127" media="(prefers-color-scheme: dark)">
+<script>
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  navigator.serviceWorker.register("../sw.js").catch(function () {});
+}
+</script>
+<script src="../js/site.js" defer></script>
+</head>
+<body>
+<header class="site-header" id="top">
+  <div class="inner">
+    <a class="site-title" href="../index.html">AWS教科書</a>
+    <nav class="site-nav"><a href="../services/index.html">サービス</a><a href="../terms/index.html">用語</a><a href="../usecases/index.html">運用シナリオ</a><a href="../news/index.html" class="current">ニュース</a><a href="../exams/index.html">AWS認定資格</a><a href="../links.html">公式リンク</a></nav>
+  </div>
+</header>
+<main>
+<div class="page-head hero">
+  <div class="hero-text">
+  <a class="category" href="index.html#cat1">2026年12月</a>
+  <p class="news-date"><time datetime="2026-12-18">2026年12月18日</time>のAWSニュース</p>
+  <h1>Lambda:レイヤーがリソースになり、タグによるアクセス制御(ABAC)が使える</h1>
+  <p class="lead">Lambda のレイヤーがバージョンの親となるリソースになり、タグと IAM ポリシー(ABAC)でレイヤーとその全バージョンの権限をまとめて管理できます。</p>
+  <p class="updated">最終更新:<time datetime="2026-12-18">2026-12-18</time></p>
+  </div>
+</div>
+<section class="chapter">
+<h2 id="c1">1. 発表の内容<a class="anchor" href="#c1" aria-label="この見出しへのリンク">#</a></h2>
+<p>Lambda のレイヤーは、複数の関数で使う共通のライブラリなどをまとめて置く仕組みです。これまでレイヤーのバージョンは、共有の名前空間にある単独のリソースで、バージョンごとに権限を管理する必要があり、タグもつけられませんでした。今回、レイヤーがバージョンの「親」となるリソースになり、作成・表示・更新・削除・タグ付けができるようになりました。</p>
+<p>これにより、タグを使ったアクセス制御(ABAC。Attribute-Based Access Control。タグなどの属性をもとに許可を決める方式)が、レイヤーとその全バージョンに使えます。レイヤーとすべてのバージョンを1回の操作で共有・削除することもできます。追加料金はなく、既存のバージョンや公開の手順は変更なしで動きます。タグ付きのポリシーを使うときは、先にレイヤーを作成しておきます。</p>
+<figure class="figure">
+<div class="fig-scroll">
+<svg viewBox="0 0 803 116" style="max-width:803px;min-width:642px" role="img" aria-label="図1 レイヤーを親にして、タグでバージョンをまとめて制御できる"><defs><marker id="dgnews-2026-12-18-04-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
+<g data-node="b1">
+<rect x="34" y="40" width="150" height="52" rx="8" class="dg-box"/>
+<text x="109" y="62" text-anchor="middle" class="dg-t">これまで</text>
+<text x="109" y="80" text-anchor="middle" class="dg-s">個別に管理</text>
+</g>
+<g data-node="a1">
+<rect x="374" y="40" width="150" height="52" rx="8" class="dg-accent"/>
+<text x="449" y="62" text-anchor="middle" class="dg-tb">レイヤー</text>
+<text x="449" y="80" text-anchor="middle" class="dg-s">タグ付きの親リソース</text>
+</g>
+<g data-node="v1">
+<rect x="629" y="40" width="150" height="52" rx="8" class="dg-ok"/>
+<text x="704" y="62" text-anchor="middle" class="dg-t">全バージョン</text>
+<text x="704" y="80" text-anchor="middle" class="dg-s">タグで一括制御</text>
+</g>
+<path d="M524.0,66.5 L629.0,66.5" class="dg-line" marker-end="url(#dgnews-2026-12-18-04-1)"/>
+<text x="576" y="70" text-anchor="middle" class="dg-s dg-halo">ABACの許可</text>
+<path d="M184.0,66.5 L374.0,66.5" class="dg-line" marker-end="url(#dgnews-2026-12-18-04-1)"/>
+<text x="279" y="70" text-anchor="middle" class="dg-s dg-halo">今回の発表</text>
+</svg>
+</div>
+<figcaption>図1 レイヤーを親にして、タグでバージョンをまとめて制御できる</figcaption>
+</figure>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
+<dl>
+<dt>何がうれしいか</dt><dd>チーム・環境ごとのタグで、レイヤーの利用や変更の権限を一括で決められます。バージョンが増えても管理が増えません。</dd>
+<dt>試験・実務への影響</dt><dd>タグを使った権限管理(ABAC)は、IAM の設計で問われる考え方です。リソースが増えても、ポリシーを変えずにタグだけで対応できる点が利点です。</dd>
+<dt>関連するページ</dt><dd><a href="../services/lambda.html">AWS Lambda</a>、<a href="../services/iam.html">AWS IAM</a>、<a href="../terms/tags.html">タグ</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/aws-lambda-layers-resource-tags-abac/">AWS Lambda now supports layers with tag-based access control for all layer versions</a>(2026-12-17)</dd>
+</dl>
+</section>
+<nav class="pager">
+  <a class="prev" href="2026-12-18-03.html"><span class="label">← 前へ 2026年12月18日</span>RDS:復元・リードレプリカ作成の際に暗号化を切り替えられる</a>
+  <a class="toc" href="index.html">目次へ戻る</a>
+  <a class="next" href="2026-12-18-05.html"><span class="label">次へ → 2026年12月18日</span>WAF:IP評判リストのマネージドルールがAIによる攻撃ツールの発信元も検知</a>
+</nav>
+</main>
+<a class="to-top" href="#top" aria-label="ページの先頭へ">↑</a>
+</body>
+</html>

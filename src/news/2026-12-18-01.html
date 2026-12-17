@@ -1,0 +1,26 @@
+<!-- title: IAM:別の組織のAWSアカウントを安全に運用できる「CODA」が登場 -->
+<!-- category: 2026年12月 -->
+<!-- lead: Cross Organization Delegation and Access(CODA)により、パートナーやMSPが顧客の複数アカウントを、顧客の承認した範囲と期間だけで運用できるようになりました。 -->
+<section class="chapter">
+<h2>1. 発表の内容</h2>
+<p>AWS のパートナーや MSP(マネージドサービスプロバイダー。顧客のAWS運用を代行する事業者)は、顧客のAWSアカウントを運用するために、アカウントごとに IAM ロールを手作業で用意してもらう必要がありました。IAM の新機能 CODA(Cross Organization Delegation and Access。組織をまたぐ権限委任とアクセス)では、提供者が「このアカウント・OU(組織単位)・組織全体に入りたい」と1回申請するだけで済みます。顧客は申請された権限と期限を1つの画面で確認して承認し、承認されると CODA が必要な IAM ロールを配備します。</p>
+<p>提供者側の担当者やエージェントには、それぞれの本人の ID に紐づく短期間の認証情報が渡されます。誰が・いつ・何にアクセスしたかは提供者と顧客の両方から見え、顧客の CloudTrail には提供者・委任・本人が記録されます。顧客は自分のコンソールからいつでもアクセスを取り消せます。CODA は申し込み制で、Business Support+・Enterprise Support などの契約で追加料金なしで使え、利用開始には AWS サポートへの連絡が必要です。</p>
+<figure class="figure" data-diagram>
+grid 170 85
+node prov 0 0 blue "提供者" "パートナー・MSP"
+node req 1.5 0 accent "CODA" "1回の申請"
+node cust 3 0 box "顧客" "範囲・期限を承認"
+node role 3 1 ok "IAMロール" "自動で配備"
+edge prov req "申請"
+edge req cust "承認を依頼"
+edge cust role "承認"
+edge role prov "短期の認証情報" dash
+<figcaption>図1 申請と承認だけで、顧客のアカウントに期限付きでアクセスできる</figcaption>
+</figure>
+<dl>
+<dt>何がうれしいか</dt><dd>アカウントが増えても、ロールの手作業での準備が不要になります。顧客は範囲と期限を自分で決められ、取り消しも自分でできるため、権限を渡し過ぎる心配が減ります。</dd>
+<dt>試験・実務への影響</dt><dd>別アカウントへのアクセスは、これまでも IAM ロールと一時的な認証情報(STS)が基本でした。CODA はその運用を組織をまたいで仕組み化したもので、「最小権限」「短期の認証情報」「CloudTrail での追跡」という考え方は変わりません。</dd>
+<dt>関連するページ</dt><dd><a href="../services/iam.html">AWS IAM</a>、<a href="../services/sts.html">AWS STS</a>、<a href="../services/organizations.html">AWS Organizations</a>、<a href="../services/cloudtrail.html">AWS CloudTrail</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/aws-iam-crossorgdelegationaccess/">AWS Identity and Access Management launches Cross Organization Delegation and Access</a>(2026-12-16)</dd>
+</dl>
+</section>
