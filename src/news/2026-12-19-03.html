@@ -1,0 +1,25 @@
+<!-- title: CloudWatch:AWS Config の構成変更を CloudWatch Logs で分析できる -->
+<!-- category: 2026年12月 -->
+<!-- lead: AWS Config が記録した構成アイテムを CloudWatch Logs に届け、ログやメトリクスと並べて分析・アラームできるようになりました。 -->
+<section class="chapter">
+<h2>1. 発表の内容</h2>
+<p>AWS Config は、リソースの設定が変わるたびに「構成アイテム(CI)」という記録を残します。今回、この CI を CloudWatch Logs のロググループへ届けられるようになりました。届いた CI は、Logs Insights で検索したり、セキュリティグループのルールが開放されたといった特定の変更にアラームを設定したりできます。CloudWatch Omni では、ログ・メトリクス・トレースと並べて見られ、障害の前に何が変わったかを Omni のエージェントに尋ねられます。</p>
+<p>セキュリティ担当は、テレメトリ有効化ルールで CI の収集をそろえ、集約ルールで組織内のデータを1つのアカウント・リージョンにまとめられます。利用者が管理する構成レコーダーで使え、料金は CloudWatch Logs の標準的なベンダーログの料金です。</p>
+<figure class="figure" data-diagram>
+grid 170 85
+node res 0 0 blue "リソース" "設定が変わる"
+node cfg 1.5 0 box "AWS Config" "構成アイテムを記録"
+node logs 3 0 accent "CloudWatch Logs" "ロググループに配信"
+node use 4.5 0 ok "分析・アラーム" "Logs Insights など"
+edge res cfg "変更"
+edge cfg logs "CIを配信"
+edge logs use "検索・通知"
+<figcaption>図1 設定変更の履歴を運用データと同じ場所で扱える</figcaption>
+</figure>
+<dl>
+<dt>何がうれしいか</dt><dd>「障害の直前に何を変更したか」を、ログやメトリクスと同じ画面・同じ手順で調べられます。特定の設定変更をアラームで即座に知ることもできます。</dd>
+<dt>試験・実務への影響</dt><dd>設定の変更履歴は Config、API の操作履歴は CloudTrail、数値やログは CloudWatch、という役割分担を押さえたうえで、この連携を原因調査の流れの中に置くと理解しやすくなります。</dd>
+<dt>関連するページ</dt><dd><a href="../services/cloudwatch.html">Amazon CloudWatch</a>、<a href="../services/config.html">AWS Config</a>、<a href="../services/cloudtrail.html">AWS CloudTrail</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/cloudwatch-aws-config-items/">Amazon CloudWatch now supports AWS Config configuration items</a>(2026-12-17)</dd>
+</dl>
+</section>

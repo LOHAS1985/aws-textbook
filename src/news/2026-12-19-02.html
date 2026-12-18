@@ -1,0 +1,25 @@
+<!-- title: WAF:匿名化ソースを細かく分類する「IPカテゴリラベル」 -->
+<!-- category: 2026年12月 -->
+<!-- lead: AWS WAF が、住宅用プロキシ・VPN・Tor などの匿名化ソースからのリクエストに、細かいカテゴリのラベルを自動で付けるようになりました。 -->
+<section class="chapter">
+<h2>1. 発表の内容</h2>
+<p>AWS WAF の「ラベル」は、リクエストに付けられる目印で、あとのルールがその目印を見て処理を決められます。今回、住宅用プロキシ、オープンプロキシ、VPN、Tor ノードといった匿名化ソースからのリクエストに、種類ごとのラベルが自動で付くようになりました。提供元が分かる場合は、その名前のラベルも付きます。</p>
+<p>従来の「Anonymous IP list」マネージドルールグループより分類が細かく、対象の IP アドレスも広くなっています。ラベルはこのルールグループを使わなくても付き、付いただけでは通信の扱いは変わりません。ラベルを使うカスタムルールを自分で書いて、対応を決めます。ラベルの生成に追加料金はかかりません。</p>
+<figure class="figure" data-diagram>
+grid 170 85
+node req 0 0 blue "リクエスト" "匿名化ソースから"
+node label 1.5 0 accent "WAF" "IPカテゴリラベルを付与"
+node rule 3 0 box "カスタムルール" "ラベルで判定"
+node act 4.5 0 ok "対応" "制限・ブロック"
+edge req label "受信"
+edge label rule "ラベル"
+edge rule act "自分で選ぶ"
+<figcaption>図1 ラベルで種類を見分け、パスごとに対応を変える</figcaption>
+</figure>
+<dl>
+<dt>何がうれしいか</dt><dd>例えば、サインインや決済のパスでは住宅用プロキシ経由のアクセスにレートベースのルールを適用し、VPN にはチャレンジを出す、といった使い分けができます。</dd>
+<dt>試験・実務への影響</dt><dd>WAF はルール、ラベル、アクションを組み合わせて防御を作ります。「検知して印を付ける」と「対応を決める」を分けて考える点が要点です。</dd>
+<dt>関連するページ</dt><dd><a href="../services/waf.html">AWS WAF</a>、<a href="../services/shield.html">AWS Shield</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/aws-waf-ip-category-labels/">AWS WAF introduces granular IP category labels for anonymization sources</a>(2026-12-18)</dd>
+</dl>
+</section>

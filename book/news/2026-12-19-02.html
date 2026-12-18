@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WAF:匿名化ソースを細かく分類する「IPカテゴリラベル」 | 2026年12月19日のAWSニュース | AWS教科書</title>
+<meta name="description" content="AWS WAF が、住宅用プロキシ・VPN・Tor などの匿名化ソースからのリクエストに、細かいカテゴリのラベルを自動で付けるようになりました。">
+<script>
+// 表示設定(テーマ・文字サイズ)を、画面が描かれる前に反映する(設定画面は js/site.js)
+try {
+  var s = JSON.parse(localStorage.getItem("aws-textbook-prefs") || "{}");
+  if (s.theme) document.documentElement.setAttribute("data-theme", s.theme);
+  if (s.size) document.documentElement.setAttribute("data-size", s.size);
+} catch (e) {}
+</script>
+<link rel="stylesheet" href="../css/style.css">
+<link rel="icon" type="image/png" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1d2127" media="(prefers-color-scheme: dark)">
+<script>
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  navigator.serviceWorker.register("../sw.js").catch(function () {});
+}
+</script>
+<script src="../js/site.js" defer></script>
+</head>
+<body>
+<header class="site-header" id="top">
+  <div class="inner">
+    <a class="site-title" href="../index.html">AWS教科書</a>
+    <nav class="site-nav"><a href="../services/index.html">サービス</a><a href="../terms/index.html">用語</a><a href="../usecases/index.html">運用シナリオ</a><a href="../news/index.html" class="current">ニュース</a><a href="../exams/index.html">AWS認定資格</a><a href="../links.html">公式リンク</a></nav>
+  </div>
+</header>
+<main>
+<div class="page-head hero">
+  <div class="hero-text">
+  <a class="category" href="index.html#cat1">2026年12月</a>
+  <p class="news-date"><time datetime="2026-12-19">2026年12月19日</time>のAWSニュース</p>
+  <h1>WAF:匿名化ソースを細かく分類する「IPカテゴリラベル」</h1>
+  <p class="lead">AWS WAF が、住宅用プロキシ・VPN・Tor などの匿名化ソースからのリクエストに、細かいカテゴリのラベルを自動で付けるようになりました。</p>
+  <p class="updated">最終更新:<time datetime="2026-12-19">2026-12-19</time></p>
+  </div>
+</div>
+<section class="chapter">
+<h2 id="c1">1. 発表の内容<a class="anchor" href="#c1" aria-label="この見出しへのリンク">#</a></h2>
+<p>AWS WAF の「ラベル」は、リクエストに付けられる目印で、あとのルールがその目印を見て処理を決められます。今回、住宅用プロキシ、オープンプロキシ、VPN、Tor ノードといった匿名化ソースからのリクエストに、種類ごとのラベルが自動で付くようになりました。提供元が分かる場合は、その名前のラベルも付きます。</p>
+<p>従来の「Anonymous IP list」マネージドルールグループより分類が細かく、対象の IP アドレスも広くなっています。ラベルはこのルールグループを使わなくても付き、付いただけでは通信の扱いは変わりません。ラベルを使うカスタムルールを自分で書いて、対応を決めます。ラベルの生成に追加料金はかかりません。</p>
+<figure class="figure">
+<div class="fig-scroll">
+<svg viewBox="0 0 973 116" style="max-width:973px;min-width:778px" role="img" aria-label="図1 ラベルで種類を見分け、パスごとに対応を変える"><defs><marker id="dgnews-2026-12-19-02-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
+<g data-node="req">
+<rect x="34" y="40" width="150" height="52" rx="8" class="dg-blue"/>
+<text x="109" y="62" text-anchor="middle" class="dg-t">リクエスト</text>
+<text x="109" y="80" text-anchor="middle" class="dg-s">匿名化ソースから</text>
+</g>
+<g data-node="label">
+<rect x="289" y="40" width="150" height="52" rx="8" class="dg-accent"/>
+<text x="364" y="62" text-anchor="middle" class="dg-tb">WAF</text>
+<text x="364" y="80" text-anchor="middle" class="dg-s">IPカテゴリラベルを付与</text>
+</g>
+<g data-node="rule">
+<rect x="544" y="40" width="150" height="52" rx="8" class="dg-box"/>
+<text x="619" y="62" text-anchor="middle" class="dg-t">カスタムルール</text>
+<text x="619" y="80" text-anchor="middle" class="dg-s">ラベルで判定</text>
+</g>
+<g data-node="act">
+<rect x="799" y="40" width="150" height="52" rx="8" class="dg-ok"/>
+<text x="874" y="62" text-anchor="middle" class="dg-t">対応</text>
+<text x="874" y="80" text-anchor="middle" class="dg-s">制限・ブロック</text>
+</g>
+<path d="M184.0,66.5 L289.0,66.5" class="dg-line" marker-end="url(#dgnews-2026-12-19-02-1)"/>
+<text x="236" y="70" text-anchor="middle" class="dg-s dg-halo">受信</text>
+<path d="M439.0,66.5 L544.0,66.5" class="dg-line" marker-end="url(#dgnews-2026-12-19-02-1)"/>
+<text x="492" y="70" text-anchor="middle" class="dg-s dg-halo">ラベル</text>
+<path d="M694.0,66.5 L799.0,66.5" class="dg-line" marker-end="url(#dgnews-2026-12-19-02-1)"/>
+<text x="746" y="70" text-anchor="middle" class="dg-s dg-halo">自分で選ぶ</text>
+</svg>
+</div>
+<figcaption>図1 ラベルで種類を見分け、パスごとに対応を変える</figcaption>
+</figure>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
+<dl>
+<dt>何がうれしいか</dt><dd>例えば、サインインや決済のパスでは住宅用プロキシ経由のアクセスにレートベースのルールを適用し、VPN にはチャレンジを出す、といった使い分けができます。</dd>
+<dt>試験・実務への影響</dt><dd>WAF はルール、ラベル、アクションを組み合わせて防御を作ります。「検知して印を付ける」と「対応を決める」を分けて考える点が要点です。</dd>
+<dt>関連するページ</dt><dd><a href="../services/waf.html">AWS WAF</a>、<a href="../services/shield.html">AWS Shield</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/aws-waf-ip-category-labels/">AWS WAF introduces granular IP category labels for anonymization sources</a>(2026-12-18)</dd>
+</dl>
+</section>
+<nav class="pager">
+  <a class="prev" href="2026-12-19-01.html"><span class="label">← 前へ 2026年12月19日</span>CloudFormation:スタックの名前を後から変えられる「スタックエイリアス」</a>
+  <a class="toc" href="index.html">目次へ戻る</a>
+  <a class="next" href="2026-12-19-03.html"><span class="label">次へ → 2026年12月19日</span>CloudWatch:AWS Config の構成変更を CloudWatch Logs で分析できる</a>
+</nav>
+</main>
+<a class="to-top" href="#top" aria-label="ページの先頭へ">↑</a>
+</body>
+</html>
