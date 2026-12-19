@@ -1,0 +1,23 @@
+<!-- title: Aurora DSQL:3つのリージョンすべてで読み書きできるマルチリージョン構成 -->
+<!-- category: 2026年12月 -->
+<!-- lead: Aurora DSQL のマルチリージョンクラスターで、3つのリージョンがすべてエンドポイントを持ち、読み書きできる構成を選べるようになりました。 -->
+<section class="chapter">
+<h2>1. 発表の内容</h2>
+<p>Aurora DSQL は、サーバーレスで分散型の PostgreSQL 互換データベースです。複数のリージョンにまたがるクラスターを作ると、リージョンが違っても強い整合性(どこから読んでも最新の内容が返ること)が保たれます。</p>
+<p>これまでのマルチリージョン構成は、読み書きできるリージョンが2つと、トランザクションログだけを持つ「ウィットネス」リージョン1つの組み合わせでした。ウィットネスにはエンドポイントがなく、アプリケーションからは使えません。今回、3つのリージョンすべてが専用のエンドポイントとデータの完全なコピーを持ち、読み書きに使える「3アクティブ」構成を選べるようになりました。構成はクラスターの作成時に選びます。</p>
+<figure class="figure" data-diagram>
+grid 260 140
+node app 0 0.6 blue "アプリケーション" "各リージョンから接続"
+node old 1.6 0 box "これまで" "読み書き2+ウィットネス1"
+node new 1.6 1.2 ok "3アクティブ" "3リージョンとも読み書き"
+edge app old "2つだけ使える"
+edge app new "3つとも使える"
+<figcaption>図1 ウィットネス専用のリージョンがなくなり、3つとも利用できる</figcaption>
+</figure>
+<dl>
+<dt>何がうれしいか</dt><dd>3つのリージョンの近くにいる利用者が、それぞれ近いエンドポイントを使えるので、遅延を減らせます。1つのリージョンが止まっても、残りで処理を続けやすくなります。</dd>
+<dt>試験・実務への影響</dt><dd>複数リージョンでの高可用性・災害対策では、構成ごとにどのリージョンが読み書きできるかを比べて選びます。SOA-C03 の信頼性・事業継続の考え方につながります。</dd>
+<dt>関連するページ</dt><dd><a href="../services/aurora.html">Amazon Aurora</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/aurora-dsql-three-active-multi-region-cluster-peering/">Amazon Aurora DSQL now supports three-active multi-Region cluster peering</a>(2026-12-18)</dd>
+</dl>
+</section>

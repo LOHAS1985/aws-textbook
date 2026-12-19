@@ -1,0 +1,25 @@
+<!-- title: VPC IPAM:ネットワークロードバランサーのパブリックIPv4アドレスを一元管理できる -->
+<!-- category: 2026年12月 -->
+<!-- lead: IPAM のポリシーで、インターネット向け Network Load Balancer が使うパブリックIPv4アドレスの割り当て元を、複数のアカウント・リージョンにまたがって一括で指定できるようになりました。 -->
+<section class="chapter">
+<h2>1. 発表の内容</h2>
+<p>VPC IPAM(IP Address Manager)は、IPアドレスの範囲を組織全体でまとめて管理するサービスです。今回、IPAM の「ポリシー」(IPアドレスの割り当てルール)が、インターネット向けの Network Load Balancer(NLB)にも使えるようになりました。</p>
+<p>これまでは、NLB に決まったアドレスを使わせたいとき、アプリケーションのチームがサブネットごとに Elastic IP アドレスを確保して割り当てる必要がありました。これからは、ネットワーク管理者が IPAM のプール(アドレスの入れ物。持ち込んだ BYOIP アドレスや、Amazon が用意する連続したIPv4ブロックなど)を指定するだけで、NLB が使うパブリックIPv4アドレスをそのプールから払い出せます。プールのアドレスが足りなくなったときは、Amazon が用意するアドレスに切り替わります。</p>
+<figure class="figure" data-diagram>
+grid 260 85
+node before 0 0 box "これまで" "チームごとにEIPを割り当て"
+node admin 1.6 0 blue "ネットワーク管理者" "ポリシーを設定"
+node ipam 3.2 0 accent "IPAM ポリシー" "アドレスのプールを指定"
+node nlb 4.8 0 ok "NLB" "プールのIPを使う"
+edge admin ipam "ルールを定義"
+edge ipam nlb "アドレスを払い出す"
+edge before admin "今回の発表" dash
+<figcaption>図1 NLB のアドレスの割り当てを、管理者が一元的に決められる</figcaption>
+</figure>
+<dl>
+<dt>何がうれしいか</dt><dd>NLB のアドレスが特定のプールから来ると分かるので、ネットワークACL・ルートテーブル・セキュリティグループ・ファイアウォールで、そのIP範囲を基準にした許可や制限を書きやすくなります。</dd>
+<dt>試験・実務への影響</dt><dd>アカウントをまたいだIPアドレスの統制は、IPAM と AWS Organizations の組み合わせで行う、という考え方を押さえておくと役に立ちます。</dd>
+<dt>関連するページ</dt><dd><a href="../services/ipam.html">VPC IPAM</a>、<a href="../services/elb.html">Elastic Load Balancing</a>、<a href="../services/vpc.html">Amazon VPC</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/vpc-ipam-policies-support-nlb/">Amazon VPC IPAM policies now support Network Load Balancers</a>(2026-12-18)</dd>
+</dl>
+</section>
