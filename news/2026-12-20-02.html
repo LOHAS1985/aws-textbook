@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aurora DSQL:3つのリージョンすべてで読み書きできるマルチリージョン構成 | 2026年12月20日のAWSニュース | AWS教科書</title>
+<meta name="description" content="Aurora DSQL のマルチリージョンクラスターで、3つのリージョンがすべてエンドポイントを持ち、読み書きできる構成を選べるようになりました。">
+<script>
+// 表示設定(テーマ・文字サイズ)を、画面が描かれる前に反映する(設定画面は js/site.js)
+try {
+  var s = JSON.parse(localStorage.getItem("aws-textbook-prefs") || "{}");
+  if (s.theme) document.documentElement.setAttribute("data-theme", s.theme);
+  if (s.size) document.documentElement.setAttribute("data-size", s.size);
+} catch (e) {}
+</script>
+<link rel="stylesheet" href="../css/style.css">
+<link rel="icon" type="image/png" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1d2127" media="(prefers-color-scheme: dark)">
+<script>
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  navigator.serviceWorker.register("../sw.js").catch(function () {});
+}
+</script>
+<script src="../js/site.js" defer></script>
+</head>
+<body>
+<header class="site-header" id="top">
+  <div class="inner">
+    <a class="site-title" href="../index.html">AWS教科書</a>
+    <nav class="site-nav"><a href="../services/index.html">サービス</a><a href="../terms/index.html">用語</a><a href="../usecases/index.html">運用シナリオ</a><a href="../news/index.html" class="current">ニュース</a><a href="../exams/index.html">AWS認定資格</a><a href="../links.html">公式リンク</a></nav>
+  </div>
+</header>
+<main>
+<div class="page-head hero">
+  <div class="hero-text">
+  <a class="category" href="index.html#cat1">2026年12月</a>
+  <p class="news-date"><time datetime="2026-12-20">2026年12月20日</time>のAWSニュース</p>
+  <h1>Aurora DSQL:3つのリージョンすべてで読み書きできるマルチリージョン構成</h1>
+  <p class="lead">Aurora DSQL のマルチリージョンクラスターで、3つのリージョンがすべてエンドポイントを持ち、読み書きできる構成を選べるようになりました。</p>
+  <p class="updated">最終更新:<time datetime="2026-12-20">2026-12-20</time></p>
+  </div>
+</div>
+<section class="chapter">
+<h2 id="c1">1. 発表の内容<a class="anchor" href="#c1" aria-label="この見出しへのリンク">#</a></h2>
+<p>Aurora DSQL は、サーバーレスで分散型の PostgreSQL 互換データベースです。複数のリージョンにまたがるクラスターを作ると、リージョンが違っても強い整合性(どこから読んでも最新の内容が返ること)が保たれます。</p>
+<p>これまでのマルチリージョン構成は、読み書きできるリージョンが2つと、トランザクションログだけを持つ「ウィットネス」リージョン1つの組み合わせでした。ウィットネスにはエンドポイントがなく、アプリケーションからは使えません。今回、3つのリージョンすべてが専用のエンドポイントとデータの完全なコピーを持ち、読み書きに使える「3アクティブ」構成を選べるようになりました。構成はクラスターの作成時に選びます。</p>
+<figure class="figure">
+<div class="fig-scroll">
+<svg viewBox="0 0 714 312" style="max-width:714px;min-width:571px" role="img" aria-label="図1 ウィットネス専用のリージョンがなくなり、3つとも利用できる"><defs><marker id="dgnews-2026-12-20-02-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
+<g data-node="app">
+<rect x="34" y="152" width="240" height="52" rx="8" class="dg-blue"/>
+<text x="154" y="174" text-anchor="middle" class="dg-t">アプリケーション</text>
+<text x="154" y="192" text-anchor="middle" class="dg-s">各リージョンから接続</text>
+</g>
+<g data-node="old">
+<rect x="450" y="68" width="240" height="52" rx="8" class="dg-box"/>
+<text x="570" y="90" text-anchor="middle" class="dg-t">これまで</text>
+<text x="570" y="108" text-anchor="middle" class="dg-s">読み書き2+ウィットネス1</text>
+</g>
+<g data-node="new">
+<rect x="450" y="236" width="240" height="52" rx="8" class="dg-ok"/>
+<text x="570" y="258" text-anchor="middle" class="dg-t">3アクティブ</text>
+<text x="570" y="276" text-anchor="middle" class="dg-s">3リージョンとも読み書き</text>
+</g>
+<path d="M274.0,153.8 L450.0,118.2" class="dg-line" marker-end="url(#dgnews-2026-12-20-02-1)"/>
+<text x="362" y="140" text-anchor="middle" class="dg-s dg-halo">2つだけ使える</text>
+<path d="M274.0,202.2 L450.0,237.8" class="dg-line" marker-end="url(#dgnews-2026-12-20-02-1)"/>
+<text x="362" y="224" text-anchor="middle" class="dg-s dg-halo">3つとも使える</text>
+</svg>
+</div>
+<figcaption>図1 ウィットネス専用のリージョンがなくなり、3つとも利用できる</figcaption>
+</figure>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
+<dl>
+<dt>何がうれしいか</dt><dd>3つのリージョンの近くにいる利用者が、それぞれ近いエンドポイントを使えるので、遅延を減らせます。1つのリージョンが止まっても、残りで処理を続けやすくなります。</dd>
+<dt>試験・実務への影響</dt><dd>複数リージョンでの高可用性・災害対策では、構成ごとにどのリージョンが読み書きできるかを比べて選びます。SOA-C03 の信頼性・事業継続の考え方につながります。</dd>
+<dt>関連するページ</dt><dd><a href="../services/aurora.html">Amazon Aurora</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/aurora-dsql-three-active-multi-region-cluster-peering/">Amazon Aurora DSQL now supports three-active multi-Region cluster peering</a>(2026-12-18)</dd>
+</dl>
+</section>
+<nav class="pager">
+  <a class="prev" href="2026-12-20-01.html"><span class="label">← 前へ 2026年12月20日</span>VPC IPAM:ネットワークロードバランサーのパブリックIPv4アドレスを一元管理できる</a>
+  <a class="toc" href="index.html">目次へ戻る</a>
+  <a class="next" href="2026-12-20-03.html"><span class="label">次へ → 2026年12月20日</span>Control Tower AFT 1.25.0:新しいアカウントにVPCを自動作成できる</a>
+</nav>
+</main>
+<a class="to-top" href="#top" aria-label="ページの先頭へ">↑</a>
+</body>
+</html>
