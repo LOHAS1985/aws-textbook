@@ -883,7 +883,7 @@ SYNONYMS = [
     ["aws snow family", "snow family", "snowball edge", "aws snowball", "オフラインデータ転送"],
     ["amazon q", "q business", "amazon q business", "q developer", "amazon q developer", "generative ai assistant"],
     ["aws well-architected tool", "well-architected tool", "well architected tool", "ワークロードレビュー"],
-    ["aws transfer family", "transfer family", "sftp", "ftps", "as2", "ファイル転送"],
+    ["aws transfer family", "transfer family", "sftp", "ftps", "as2", "ファイル転送", "mft", "managed file transfer", "マネージドファイル転送", "mdn", "ftp", "固定ip", "webアプリ"],
     ["etl", "extract transform load", "抽出", "変換", "ロード", "バッチ", "ストリーミング", "リプレイ"],
     ["データ品質", "data quality", "データ検証", "データサンプリング", "データスキュー"],
     ["apache iceberg", "iceberg", "オープンテーブル形式", "open table format", "スキーマ進化", "schema evolution"],

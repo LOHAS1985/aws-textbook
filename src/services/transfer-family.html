@@ -1,21 +1,19 @@
 <!-- title: AWS Transfer Family -->
 <!-- category: 移行と転送 -->
 <!-- lead: SFTP・FTPS・AS2などでファイルをS3やEFSへ転送するマネージドサービス -->
-<!-- verified: 2026-11-07 -->
+<!-- verified: 2026-12-22 -->
 <section class="chapter">
 <h2>1. サービス概要</h2>
-<p><strong>AWS Transfer Family</strong>は、SFTP・FTPS・FTP・AS2やブラウザを使ったファイル転送をマネージドで提供するサービスです。転送先にAmazon S3またはAmazon EFSを使い、既存の利用者や取引先の転送手順を大きく変えずにAWSストレージと連携できます。</p>
-</section>
-
-<section class="chapter">
-<h2>2. 主な機能・特徴</h2>
-<h3>プロトコルと保存先</h3>
-<ul>
-<li>SFTP・FTPS・FTPで既存のファイル転送クライアントと接続する。</li>
-<li>AS2で企業間のファイル連携を行う。</li>
-<li>S3バケットまたはEFSファイルシステムへ直接転送する。</li>
-<li>ユーザーごとにIAMロールやアクセス範囲を設定し、保存先のパスを制限する。</li>
-</ul>
+<p><strong>AWS Transfer Family</strong>は、SFTP・FTPS・FTP・AS2、およびWebブラウザーを使ったファイル転送を、サーバーを自分で運用せずに提供するマネージドサービスです。転送先(保存先)にはAmazon S3またはAmazon EFSを使います。取引先や利用者が使っている転送クライアントの設定(認証・ファイアウォールなど)を変えずに、ファイルの受け渡しをAWSへ移せます。</p>
+<p>機能は大きく次の5つに分かれます。</p>
+<div class="table-wrap"><table>
+<tr><th>機能</th><th>内容</th></tr>
+<tr><td><a href="#f-server">サーバーエンドポイント(SFTP・FTPS・FTP)</a></td><td>外部のクライアントからの転送を受け付け、S3・EFSへ保存する(受信・配布)</td></tr>
+<tr><td><a href="#f-as2">AS2</a></td><td>取引先との企業間(B2B)のデータ交換。署名・暗号化・受領通知(MDN)がプロトコルに含まれる</td></tr>
+<tr><td><a href="#f-connector">コネクタ</a></td><td>AWS側から、取引先のSFTPサーバーへファイルを送る・取りに行く(SFTPコネクタ)、取引先へAS2で送る(AS2コネクタ)</td></tr>
+<tr><td><a href="#f-workflow">マネージドワークフロー</a></td><td>アップロードされたファイルに、コピー・タグ付け・復号・独自のLambda処理を自動で実行する</td></tr>
+<tr><td><a href="#f-webapp">Webアプリ</a></td><td>S3のデータを、ブラウザーで閲覧・アップロード・ダウンロードするポータル。転送用サーバーは不要</td></tr>
+</table></div>
 <figure class="figure" data-diagram>
 grid 150 70
 node client 0 0.5 blue "取引先・利用者" "SFTP・AS2"
@@ -29,53 +27,192 @@ edge transfer efs
 edge s3 process
 <figcaption>図1 Transfer Familyのファイル連携。既存の転送プロトコルからS3やEFSにファイルを保存し、AWSサービスで後続処理する。</figcaption>
 </figure>
+</section>
 
-<h3>後続処理との連携</h3>
-<p>S3に届いたファイルは、S3イベント通知やEventBridgeを起点にLambda・Step Functions・Glueなどで処理できます。アップロード後のスキーマ確認、ウイルス検査、重複排除、隔離先への振り分けなどをパイプラインに含めます。</p>
+<section class="chapter">
+<h2>2. 主な機能・特徴</h2>
+<div class="feature" id="f-server"><h4>サーバーエンドポイント(SFTP・FTPS・FTP)</h4>
+<p>プロトコルを選んで「サーバー」を作ります。1つのサーバーに複数のプロトコルを有効にできます。サーバーは最大3つのアベイラビリティーゾーンに対応し、自動でスケールする冗長な構成で動きます。ホスト名は、既定の <code>サーバーID.server.transfer.リージョン.amazonaws.com</code> のほか、Route 53などで独自のホスト名を付けられます。</p>
+<div class="table-wrap"><table>
+<tr><th>プロトコル</th><th>内容</th><th>ポート</th><th>エンドポイントの種類</th></tr>
+<tr><td><strong>SFTP</strong></td><td>SSHの上のファイル転送(バージョン3)。暗号化される</td><td>22。VPCホスト型では2222・2223・22000も使える</td><td>パブリック、VPCホスト型(インターネット向け・内部向け)</td></tr>
+<tr><td><strong>FTPS</strong></td><td>FTPにTLSの暗号化を加えたもの。サーバー証明書をACMで用意する</td><td>制御21、データ8192〜8200</td><td>VPCホスト型のみ(パブリックは不可)</td></tr>
+<tr><td><strong>FTP</strong></td><td>暗号化されない(認証情報も平文)</td><td>制御21、データ8192〜8200</td><td>VPCホスト型の内部向けのみ。インターネットには出せない</td></tr>
+</table></div>
+<dl>
+<dt>できること</dt><dd>既存のクライアント(OpenSSH・WinSCP・Cyberduck・FileZillaなど)のまま、S3やEFSへの転送を受け付ける。FTPは認証情報が平文で流れるため、SFTP・FTPSの認証情報とは分けて管理する</dd>
+<dt>試験での見どころ</dt><dd>固定IPで取引先のファイアウォールに許可してもらいたい → VPCホスト型+Elastic IP。パブリックエンドポイントではセキュリティグループを使えない</dd>
+</dl></div>
+
+<div class="feature" id="f-endpoint"><h4>エンドポイントの種類とネットワーク</h4>
+<div class="table-wrap"><table>
+<tr><th>種類</th><th>特徴</th></tr>
+<tr><td>パブリック</td><td>AWSが管理する公開エンドポイント。SFTPで使える(FTP・FTPSは不可)。セキュリティグループで制限できず、IPアドレスも固定できない</td></tr>
+<tr><td>VPCホスト型(インターネット向け)</td><td>サブネットごとにElastic IPを付ける。SFTP・FTPSが使える。セキュリティグループで接続元のIPアドレスを制限でき、取引先に固定IPを伝えられる。公開サブネットを使うか、インターネットゲートウェイを用意する</td></tr>
+<tr><td>VPCホスト型(内部向け)</td><td>VPC内のプライベートIPだけで到達できる。SFTP・FTPS・FTPが使える。Direct ConnectやSite-to-Site VPN経由でオンプレミスから使う、VPC内のクライアントから使う、といった構成に向く。独自のホスト名は使えない</td></tr>
+</table></div>
+<figure class="figure" data-diagram>
+grid 160 80
+node partner 0 0 blue "取引先" "固定IPを許可"
+node onprem 0 1 blue "オンプレミス" "VPN・DX"
+node eip 1.5 0 box "VPCホスト型" "インターネット向け" w=1.1
+node internal 1.5 1 box "VPCホスト型" "内部向け" w=1.1
+node store 3.2 0.5 accent "S3 / EFS"
+edge partner eip "SFTP/FTPS"
+edge onprem internal "SFTP/FTPS/FTP"
+edge eip store
+edge internal store
+<figcaption>図2 VPCホスト型エンドポイントの使い分け。取引先には、Elastic IPを付けたインターネット向けを使う。オンプレミスからは、VPNやDirect Connectを通して、内部向けを使う。</figcaption>
+</figure>
+<p>VPCホスト型のサーバーは、プライベート接続のVPCエンドポイントとして作られ、既定のセキュリティグループが付きます。インバウンドでは、SFTPの22(または2222・22000)と、FTP・FTPSの21、8192〜8200を許可します。FIPS対応のエンドポイントは、北米のリージョンで使えます。以前の <code>VPC_ENDPOINT</code> 型は新しいアカウントでは作れず、<code>VPC</code> 型を使います。</p></div>
+
+<div class="feature" id="f-identity"><h4>認証(アイデンティティプロバイダー)</h4>
+<div class="table-wrap"><table>
+<tr><th>方式</th><th>内容</th><th>使える場面</th></tr>
+<tr><td>サービス管理</td><td>Transfer Family内にユーザーとSSH公開鍵を保存する(SFTPのSSHキー認証)</td><td>ユーザーが少なく、SFTPのキー認証でよいとき</td></tr>
+<tr><td><a href="directory-service.html">AWS Directory Service</a>(AWS Managed Microsoft AD)</td><td>ADのグループにアクセスを割り当てる。サーバーあたり既定でADグループ100まで。クロスアカウント・共有ディレクトリは非対応</td><td>社内のADの認証情報をそのまま使いたいとき</td></tr>
+<tr><td>カスタムIDプロバイダー</td><td><a href="lambda.html">Lambda</a>、またはAPI Gatewayの背後のLambdaで、独自の認証を実装する。外部のIdP・Cognito・DynamoDBなどと連携できる</td><td>FTP・FTPSでパスワード認証を使う、ADグループが100を超える、既存のIdPを使うなど。API Gatewayを使うと、AWS WAFで地域制限やレート制限もできる</td></tr>
+</table></div>
+<p>サービス管理のSSHキーはSFTP専用です。FTP・FTPSのサーバーは、DirectoryまたはカスタムIDプロバイダーでユーザーを管理します。ユーザー名は3〜100文字で、1〜2文字の名前と <code>root</code> は、SFTPの認証でブロックされます。</p>
+<dl>
+<dt>ユーザーごとの設定</dt><dd>IAMロール(S3・EFSへのアクセス権)、ホームディレクトリ、必要に応じてセッションポリシー(S3)またはPOSIXのユーザーID・グループID(EFS)を設定する</dd>
+<dt>論理ディレクトリ</dt><dd>実際のバケット・パスを隠し、ユーザーに見せるディレクトリ構成を自由に割り当てる(サービス管理ユーザーは2,000エントリまで)。「制限(Restricted)」を選ぶと、ホームディレクトリの外とバケット名が見えなくなる</dd>
+</dl></div>
+
+<div class="feature" id="f-as2"><h4>AS2</h4>
+<p>AS2(Applicability Statement 2)は、企業間(B2B)で、受注・出荷通知などの構造化データを交換するためのプロトコルです。暗号化と電子署名で、データの保護と相手の認証を行い、署名つきの受領通知(MDN)で「受け取り、復号できた」ことを証明できます(否認防止)。</p>
+<ul>
+<li>暗号化用と署名用に、それぞれ公開鍵と秘密鍵のペアを作り、公開鍵を取引先と交換する。</li>
+<li>自分と取引先の「プロファイル」、受信用の「アグリーメント」を作る。送信には「AS2コネクタ」を使う。</li>
+<li>HTTPSのAS2サーバーエンドポイントは未対応。TLSの終端は利用者が行う。</li>
+<li>AS2のサーバーにワークフローを関連付けても、AS2のメッセージではワークフローは実行されない。</li>
+</ul></div>
+
+<div class="feature" id="f-connector"><h4>コネクタ(SFTPコネクタ・AS2コネクタ)</h4>
+<p>これまでの機能は、外部から<strong>受け取る</strong>側です。コネクタは、AWSから取引先のサーバーへ<strong>取りに行く・送る</strong>側を担います。SFTPコネクタは、取引先のSFTPサーバーに接続して、S3との間でファイルを送受信したり、リモートのディレクトリの一覧・削除・名前変更・移動をしたりします。認証情報はSecrets Managerに保存します。通信の出口(エグレス)は、AWS管理のインフラを使う「サービス管理」と、VPC Latticeを通してVPCから出る「VPC」の2種類があります。</p></div>
+
+<div class="feature" id="f-workflow"><h4>マネージドワークフロー</h4>
+<p>SFTP・FTPS・FTPでファイルのアップロードが完了したあとに、後続の処理を自動で実行します。完全にアップロードされたとき用と、途中で切断されて一部だけアップロードされたとき用に、別々のワークフローを指定できます。</p>
+<ul>
+<li>定義済みのステップ:コピー、タグ付け、削除、復号(PGP)。独自の処理は、Lambda関数のカスタムステップで追加する(非同期のみ)。</li>
+<li>正常系のステップとは別に、失敗したときの「例外処理」のステップを設定できる(例えば、管理者へ通知)。</li>
+<li>主な制限:リージョンあたり10ワークフロー、1ワークフローあたり最大8ステップ、カスタムステップのタイムアウトは最大30分、サイズが0のファイルでは起動しない。</li>
+</ul></div>
+
+<div class="feature" id="f-webapp"><h4>Webアプリ</h4>
+<p>転送用のサーバーを用意せずに、ブラウザーでS3のデータを閲覧・アップロード・ダウンロードできる、ブランド付きのポータルを作れます。ユーザーの認証は<a href="identity-center.html">IAM Identity Center</a>で行い、アクセス範囲はS3 Access Grantsで制御します。バケットのCORS設定が必要で、バケットはWebアプリと同じアカウントにある必要があります。1ファイルのアップロードは最大160GBです。独自のURLを使うときは、CloudFrontが使われます。</p></div>
 
 <h3>セキュリティと監視</h3>
-<p>認証方式、ユーザーごとのIAMロール、VPC内外のエンドポイント、暗号化、アクセスログを構成します。転送プロトコルによってネットワークポートや接続条件が異なるため、取引先のファイアウォールと合わせて確認します。</p>
+<ul>
+<li><strong>暗号化</strong>:SFTPはSSH、FTPSはTLSで、通信を暗号化する。使えるアルゴリズムは「セキュリティポリシー」で選ぶ。FTPは暗号化されない。</li>
+<li><strong>ログ</strong>:ユーザーの操作をCloudWatch Logsに出力する(ロギング用のIAMロールが必要)。API操作は<a href="cloudtrail.html">CloudTrail</a>で記録する。</li>
+<li><strong>メトリクス</strong>:CloudWatchの名前空間 <code>AWS/Transfer</code>(ディメンション <code>ServerId</code>)に、<code>BytesIn</code>・<code>BytesOut</code>・<code>FilesIn</code>・<code>FilesOut</code>、AS2の <code>InboundMessage</code>・<code>InboundFailedMessage</code>、ワークフローの <code>OnUploadExecutionsFailed</code> などが出る。</li>
+<li><strong>イベント</strong>:<a href="eventbridge.html">EventBridge</a>で、転送の完了・失敗を後続の処理へつなげられる。</li>
+</ul>
+<figure class="figure" data-diagram>
+grid 160 80
+node up 0 0.5 blue "アップロード" "SFTP / FTPS"
+node s3 1.5 0.5 accent "Amazon S3" "保存"
+node wf 3 0 box "ワークフロー" "復号・タグ・Lambda"
+node ev 3 1 box "EventBridge" "通知・起動"
+node out 4.5 0.5 ok "後続処理" "Glue・Athena"
+edge up s3
+edge s3 wf
+edge s3 ev
+edge wf out
+edge ev out
+<figcaption>図3 アップロード後の処理。ファイルが届くと、ワークフローで復号・検査などを行い、EventBridgeなどを通して分析やETLなどの後続処理へつなげる。</figcaption>
+</figure>
+
+<h3>似たサービスとの違い</h3>
+<div class="table-wrap"><table>
+<tr><th>サービス</th><th>役割</th><th>選ぶ場面</th></tr>
+<tr><td>Transfer Family</td><td>SFTP・FTPS・FTP・AS2の<strong>サーバー</strong>をAWSで提供する</td><td>取引先や利用者が、既存のファイル転送プロトコルでAWSへ送受信する</td></tr>
+<tr><td><a href="datasync.html">AWS DataSync</a></td><td>ストレージ間でデータを自動で転送・同期する</td><td>オンプレミスのNFS・SMBなどとS3・EFS・FSxの間で、大量のデータを移行・定期同期する</td></tr>
+<tr><td><a href="storage-gateway.html">AWS Storage Gateway</a></td><td>オンプレミスのアプリに、NFS・SMB・iSCSIでクラウドのストレージを見せる</td><td>アプリを変えずに、ローカルのキャッシュを使いつつS3などへ保存する</td></tr>
+<tr><td><a href="snow-family.html">AWS Snow Family</a></td><td>物理デバイスでオフラインにデータを運ぶ</td><td>回線では時間がかかる大容量データの移行</td></tr>
+</table></div>
 </section>
 
 <section class="chapter">
 <h2>3. ユースケース</h2>
 <ul>
-<li>取引先からSFTPやAS2で受け取るファイルをS3へ集約する。</li>
-<li>既存のファイル転送ワークフローを保ったまま保存先をAWSに移行する。</li>
-<li>顧客や社内ユーザーへS3内のファイルを安全に配布する。</li>
+<li>取引先からSFTPやAS2で受け取るファイルをS3へ集約する(データレイクへの取り込み)。</li>
+<li>既存のファイル転送ワークフローを保ったまま、保存先をAWSに移行する(オンプレミスのSFTPサーバーの置き換え)。</li>
+<li>顧客や社内ユーザーへ、S3内のファイルを安全に配布する(購読型のデータ配信を含む)。</li>
+<li>EFSを保存先にして、Webサービスやコンテンツ管理のファイル共有へ取り込む。</li>
+<li>受注・支払いなどの企業間(B2B)取引を、AS2で署名・暗号化して行う。</li>
+<li>非技術者のユーザーに、S3のデータへのアクセスをブラウザーで提供する(Webアプリ)。</li>
 </ul>
 </section>
 
 <section class="chapter">
 <h2>4. 料金の考え方</h2>
-<p>サーバーエンドポイントの稼働時間、転送量、プロトコル・機能の利用などに応じて料金が発生します。S3・EFSの保存とリクエスト、データ転送、後続処理の料金も考慮します。利用量や必要なプロトコル、公開範囲に応じて構成を選びます。</p>
+<p>料金は、利用する機能ごとに決まります。米国東部(バージニア北部)の例では、SFTP・FTPS・FTPは、<strong>有効にしたプロトコルごとに1時間あたり0.30USD</strong>(サーバーが稼働している時間)と、<strong>アップロード・ダウンロードしたデータ量1GBあたり0.04USD</strong>がかかります。AS2は、有効なエンドポイントごとの時間料金と、メッセージ数に応じた料金です。SFTPコネクタは、呼び出し回数とデータ量、Webアプリは、Webアプリのユニットあたりの時間料金です。ワークフローのPGP復号ステップは、処理したデータ量に応じて課金されます。料金は、公式の料金ページで最新の値を確認してください。</p>
+<p>サーバーは、起動しているだけで時間料金がかかるため、使わないサーバーは停止・削除します。S3・EFSの保存とリクエスト、Route 53、API Gateway、Lambda、Secrets Manager、CloudWatchなど、連携するサービスの料金も別にかかります。料金の全体像は用語ページ「<a href="../terms/pricing-basics.html">料金の基本</a>」を参照してください。</p>
 </section>
 
 <section class="chapter">
 <h2>5. 関連サービス</h2>
 <ul>
-<li><a href="s3.html">Amazon S3</a>:ファイル転送先・データレイク</li>
-<li><a href="efs.html">Amazon EFS</a>:ファイルシステムの転送先</li>
+<li><a href="s3.html">Amazon S3</a>:ファイル転送先・データレイク。Webアプリのデータの保存先</li>
+<li><a href="efs.html">Amazon EFS</a>:ファイルシステムの転送先(POSIXのユーザーID・グループIDで制御)</li>
+<li><a href="vpc.html">Amazon VPC</a>:VPCホスト型エンドポイントを置く。<a href="direct-connect.html">Direct Connect</a>・<a href="site-to-site-vpn.html">Site-to-Site VPN</a>経由で、内部向けエンドポイントへ接続する</li>
+<li><a href="directory-service.html">AWS Directory Service</a>:ADの認証情報でユーザーを認証</li>
+<li><a href="cognito.html">Amazon Cognito</a>・<a href="api-gateway.html">Amazon API Gateway</a>・<a href="lambda.html">AWS Lambda</a>:カスタムIDプロバイダーの実装</li>
+<li><a href="acm.html">AWS Certificate Manager</a>:FTPSのサーバー証明書</li>
+<li><a href="secrets-manager.html">AWS Secrets Manager</a>:SFTPコネクタの認証情報、サーバーのホストキー</li>
+<li><a href="route53.html">Amazon Route 53</a>:独自のホスト名</li>
 <li><a href="eventbridge.html">Amazon EventBridge</a>:アップロード後のイベント処理</li>
-<li><a href="lambda.html">AWS Lambda</a>/<a href="glue.html">AWS Glue</a>:後続の変換・処理</li>
+<li><a href="glue.html">AWS Glue</a>:後続の変換・処理</li>
+<li><a href="datasync.html">AWS DataSync</a>・<a href="storage-gateway.html">AWS Storage Gateway</a>:データ転送・ハイブリッドストレージの別の選択肢</li>
 <li><a href="cloudtrail.html">AWS CloudTrail</a>:API操作の監査</li>
+<li><a href="cloudwatch.html">Amazon CloudWatch</a>:ユーザー操作のログとメトリクス</li>
+<li>関連する用語:<a href="../terms/port-numbers.html">ポート番号</a>、<a href="../terms/vpc-endpoint.html">VPCエンドポイント</a>、<a href="../terms/encryption.html">暗号化</a></li>
 </ul>
 </section>
 
 <section class="chapter">
 <h2>6. 試験・実務でのポイント</h2>
-<div class="point"><ul>
-<li>既存のSFTP・FTPS・AS2ファイル連携をマネージド化 → <strong>AWS Transfer Family</strong>。</li>
+<div class="point">
+<h4>選び方</h4>
+<ul>
+<li>既存のSFTP・FTPS・AS2ファイル連携をマネージド化 → <strong>AWS Transfer Family</strong>。保存先はS3またはEFS。</li>
 <li>ファイル転送とデータベース移行は別の要件。データベース間の移行・CDCにはAWS DMSを検討する。</li>
-<li>ユーザー単位のIAMロールとS3/EFSのアクセス範囲を最小権限にする。</li>
-<li>ファイルが届いた後の検証・変換・分析は、イベント連携やETLサービスで構成する。</li>
-</ul></div>
+<li>オンプレミスのNFS・SMBとの大量データの移行・同期 → <strong>DataSync</strong>。取引先が使うSFTP・FTPSのサーバーが必要 → Transfer Family。</li>
+<li>企業間の取引で、署名・暗号化・受領確認(MDN)が必要 → <strong class="em">AS2</strong>。</li>
+<li>S3のデータをブラウザーで配布したい(サーバー不要) → <strong>Webアプリ</strong>(IAM Identity CenterとS3 Access Grantsを使う)。</li>
+</ul>
+<h4>ネットワークとプロトコル</h4>
+<ul>
+<li>取引先のファイアウォールに許可してもらえる<strong>固定のIPアドレス</strong>が必要 → <strong>VPCホスト型エンドポイント+Elastic IP</strong>。パブリックエンドポイントはIPが変わり、セキュリティグループも使えない。</li>
+<li>インターネットに出さずにVPC内・オンプレミスからだけ使わせる → VPCホスト型の内部向け(Direct ConnectやVPNで接続)。</li>
+<li>FTPは暗号化されず、VPCの内部向けにしか作れない。インターネット経由で使うなら、SFTP(またはFTPS)にする。FTPSはVPCホスト型のみ。</li>
+<li>SFTPはポート22、FTP・FTPSは21とデータの8192〜8200。セキュリティグループとNACLでこれらを許可する。</li>
+<li>NLBやNATをTransfer Familyのサーバーの前に置くことは、避けるよう案内されている(置く場合は、公式ドキュメントの考慮事項を確認する)。</li>
+</ul>
+<h4>認証・権限</h4>
+<ul>
+<li>ユーザー単位のIAMロールとS3/EFSのアクセス範囲を最小権限にする。S3はセッションポリシー・ホームディレクトリ・論理ディレクトリ、EFSはPOSIXのIDで絞る。</li>
+<li>サービス管理のユーザーはSFTP(SSHキー)用。FTP・FTPSや、パスワード認証・外部IdPを使うなら、<strong>カスタムIDプロバイダー</strong>(Lambda/API Gateway)かAD。</li>
+<li>ADのグループが100を超える場合は、カスタムIDプロバイダーを検討する。</li>
+</ul>
+<h4>運用</h4>
+<ul>
+<li>ファイルが届いた後の検証・変換・分析は、ワークフロー(Lambdaのカスタムステップ)やEventBridgeでつなげる。</li>
+<li>ワークフローはサイズ0のファイルでは起動しない。ワークフローを入れ替えたあとは、反映まで約10分かかる。</li>
+<li>障害の検知 → CloudWatchの <code>OnUploadExecutionsFailed</code>、AS2の <code>InboundFailedMessage</code> などにアラームを設定する。</li>
+<li>使わないサーバーは時間料金がかかり続けるため、停止・削除する。</li>
+</ul>
+</div>
 </section>
 
 <section class="chapter">
 <h2>7. まとめ</h2>
 <ul>
-<li>Transfer Familyは既存のファイル転送プロトコルをAWSストレージへ接続する。</li>
-<li>S3/EFSへの保存、ユーザーごとのアクセス制御、後続処理を組み合わせる。</li>
+<li>Transfer Familyは、SFTP・FTPS・FTP・AS2・ブラウザーでの転送を、サーバーなしでS3・EFSへ接続する。</li>
+<li>エンドポイントは、パブリック・VPCホスト型(インターネット向け・内部向け)。固定IPが必要ならVPCホスト型+Elastic IP。FTPSとFTPはVPCホスト型のみで、FTPは内部向けだけ。</li>
+<li>認証は、サービス管理(SFTPのSSHキー)・Directory Service・カスタムIDプロバイダー。ユーザーごとにIAMロールとホームディレクトリで範囲を絞る。</li>
+<li>コネクタで取引先へ送る・取りに行く、ワークフローで後続の処理を自動化する。DataSync・Storage Gatewayとは役割が違う。</li>
 </ul>
 </section>
