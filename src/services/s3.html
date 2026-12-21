@@ -5,6 +5,7 @@
 <section class="chapter">
 <h2>1. サービス概要</h2>
 <p><strong>Amazon S3(Simple Storage Service)</strong>は、ファイルを「オブジェクト」として保存する<strong>オブジェクトストレージサービス</strong>です。データは「バケット」に格納し、アクセス頻度に応じてストレージクラスを選んでコストを最適化します。</p>
+<p class="basic">バケットは「ファイルを入れる箱」、オブジェクトは「箱の中のファイル1つ」と考えると分かりやすくなります。サーバーを用意しなくても、インターネット経由でファイルを保存・取得でき、1つのバケットに保存できるデータの総量に上限はありません。</p>
 </section>
 
 <section class="chapter">
@@ -29,7 +30,7 @@ edge b k3
 group 1.3 0 1.3 1 "プレフィックス logs/2026/" pad=12
 <figcaption>図1 バケットとキー。オブジェクトはバケット直下にフラットに並び、「/」を含むキーの先頭部分(プレフィックス)がフォルダのように見えるだけである。</figcaption>
 </figure>
-<p>プレフィックスは、ライフサイクルルールやレプリケーションの対象の絞り込み、IAMポリシーでのアクセス範囲の指定(<code>arn:aws:s3:::my-bucket/user-a/*</code>)などに使います。性能もプレフィックスごとに1秒あたりPUTなど3,500件・GETなど5,500件まで出せるので、プレフィックスを分けると全体の処理量を増やせます。</p>
+<p class="adv">プレフィックスは、ライフサイクルルールやレプリケーションの対象の絞り込み、IAMポリシーでのアクセス範囲の指定(<code>arn:aws:s3:::my-bucket/user-a/*</code>)などに使います。性能もプレフィックスごとに1秒あたりPUTなど3,500件・GETなど5,500件まで出せるので、プレフィックスを分けると全体の処理量を増やせます。</p>
 
 <h3>ストレージクラス</h3>
 <figure class="figure" data-diagram>
@@ -127,7 +128,7 @@ edge net s3 "パブリック"
 <li>レプリケーション:<code>s3:Replication</code></li>
 </ul>
 <p><strong class="em">読み取り操作(GetObject)やリスト操作(ListObjects)などは対象外</strong>です。</p>
-<p>通知の送信先には<strong>Amazon EventBridge</strong>も選べます。バケットで「EventBridgeへの通知」をオンにすると、<strong>すべてのイベント</strong>がEventBridgeのデフォルトイベントバスに送られ、EventBridgeのルールで絞り込んで転送します。</p>
+<p class="adv">通知の送信先には<strong>Amazon EventBridge</strong>も選べます。バケットで「EventBridgeへの通知」をオンにすると、<strong>すべてのイベント</strong>がEventBridgeのデフォルトイベントバスに送られ、EventBridgeのルールで絞り込んで転送します。</p>
 <div class="table-wrap"><table>
 <tr><th>項目</th><th>S3のイベント通知(Lambda・SNS・SQS)</th><th>EventBridge経由</th></tr>
 <tr><td>送信先</td><td>Lambda・SNS・SQSの3つ</td><td>Step Functions・Kinesis・API送信先など<strong>多数のターゲット</strong></td></tr>
@@ -231,7 +232,7 @@ edge g x
 <tr><td>コンプライアンスモード(保持期間)</td><td><strong>ルートユーザーを含め誰も</strong>、保持期間が終わるまで削除できず、モードの変更や期間の短縮もできない。法令対応向け</td></tr>
 <tr><td>リーガルホールド</td><td>期限なしで削除を禁止する。外すまで有効(<code>s3:PutObjectLegalHold</code> の権限で付け外しする)。訴訟などで一時的に保全したいとき</td></tr>
 </table></div>
-<p>バケットに既定の保持モードと期間を設定しておくと、新しいオブジェクトに自動で適用されます。Glacierのボールトに対する同様の機能は「Vault Lock」です。</p>
+<p class="adv">バケットに既定の保持モードと期間を設定しておくと、新しいオブジェクトに自動で適用されます。Glacierのボールトに対する同様の機能は「Vault Lock」です。</p>
 
 <h3>静的ウェブサイトホスティング</h3>
 <p><strong>静的ウェブサイトホスティング</strong>を有効にすると、バケットのHTML・CSS・画像などを<strong>Webサイトとして公開</strong>できます(サーバー側でプログラムを動かす動的なサイトは不可)。</p>
@@ -242,7 +243,7 @@ edge g x
 <li>ウェブサイトエンドポイントは<strong>HTTPのみ</strong>。HTTPSを使うには<a href="cloudfront.html">CloudFront</a>を前に置く</li>
 <li>独自ドメインをRoute 53で直接向ける場合は、バケット名をドメイン名と同じにする</li>
 </ul>
-<p>実務では、バケットは非公開のままにして<strong>CloudFront+OAC(オリジンアクセスコントロール)</strong>から配信する構成がよく使われます。その場合、OACはバケットの通常のREST APIエンドポイントに対して使い、ウェブサイトエンドポイントは使いません。</p>
+<p class="adv">実務では、バケットは非公開のままにして<strong>CloudFront+OAC(オリジンアクセスコントロール)</strong>から配信する構成がよく使われます。その場合、OACはバケットの通常のREST APIエンドポイントに対して使い、ウェブサイトエンドポイントは使いません。</p>
 
 <h3>マルチパートアップロード</h3>
 <p><strong>マルチパートアップロード</strong>は、大きなファイルを複数の<strong>パーツ</strong>に分けて並列にアップロードし、最後にS3側で1つのオブジェクトに結合する方法です。</p>
@@ -267,11 +268,11 @@ edge g x
     "MaxAgeSeconds": 3000
   }
 ]</code></pre>
-<p>ブラウザのコンソールに「CORS policy によりブロックされた」というエラーが出る場合は、S3側のCORS設定(許可するオリジン・メソッド)を確認します。CORSはブラウザが行うチェックなので、CLIやサーバーからのアクセスには関係しません。</p>
+<p class="adv">ブラウザのコンソールに「CORS policy によりブロックされた」というエラーが出る場合は、S3側のCORS設定(許可するオリジン・メソッド)を確認します。CORSはブラウザが行うチェックなので、CLIやサーバーからのアクセスには関係しません。</p>
 
 <h3>S3 Tables</h3>
 <p><strong>Amazon S3 Tables</strong>は、テーブルバケットにApache Iceberg形式のテーブルとメタデータを保存する機能です。通常の汎用バケットとは異なるバケット種別で、テーブルの保守をS3が自動化します。AWS Glue Data Catalogを通じてAthenaなどの分析サービスと連携できます。</p>
-<p>テーブルバケットとテーブルは非公開で、パブリックアクセスにはできません。アクセスにはIAMのアイデンティティポリシーとリソースポリシーを設定します。Lake Formationと統合する場合は、利用する分析サービスの権限モデルも確認します。詳細は<a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-tables-buckets.html" target="_blank" rel="noopener">S3テーブルバケットの公式ドキュメント</a>を参照してください。</p>
+<p class="adv">テーブルバケットとテーブルは非公開で、パブリックアクセスにはできません。アクセスにはIAMのアイデンティティポリシーとリソースポリシーを設定します。Lake Formationと統合する場合は、利用する分析サービスの権限モデルも確認します。詳細は<a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-tables-buckets.html" target="_blank" rel="noopener">S3テーブルバケットの公式ドキュメント</a>を参照してください。</p>
 <ul>
 <li>一般的なオブジェクト保存 → 汎用バケット。分析向けIcebergテーブルをマネージド保守 → テーブルバケット。</li>
 <li>テーブルのストレージ・リクエスト・自動メンテナンス処理と、Athenaなどのクエリ実行料金を分けて見積もる。</li>

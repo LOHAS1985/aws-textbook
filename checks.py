@@ -16,6 +16,7 @@ build.py の main() から check_pages() が呼ばれる。検査の内容:
 import json
 import posixpath
 import re
+from html.parser import HTMLParser
 
 from diagrams import text_width
 
@@ -165,6 +166,7 @@ def check_pages(collections, loaded, extra_pages, out_dir, warnings, infos=None)
         _check_chapters(key, raw, where, warnings)
         _check_links(f"{where}.html", raw, targets, out_dir, where, warnings)
         _check_style(raw, where, warnings)
+        _check_levels(key, raw, where, warnings)
         if key == "usecases":
             _check_exercise(raw, where, warnings)
         elif key == "questions":
@@ -172,6 +174,7 @@ def check_pages(collections, loaded, extra_pages, out_dir, warnings, infos=None)
     for path, raw in extra_pages.items():
         _check_links(path, raw, targets, out_dir, path, warnings)
         _check_style(raw, path, warnings)
+        _check_levels("", raw, path, warnings)
 
 
 def page_density(raw):
@@ -499,6 +502,66 @@ def check_question_data(exams_dir, warnings):
             expected = {"single": 1, "multiple": 2}.get(q.get("type"))
             if expected is None or len(answer) != expected:
                 warnings.append(f"{where}: 問{qid}の type と正解の数が一致しません(type={q.get('type')}、正解{len(answer)}つ)")
+
+
+# 説明の詳しさの印(表示設定の「初学者向け/上級者向け」で出し分ける)。
+# adv = 上級者向け(試験向けの詳しい説明)、basic = 初学者向けの説明。印がなくても全文が読める書き方にする
+LEVEL_MARKS = {"adv", "basic"}
+LEVEL_BLOCK_TAGS = {"p", "div", "ul", "ol", "dl", "table", "figure", "blockquote", "details", "li"}
+LEVEL_LIKE_RE = re.compile(r"(?i)^(adv\w+|basic\w*|beginner\w*|advanced|expert\w*|novice|level[-_]\w*|easy|detail\w*|deep\w*)$")
+LEVEL_VOID = {"br", "hr", "img", "input", "meta", "link", "col", "source", "wbr", "area", "base", "embed", "track"}
+LEVEL_FORBIDDEN_INSIDE = {"h1", "h2", "h3", "h4", "h5", "h6", "summary", "section"}
+
+
+class _LevelParser(HTMLParser):
+    """class="adv"・class="basic" の付き方を調べる(印の付け間違いを problems に集める)。"""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.stack = []  # (タグ名, 印か)
+        self.problems = []
+
+    def handle_starttag(self, tag, attrs):
+        classes = (dict(attrs).get("class") or "").split()
+        marks = [c for c in classes if c in LEVEL_MARKS]
+        line = self.getpos()[0]
+        for c in classes:
+            if c not in LEVEL_MARKS and LEVEL_LIKE_RE.match(c):
+                self.problems.append((line, f"未知の印 class=\"{c}\"(上級者向けは adv、初学者向けは basic)"))
+        if marks:
+            if len(marks) == 2:
+                self.problems.append((line, "class に adv と basic を同時に付けています"))
+            if tag not in LEVEL_BLOCK_TAGS:
+                self.problems.append((line, f"<{tag}> に印(adv/basic)は付けられません(p・div・ul・ol・dl・table・figure・li などのブロックに付ける)"))
+            if any(m for _, m in self.stack):
+                self.problems.append((line, "印(adv/basic)の中に別の印があります(入れ子にしない)"))
+        if tag in LEVEL_FORBIDDEN_INSIDE and any(m for _, m in self.stack):
+            self.problems.append((line, f"印(adv/basic)の中に <{tag}> があります(見出し・章は印の外に置く)"))
+        if tag not in LEVEL_VOID:
+            self.stack.append((tag, bool(marks)))
+
+    def handle_startendtag(self, tag, attrs):
+        pass
+
+    def handle_endtag(self, tag):
+        for i in range(len(self.stack) - 1, -1, -1):
+            if self.stack[i][0] == tag:
+                del self.stack[i:]
+                return
+
+
+def _check_levels(key, raw, where, warnings):
+    """説明の詳しさの印の検査:未知の印・付けられないタグ・入れ子・見出しを含む印。
+    運用シナリオ・問題集の本文には付けない(構成演習・採点で使う部分が隠れるため)。"""
+    if "adv" not in raw and "basic" not in raw and "level" not in raw.lower():
+        return
+    parser = _LevelParser()
+    parser.feed(raw)
+    parser.close()
+    for line, msg in parser.problems:
+        warnings.append(f"{where}:{line}: {msg}")
+    if key in ("usecases", "questions") and re.search(r'class="[^"]*\b(adv|basic)\b', raw):
+        warnings.append(f"{where}: 運用シナリオ・問題集の本文には印(adv/basic)を付けません")
 
 
 def _check_style(raw, where, warnings):

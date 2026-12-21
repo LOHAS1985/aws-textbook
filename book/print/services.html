@@ -6,11 +6,12 @@
 <title>サービスのまとめ冊子 | AWS教科書</title>
 <meta name="description" content="AWSの各サービスの仕組み・機能・料金・ポイント">
 <script>
-// 表示設定(テーマ・文字サイズ)を、画面が描かれる前に反映する(設定画面は js/site.js)
+// 表示設定(テーマ・文字サイズ・説明の詳しさ)を、画面が描かれる前に反映する(設定画面は js/site.js)
 try {
   var s = JSON.parse(localStorage.getItem("aws-textbook-prefs") || "{}");
   if (s.theme) document.documentElement.setAttribute("data-theme", s.theme);
   if (s.size) document.documentElement.setAttribute("data-size", s.size);
+  if (s.level) document.documentElement.setAttribute("data-level", s.level);
 } catch (e) {}
 </script>
 <link rel="stylesheet" href="../css/style.css">
@@ -2726,6 +2727,7 @@ aws ec2 copy-image --region ap-southeast-2 \
 <section class="chapter">
 <h2 id="s3-c1">1. サービス概要<a class="anchor" href="#s3-c1" aria-label="この見出しへのリンク">#</a></h2>
 <p><strong>Amazon S3(Simple Storage Service)</strong>は、ファイルを「オブジェクト」として保存する<strong>オブジェクトストレージサービス</strong>です。データは「バケット」に格納し、アクセス頻度に応じてストレージクラスを選んでコストを最適化します。</p>
+<p class="basic">バケットは「ファイルを入れる箱」、オブジェクトは「箱の中のファイル1つ」と考えると分かりやすくなります。サーバーを用意しなくても、インターネット経由でファイルを保存・取得でき、1つのバケットに保存できるデータの総量に上限はありません。</p>
 </section>
 
 <section class="chapter">
@@ -2768,7 +2770,7 @@ aws ec2 copy-image --region ap-southeast-2 \
 <figcaption>図1 バケットとキー。オブジェクトはバケット直下にフラットに並び、「/」を含むキーの先頭部分(プレフィックス)がフォルダのように見えるだけである。</figcaption>
 </figure>
 <p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
-<p>プレフィックスは、ライフサイクルルールやレプリケーションの対象の絞り込み、IAMポリシーでのアクセス範囲の指定(<code>arn:aws:s3:::my-bucket/user-a/*</code>)などに使います。性能もプレフィックスごとに1秒あたりPUTなど3,500件・GETなど5,500件まで出せるので、プレフィックスを分けると全体の処理量を増やせます。</p>
+<p class="adv">プレフィックスは、ライフサイクルルールやレプリケーションの対象の絞り込み、IAMポリシーでのアクセス範囲の指定(<code>arn:aws:s3:::my-bucket/user-a/*</code>)などに使います。性能もプレフィックスごとに1秒あたりPUTなど3,500件・GETなど5,500件まで出せるので、プレフィックスを分けると全体の処理量を増やせます。</p>
 
 <h3 id="s3-c2-2">ストレージクラス<a class="anchor" href="#s3-c2-2" aria-label="この見出しへのリンク">#</a></h3>
 <figure class="figure">
@@ -2942,7 +2944,7 @@ aws ec2 copy-image --region ap-southeast-2 \
 <li>レプリケーション:<code>s3:Replication</code></li>
 </ul>
 <p><strong class="em">読み取り操作(GetObject)やリスト操作(ListObjects)などは対象外</strong>です。</p>
-<p>通知の送信先には<strong>Amazon EventBridge</strong>も選べます。バケットで「EventBridgeへの通知」をオンにすると、<strong>すべてのイベント</strong>がEventBridgeのデフォルトイベントバスに送られ、EventBridgeのルールで絞り込んで転送します。</p>
+<p class="adv">通知の送信先には<strong>Amazon EventBridge</strong>も選べます。バケットで「EventBridgeへの通知」をオンにすると、<strong>すべてのイベント</strong>がEventBridgeのデフォルトイベントバスに送られ、EventBridgeのルールで絞り込んで転送します。</p>
 <div class="table-wrap"><table>
 <tr><th>項目</th><th>S3のイベント通知(Lambda・SNS・SQS)</th><th>EventBridge経由</th></tr>
 <tr><td>送信先</td><td>Lambda・SNS・SQSの3つ</td><td>Step Functions・Kinesis・API送信先など<strong>多数のターゲット</strong></td></tr>
@@ -3134,7 +3136,7 @@ aws ec2 copy-image --region ap-southeast-2 \
 <tr><td>コンプライアンスモード(保持期間)</td><td><strong>ルートユーザーを含め誰も</strong>、保持期間が終わるまで削除できず、モードの変更や期間の短縮もできない。法令対応向け</td></tr>
 <tr><td>リーガルホールド</td><td>期限なしで削除を禁止する。外すまで有効(<code>s3:PutObjectLegalHold</code> の権限で付け外しする)。訴訟などで一時的に保全したいとき</td></tr>
 </table></div>
-<p>バケットに既定の保持モードと期間を設定しておくと、新しいオブジェクトに自動で適用されます。Glacierのボールトに対する同様の機能は「Vault Lock」です。</p>
+<p class="adv">バケットに既定の保持モードと期間を設定しておくと、新しいオブジェクトに自動で適用されます。Glacierのボールトに対する同様の機能は「Vault Lock」です。</p>
 
 <h3 id="s3-c2-12">静的ウェブサイトホスティング<a class="anchor" href="#s3-c2-12" aria-label="この見出しへのリンク">#</a></h3>
 <p><strong>静的ウェブサイトホスティング</strong>を有効にすると、バケットのHTML・CSS・画像などを<strong>Webサイトとして公開</strong>できます(サーバー側でプログラムを動かす動的なサイトは不可)。</p>
@@ -3145,7 +3147,7 @@ aws ec2 copy-image --region ap-southeast-2 \
 <li>ウェブサイトエンドポイントは<strong>HTTPのみ</strong>。HTTPSを使うには<a href="#p-cloudfront">CloudFront</a>を前に置く</li>
 <li>独自ドメインをRoute 53で直接向ける場合は、バケット名をドメイン名と同じにする</li>
 </ul>
-<p>実務では、バケットは非公開のままにして<strong>CloudFront+OAC(オリジンアクセスコントロール)</strong>から配信する構成がよく使われます。その場合、OACはバケットの通常のREST APIエンドポイントに対して使い、ウェブサイトエンドポイントは使いません。</p>
+<p class="adv">実務では、バケットは非公開のままにして<strong>CloudFront+OAC(オリジンアクセスコントロール)</strong>から配信する構成がよく使われます。その場合、OACはバケットの通常のREST APIエンドポイントに対して使い、ウェブサイトエンドポイントは使いません。</p>
 
 <h3 id="s3-c2-13">マルチパートアップロード<a class="anchor" href="#s3-c2-13" aria-label="この見出しへのリンク">#</a></h3>
 <p><strong>マルチパートアップロード</strong>は、大きなファイルを複数の<strong>パーツ</strong>に分けて並列にアップロードし、最後にS3側で1つのオブジェクトに結合する方法です。</p>
@@ -3170,11 +3172,11 @@ aws ec2 copy-image --region ap-southeast-2 \
     "MaxAgeSeconds": 3000
   }
 ]</code></pre>
-<p>ブラウザのコンソールに「CORS policy によりブロックされた」というエラーが出る場合は、S3側のCORS設定(許可するオリジン・メソッド)を確認します。CORSはブラウザが行うチェックなので、CLIやサーバーからのアクセスには関係しません。</p>
+<p class="adv">ブラウザのコンソールに「CORS policy によりブロックされた」というエラーが出る場合は、S3側のCORS設定(許可するオリジン・メソッド)を確認します。CORSはブラウザが行うチェックなので、CLIやサーバーからのアクセスには関係しません。</p>
 
 <h3 id="s3-c2-15">S3 Tables<a class="anchor" href="#s3-c2-15" aria-label="この見出しへのリンク">#</a></h3>
 <p><strong>Amazon S3 Tables</strong>は、テーブルバケットにApache Iceberg形式のテーブルとメタデータを保存する機能です。通常の汎用バケットとは異なるバケット種別で、テーブルの保守をS3が自動化します。AWS Glue Data Catalogを通じてAthenaなどの分析サービスと連携できます。</p>
-<p>テーブルバケットとテーブルは非公開で、パブリックアクセスにはできません。アクセスにはIAMのアイデンティティポリシーとリソースポリシーを設定します。Lake Formationと統合する場合は、利用する分析サービスの権限モデルも確認します。詳細は<a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-tables-buckets.html" target="_blank" rel="noopener">S3テーブルバケットの公式ドキュメント</a>を参照してください。</p>
+<p class="adv">テーブルバケットとテーブルは非公開で、パブリックアクセスにはできません。アクセスにはIAMのアイデンティティポリシーとリソースポリシーを設定します。Lake Formationと統合する場合は、利用する分析サービスの権限モデルも確認します。詳細は<a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-tables-buckets.html" target="_blank" rel="noopener">S3テーブルバケットの公式ドキュメント</a>を参照してください。</p>
 <ul>
 <li>一般的なオブジェクト保存 → 汎用バケット。分析向けIcebergテーブルをマネージド保守 → テーブルバケット。</li>
 <li>テーブルのストレージ・リクエスト・自動メンテナンス処理と、Athenaなどのクエリ実行料金を分けて見積もる。</li>
@@ -5897,6 +5899,7 @@ sudo resize2fs /dev/nvme0n1p1   # ext4の場合</code></pre>
 <section class="chapter">
 <h2 id="vpc-c1">1. サービス概要<a class="anchor" href="#vpc-c1" aria-label="この見出しへのリンク">#</a></h2>
 <p><strong>Amazon VPC(Virtual Private Cloud)</strong>は、AWS上に<strong>論理的に分離された仮想ネットワーク</strong>を構築するサービスです。</p>
+<p class="basic">大きな建物の中に、自分たちだけが使えるフロアを借りて、部屋の区切りや出入り口を自分で決めるイメージです。部屋にあたるのがサブネット、建物の出入り口にあたるのがゲートウェイです。</p>
 <ul>
 <li>AWS内に自分専用のネットワーク空間を作成できる</li>
 <li>IPアドレス範囲(CIDR)を自由に定義できる</li>
@@ -6015,7 +6018,7 @@ sudo resize2fs /dev/nvme0n1p1   # ext4の場合</code></pre>
 <tr><td>10.0.0.3</td><td>将来の利用のための予約</td></tr>
 <tr><td>10.0.0.255</td><td>ブロードキャストアドレス(VPCはブロードキャストに対応していないが予約される)</td></tr>
 </table></div>
-<p>例えば <code>/24</code>(256個)のサブネットで使えるのは251個、最小の <code>/28</code>(16個)では11個です。必要なIP数を見積もるときは、この5個を差し引いて考えます。CIDRの読み方は用語ページ「<a href="../terms/cidr.html">CIDR</a>」を参照してください。</p>
+<p class="adv">例えば <code>/24</code>(256個)のサブネットで使えるのは251個、最小の <code>/28</code>(16個)では11個です。必要なIP数を見積もるときは、この5個を差し引いて考えます。CIDRの読み方は用語ページ「<a href="../terms/cidr.html">CIDR</a>」を参照してください。</p>
 <h3 id="vpc-c2-3">IPアドレスの一元管理(IPAM)<a class="anchor" href="#vpc-c2-3" aria-label="この見出しへのリンク">#</a></h3>
 <p>複数のVPCやアカウントでCIDRの重複を防ぎ、割り当てを一元管理するには<a href="#p-ipam">Amazon VPC IPAM</a>を使います。プールにCIDRをまとめ、VPC作成時に空き範囲を自動割り当てできます。</p>
 
@@ -6081,7 +6084,7 @@ sudo resize2fs /dev/nvme0n1p1   # ext4の場合</code></pre>
 
 <h3 id="vpc-c2-7">NATゲートウェイはAZごとに作る<a class="anchor" href="#vpc-c2-7" aria-label="この見出しへのリンク">#</a></h3>
 <p>NATゲートウェイは、作成した<strong>1つのAZの中で冗長化</strong>されたサービスです。AZ自体に障害が起きると、そのAZのNATゲートウェイも使えなくなります。1つのNATゲートウェイを全AZのプライベートサブネットで共有していると、そのAZの障害で<strong>全AZのサーバーが外に出られなくなります</strong>。</p>
-<p>そのため、可用性を高めるには<strong>AZごとにNATゲートウェイを作り</strong>、各AZのプライベートサブネットのルートテーブルを、<strong>同じAZのNATゲートウェイ</strong>に向けます。AZをまたぐデータ転送料金がかからなくなる利点もあります。</p>
+<p class="adv">そのため、可用性を高めるには<strong>AZごとにNATゲートウェイを作り</strong>、各AZのプライベートサブネットのルートテーブルを、<strong>同じAZのNATゲートウェイ</strong>に向けます。AZをまたぐデータ転送料金がかからなくなる利点もあります。</p>
 <figure class="figure">
 <div class="fig-scroll">
 <svg viewBox="0 0 490 246" style="max-width:490px;min-width:490px" role="img" aria-label="図4 NATゲートウェイの冗長化。AZごとにNATゲートウェイを置き、各AZのプライベートサブネットのルートテーブルで同じAZのNATゲートウェイを指定する。1つのAZが止まっても、もう一方のAZは外部と通信を続けられる。"><defs><marker id="vpc-dgservices-vpc-4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
@@ -6118,7 +6121,7 @@ sudo resize2fs /dev/nvme0n1p1   # ext4の場合</code></pre>
 <figcaption>図4 NATゲートウェイの冗長化。AZごとにNATゲートウェイを置き、各AZのプライベートサブネットのルートテーブルで同じAZのNATゲートウェイを指定する。1つのAZが止まっても、もう一方のAZは外部と通信を続けられる。</figcaption>
 </figure>
 <p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
-<p>NATゲートウェイは自動でスケールし、セキュリティグループは付けられません(通信の制御はネットワークACLとインスタンス側のセキュリティグループで行う)。</p>
+<p class="adv">NATゲートウェイは自動でスケールし、セキュリティグループは付けられません(通信の制御はネットワークACLとインスタンス側のセキュリティグループで行う)。</p>
 
 <h3 id="vpc-c2-8">セキュリティグループ同士の参照<a class="anchor" href="#vpc-c2-8" aria-label="この見出しへのリンク">#</a></h3>
 <p>セキュリティグループのルールでは、送信元(または送信先)にIPアドレスの範囲ではなく<strong>別のセキュリティグループのID</strong>を指定できます。「そのセキュリティグループが付いているリソースからの通信を許可する」という意味になります。</p>
@@ -6128,7 +6131,7 @@ sudo resize2fs /dev/nvme0n1p1   # ext4の場合</code></pre>
 <tr><td>Web用(sg-web)</td><td>HTTP(80) 送信元 <strong><code>sg-alb</code></strong></td></tr>
 <tr><td>DB用(sg-db)</td><td>MySQL(3306) 送信元 <strong><code>sg-web</code></strong></td></tr>
 </table></div>
-<p>Auto ScalingでWebサーバーが増減してIPアドレスが変わっても、ルールを書き換える必要がありません。多層構成で「前の層からの通信だけを許可する」ときの定番の書き方です。同じリージョンのピアリング先VPCのセキュリティグループも参照できます。</p>
+<p class="adv">Auto ScalingでWebサーバーが増減してIPアドレスが変わっても、ルールを書き換える必要がありません。多層構成で「前の層からの通信だけを許可する」ときの定番の書き方です。同じリージョンのピアリング先VPCのセキュリティグループも参照できます。</p>
 
 <h3 id="vpc-c2-9">エフェメラルポート(ネットワークACLの戻り通信)<a class="anchor" href="#vpc-c2-9" aria-label="この見出しへのリンク">#</a></h3>
 <p>クライアントがサーバーに接続するとき、送信先ポートは443などの決まった番号ですが、送信元ポート(=戻りの通信の宛先ポート)にはOSが一時的に選ぶ番号が使われます。これを<strong>エフェメラルポート</strong>と呼びます。</p>
@@ -6175,7 +6178,7 @@ sudo resize2fs /dev/nvme0n1p1   # ext4の場合</code></pre>
 <figcaption>図5 エフェメラルポート。戻りの通信はクライアントが選んだ一時的なポート宛てになるため、ネットワークACLのアウトバウンドでその範囲を許可する。</figcaption>
 </figure>
 <p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
-<p>使われる範囲はOSや経路によって異なります(Linuxの多くは 32768〜61000、Windowsは 49152〜65535、NATゲートウェイやELBは 1024〜65535)。どの相手からの通信でも通るように、通常は <strong>1024〜65535</strong> を許可します。セキュリティグループはステートフルなので、この設定は不要です。</p>
+<p class="adv">使われる範囲はOSや経路によって異なります(Linuxの多くは 32768〜61000、Windowsは 49152〜65535、NATゲートウェイやELBは 1024〜65535)。どの相手からの通信でも通るように、通常は <strong>1024〜65535</strong> を許可します。セキュリティグループはステートフルなので、この設定は不要です。</p>
 
 <h3 id="vpc-c2-10">Reachability Analyzer(到達性の分析)<a class="anchor" href="#vpc-c2-10" aria-label="この見出しへのリンク">#</a></h3>
 <p><strong>VPC Reachability Analyzer</strong>は、送信元(EC2インスタンス、ENI、インターネットゲートウェイなど)と送信先を指定すると、その間の経路で<strong>通信が届くかどうかを設定から分析</strong>する機能です。実際にパケットは送りません。</p>
@@ -9104,6 +9107,7 @@ sudo resize2fs /dev/nvme0n1p1   # ext4の場合</code></pre>
 <li><strong>認証</strong>:ユーザーが「誰か」を確認する</li>
 <li><strong>認可</strong>:ユーザーが「何をしてよいか」を決める</li>
 </ul>
+<p class="basic">建物の入退室に例えると、認証は入口で社員証を確認すること、認可は社員証ごとに入れる部屋を決めることにあたります。AWSでは、操作をする人やサービスごとに「どのリソースに何をしてよいか」をポリシーで細かく決められます。</p>
 </section>
 
 <section class="chapter">
@@ -9242,7 +9246,7 @@ sudo resize2fs /dev/nvme0n1p1   # ext4の場合</code></pre>
 <figcaption>図2 ポリシー評価の基本。明示的なDenyが最優先で、次に明示的なAllow。どちらもなければ拒否される。</figcaption>
 </figure>
 <p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ng"/></svg> 失敗・非推奨・障害</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
-<p>さらに、Organizationsの<strong>SCP</strong>や<strong>アクセス許可の境界</strong>、ロールのセッションポリシーが設定されている場合は、<strong>そのすべてで許可されている範囲</strong>だけが実際に使えます。アイデンティティベースのポリシーでAllowしても、SCPで許可されていなければ使えません。</p>
+<p class="adv">さらに、Organizationsの<strong>SCP</strong>や<strong>アクセス許可の境界</strong>、ロールのセッションポリシーが設定されている場合は、<strong>そのすべてで許可されている範囲</strong>だけが実際に使えます。アイデンティティベースのポリシーでAllowしても、SCPで許可されていなければ使えません。</p>
 
 <h3 id="iam-c2-4">マネージドポリシーとインラインポリシー<a class="anchor" href="#iam-c2-4" aria-label="この見出しへのリンク">#</a></h3>
 <div class="table-wrap"><table>
@@ -9280,7 +9284,7 @@ sudo resize2fs /dev/nvme0n1p1   # ext4の場合</code></pre>
 <figcaption>図3 アクセス許可の境界。実際の権限は、ポリシーと境界の両方で許可された部分(重なり)だけになる。</figcaption>
 </figure>
 <p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
-<p>代表的な用途は<strong>権限の委任</strong>です。開発者にIAMロールを作る権限を与えつつ、「作るロールには必ずこの境界を付けること」を条件にすると、開発者が自分より強い権限のロールを作って権限昇格するのを防げます。SCPがアカウント全体の上限なのに対して、境界は<strong>個々のユーザー・ロール</strong>の上限です。</p>
+<p class="adv">代表的な用途は<strong>権限の委任</strong>です。開発者にIAMロールを作る権限を与えつつ、「作るロールには必ずこの境界を付けること」を条件にすると、開発者が自分より強い権限のロールを作って権限昇格するのを防げます。SCPがアカウント全体の上限なのに対して、境界は<strong>個々のユーザー・ロール</strong>の上限です。</p>
 
 <h3 id="iam-c2-6">IAM Access Analyzer<a class="anchor" href="#iam-c2-6" aria-label="この見出しへのリンク">#</a></h3>
 <p><strong>IAM Access Analyzer</strong>は、ポリシーを分析して意図しないアクセスや不要な権限を見つける機能です。</p>
@@ -9291,7 +9295,7 @@ sudo resize2fs /dev/nvme0n1p1   # ext4の場合</code></pre>
 <tr><td>ポリシーの検証</td><td>ポリシーを作るときに、文法エラーやセキュリティ上の問題(広すぎる権限など)を指摘する</td></tr>
 <tr><td>ポリシーの生成</td><td>CloudTrailのログから実際に使われたアクションを調べ、<strong>最小権限のポリシー</strong>のひな形を作る</td></tr>
 </table></div>
-<p>「信頼ゾーン」(アナライザーを作ったアカウント、または組織全体)の外からのアクセスが検出の対象です。</p>
+<p class="adv">「信頼ゾーン」(アナライザーを作ったアカウント、または組織全体)の外からのアクセスが検出の対象です。</p>
 
 <h3 id="iam-c2-7">認証情報レポート<a class="anchor" href="#iam-c2-7" aria-label="この見出しへのリンク">#</a></h3>
 <p><strong>認証情報レポート</strong>は、アカウント内の<strong>すべてのIAMユーザー(ルートユーザーを含む)</strong>の認証情報の状態をまとめたCSVファイルです。コンソールやCLIから生成・ダウンロードできます(生成は4時間に1回まで)。</p>
@@ -9300,7 +9304,7 @@ sudo resize2fs /dev/nvme0n1p1   # ext4の場合</code></pre>
 <li>MFAが有効かどうか</li>
 <li>アクセスキーの有無・作成(ローテーション)日時・最終使用日時と使われたサービス</li>
 </ul>
-<p>「90日以上ローテーションしていないアクセスキー」「MFAが無効なユーザー」「長期間使われていないユーザー」を洗い出す監査に使います。ユーザーやロールごとに「どのサービスを最後にいつ使ったか」を見る場合は、<strong>最終アクセス情報(アクセスアドバイザー)</strong>を使います。</p>
+<p class="adv">「90日以上ローテーションしていないアクセスキー」「MFAが無効なユーザー」「長期間使われていないユーザー」を洗い出す監査に使います。ユーザーやロールごとに「どのサービスを最後にいつ使ったか」を見る場合は、<strong>最終アクセス情報(アクセスアドバイザー)</strong>を使います。</p>
 
 <h3 id="iam-c2-8">よく使うIAMアクション<a class="anchor" href="#iam-c2-8" aria-label="この見出しへのリンク">#</a></h3>
 <div class="table-wrap"><table>

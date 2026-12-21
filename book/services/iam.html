@@ -6,11 +6,12 @@
 <title>AWS IAM | AWS教科書</title>
 <meta name="description" content="AWSの認証・認可を管理するサービス">
 <script>
-// 表示設定(テーマ・文字サイズ)を、画面が描かれる前に反映する(設定画面は js/site.js)
+// 表示設定(テーマ・文字サイズ・説明の詳しさ)を、画面が描かれる前に反映する(設定画面は js/site.js)
 try {
   var s = JSON.parse(localStorage.getItem("aws-textbook-prefs") || "{}");
   if (s.theme) document.documentElement.setAttribute("data-theme", s.theme);
   if (s.size) document.documentElement.setAttribute("data-size", s.size);
+  if (s.level) document.documentElement.setAttribute("data-level", s.level);
 } catch (e) {}
 </script>
 <link rel="stylesheet" href="../css/style.css">
@@ -42,7 +43,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   <p class="lead">AWSの認証・認可を管理するサービス</p>
   <div class="page-meta">
   <p class="updated reading-time">読む時間の目安:約12分</p>
-  <p class="updated">最終更新:<time datetime="2026-10-26">2026-10-26</time></p>
+  <p class="updated">最終更新:<time datetime="2026-12-22">2026-12-22</time></p>
   </div>
   </div>
 </div>
@@ -68,6 +69,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <li><strong>認証</strong>:ユーザーが「誰か」を確認する</li>
 <li><strong>認可</strong>:ユーザーが「何をしてよいか」を決める</li>
 </ul>
+<p class="basic">建物の入退室に例えると、認証は入口で社員証を確認すること、認可は社員証ごとに入れる部屋を決めることにあたります。AWSでは、操作をする人やサービスごとに「どのリソースに何をしてよいか」をポリシーで細かく決められます。</p>
 </section>
 
 <section class="chapter">
@@ -206,7 +208,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <figcaption>図2 ポリシー評価の基本。明示的なDenyが最優先で、次に明示的なAllow。どちらもなければ拒否される。</figcaption>
 </figure>
 <p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ng"/></svg> 失敗・非推奨・障害</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
-<p>さらに、Organizationsの<strong>SCP</strong>や<strong>アクセス許可の境界</strong>、ロールのセッションポリシーが設定されている場合は、<strong>そのすべてで許可されている範囲</strong>だけが実際に使えます。アイデンティティベースのポリシーでAllowしても、SCPで許可されていなければ使えません。</p>
+<p class="adv">さらに、Organizationsの<strong>SCP</strong>や<strong>アクセス許可の境界</strong>、ロールのセッションポリシーが設定されている場合は、<strong>そのすべてで許可されている範囲</strong>だけが実際に使えます。アイデンティティベースのポリシーでAllowしても、SCPで許可されていなければ使えません。</p>
 
 <h3 id="c2-4">マネージドポリシーとインラインポリシー<a class="anchor" href="#c2-4" aria-label="この見出しへのリンク">#</a></h3>
 <div class="table-wrap"><table>
@@ -244,7 +246,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <figcaption>図3 アクセス許可の境界。実際の権限は、ポリシーと境界の両方で許可された部分(重なり)だけになる。</figcaption>
 </figure>
 <p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
-<p>代表的な用途は<strong>権限の委任</strong>です。開発者にIAMロールを作る権限を与えつつ、「作るロールには必ずこの境界を付けること」を条件にすると、開発者が自分より強い権限のロールを作って権限昇格するのを防げます。SCPがアカウント全体の上限なのに対して、境界は<strong>個々のユーザー・ロール</strong>の上限です。</p>
+<p class="adv">代表的な用途は<strong>権限の委任</strong>です。開発者にIAMロールを作る権限を与えつつ、「作るロールには必ずこの境界を付けること」を条件にすると、開発者が自分より強い権限のロールを作って権限昇格するのを防げます。SCPがアカウント全体の上限なのに対して、境界は<strong>個々のユーザー・ロール</strong>の上限です。</p>
 
 <h3 id="c2-6">IAM Access Analyzer<a class="anchor" href="#c2-6" aria-label="この見出しへのリンク">#</a></h3>
 <p><strong>IAM Access Analyzer</strong>は、ポリシーを分析して意図しないアクセスや不要な権限を見つける機能です。</p>
@@ -255,7 +257,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <tr><td>ポリシーの検証</td><td>ポリシーを作るときに、文法エラーやセキュリティ上の問題(広すぎる権限など)を指摘する</td></tr>
 <tr><td>ポリシーの生成</td><td>CloudTrailのログから実際に使われたアクションを調べ、<strong>最小権限のポリシー</strong>のひな形を作る</td></tr>
 </table></div>
-<p>「信頼ゾーン」(アナライザーを作ったアカウント、または組織全体)の外からのアクセスが検出の対象です。</p>
+<p class="adv">「信頼ゾーン」(アナライザーを作ったアカウント、または組織全体)の外からのアクセスが検出の対象です。</p>
 
 <h3 id="c2-7">認証情報レポート<a class="anchor" href="#c2-7" aria-label="この見出しへのリンク">#</a></h3>
 <p><strong>認証情報レポート</strong>は、アカウント内の<strong>すべてのIAMユーザー(ルートユーザーを含む)</strong>の認証情報の状態をまとめたCSVファイルです。コンソールやCLIから生成・ダウンロードできます(生成は4時間に1回まで)。</p>
@@ -264,7 +266,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <li>MFAが有効かどうか</li>
 <li>アクセスキーの有無・作成(ローテーション)日時・最終使用日時と使われたサービス</li>
 </ul>
-<p>「90日以上ローテーションしていないアクセスキー」「MFAが無効なユーザー」「長期間使われていないユーザー」を洗い出す監査に使います。ユーザーやロールごとに「どのサービスを最後にいつ使ったか」を見る場合は、<strong>最終アクセス情報(アクセスアドバイザー)</strong>を使います。</p>
+<p class="adv">「90日以上ローテーションしていないアクセスキー」「MFAが無効なユーザー」「長期間使われていないユーザー」を洗い出す監査に使います。ユーザーやロールごとに「どのサービスを最後にいつ使ったか」を見る場合は、<strong>最終アクセス情報(アクセスアドバイザー)</strong>を使います。</p>
 
 <h3 id="c2-8">よく使うIAMアクション<a class="anchor" href="#c2-8" aria-label="この見出しへのリンク">#</a></h3>
 <div class="table-wrap"><table>
