@@ -1,6 +1,8 @@
 // 全ページ共通の読みやすさ・使いやすさの機能(直接編集する)。
-// ・表示設定(テーマ・文字サイズ・読み上げの速さ):ヘッダーの「Aa」ボタン。設定は localStorage に保存し、
-//   テーマと文字サイズは各ページの <head> の小さなスクリプトが描画前に反映する
+// ・表示設定(テーマ・文字サイズ・説明の詳しさ・読み上げの速さ):ヘッダーの「Aa」ボタン。設定は localStorage に保存し、
+//   テーマ・文字サイズ・説明の詳しさは各ページの <head> の小さなスクリプトが描画前に反映する。
+//   説明の詳しさ(初学者向け/標準/上級者向け)は html の data-level に反映し、本文の class="adv"(上級者向け)・class="basic"(初学者向け)を
+//   CSS で出し分ける(既定の「標準」は全部表示。印刷・まとめ冊子・参考書は常に全部表示)
 // ・検索:ヘッダーの虫めがねでトップの全ページ検索へ。「/」キーでも移動する
 // ・読み上げ・印刷:サービス・用語・運用シナリオなどのページ見出しの下にボタンを出す
 // ・用語のポップアップ:本文中のサービス・用語へのリンクに、マウスを重ねる(スマホは1回タップ)と説明を出す
@@ -57,11 +59,13 @@
   // ---- 表示設定 ----
   var THEMES = [["", "自動"], ["light", "ライト"], ["dark", "ダーク"]];
   var SIZES = [["s", "小"], ["", "標準"], ["l", "大"], ["xl", "特大"]];
+  var LEVELS = [["beginner", "初学者向け"], ["", "標準"], ["advanced", "上級者向け"]];
   var RATES = [["0.8", "ゆっくり"], ["", "標準"], ["1.3", "速く"], ["1.6", "とても速く"]];
 
   function apply() {
     if (prefs.theme) root.setAttribute("data-theme", prefs.theme); else root.removeAttribute("data-theme");
     if (prefs.size) root.setAttribute("data-size", prefs.size); else root.removeAttribute("data-size");
+    if (prefs.level) root.setAttribute("data-level", prefs.level); else root.removeAttribute("data-level");
     var metas = document.querySelectorAll('meta[name="theme-color"]');
     for (var i = 0; i < metas.length; i++) {
       var m = metas[i];
@@ -106,13 +110,16 @@
     btn.type = "button";
     btn.setAttribute("aria-label", "表示設定");
     btn.setAttribute("aria-expanded", "false");
-    btn.title = "表示設定(テーマ・文字サイズ・読み上げの速さ)";
+    btn.title = "表示設定(テーマ・文字サイズ・説明の詳しさ・読み上げの速さ)";
     var panel = el("div", "prefs-panel");
     panel.hidden = true;
     panel.setAttribute("role", "dialog");
     panel.setAttribute("aria-label", "表示設定");
     panel.appendChild(choiceRow("テーマ", "theme", THEMES));
     panel.appendChild(choiceRow("文字サイズ", "size", SIZES));
+    var levelRow = choiceRow("説明の詳しさ", "level", LEVELS);
+    levelRow.appendChild(el("span", "prefs-hint", "初学者向けは試験向けの詳しい説明を、上級者向けは入門の補足を隠します。標準はすべて表示します。"));
+    panel.appendChild(levelRow);
     if ("speechSynthesis" in window) panel.appendChild(choiceRow("読み上げの速さ", "rate", RATES));
     function toggle(open) {
       panel.hidden = !open;
@@ -166,6 +173,8 @@
       // 閉じているタブ(運用シナリオの解説など)は読まない
       // 閉じている節(章の折りたたみ)の本文も読まない。節の見出し(summary の中)は読む
       var folded = e.closest("details:not([open])") && !e.closest("summary");
+      var lv = e.closest(".adv, .basic");  // 説明の詳しさの設定で隠れている段落は読まない
+      if (lv && getComputedStyle(lv).display === "none") continue;
       if (e.closest(SKIP) || e.closest("[hidden]") || folded || e.closest("tr") && e.tagName !== "TR") continue;
       var text = blockText(e);
       if (text) list.push({ el: e, text: text });
