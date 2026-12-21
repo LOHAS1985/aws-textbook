@@ -1456,3 +1456,97 @@ section.chapter > .chap-fold:not([open]) > summary > h2 { margin-bottom: 0; }
 @media print {
   .read-progress, .read-resume { display: none !important; }
 }
+
+/* ---- 本文へのマーカー(js/site.js の setupSelectionBar・setupMarkers。ここだけで完結する独立したブロック) ---- */
+:root {
+  --mk-y: rgba(255, 214, 10, 0.45); --mk-g: rgba(102, 204, 110, 0.40); --mk-b: rgba(80, 170, 255, 0.34); --mk-p: rgba(255, 110, 160, 0.30);
+  --mk-sw-y: #ffd54f; --mk-sw-g: #81c784; --mk-sw-b: #64b5f6; --mk-sw-p: #f48fb1;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --mk-y: rgba(255, 214, 10, 0.30); --mk-g: rgba(102, 204, 110, 0.28); --mk-b: rgba(80, 170, 255, 0.34); --mk-p: rgba(255, 110, 160, 0.34);
+  }
+}
+:root[data-theme="dark"] {
+  --mk-y: rgba(255, 214, 10, 0.30); --mk-g: rgba(102, 204, 110, 0.28); --mk-b: rgba(80, 170, 255, 0.34); --mk-p: rgba(255, 110, 160, 0.34);
+}
+mark.usr-mark {
+  color: inherit; padding: 0; border-radius: 2px; cursor: pointer;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+mark.usr-mark[data-c="y"], .mk-dot[data-c="y"] { background-color: var(--mk-y); }
+mark.usr-mark[data-c="g"], .mk-dot[data-c="g"] { background-color: var(--mk-g); }
+mark.usr-mark[data-c="b"], .mk-dot[data-c="b"] { background-color: var(--mk-b); }
+mark.usr-mark[data-c="p"], .mk-dot[data-c="p"] { background-color: var(--mk-p); }
+mark.usr-mark.is-flash { outline: 2px solid var(--accent); outline-offset: 1px; }
+:root[data-marks="off"] mark.usr-mark { background: none; cursor: auto; }
+
+/* 選択ツールバー:PC は選択範囲の上、スマホ(タッチ)は画面の下端(選択の位置によっては上端)に固定する */
+.sel-bar {
+  position: absolute; z-index: 60; display: flex; align-items: center; gap: 4px; padding: 4px 8px;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); border-radius: 999px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); font-size: 13px; line-height: 1.4;
+}
+.sel-bar[hidden] { display: none; }
+.sel-bar.is-fixed { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+.sel-bar.is-fixed.is-top { bottom: auto; top: calc(12px + env(safe-area-inset-top, 0px)); }
+.sel-bar-group { display: flex; align-items: center; gap: 4px; }
+.sel-bar-group + .sel-bar-group { margin-left: 4px; padding-left: 8px; border-left: 1px solid var(--border); }
+.sel-sw {
+  width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 2px solid var(--surface);
+  box-shadow: 0 0 0 1px var(--border-strong); cursor: pointer;
+}
+.sel-sw[data-c="y"] { background: var(--mk-sw-y); }
+.sel-sw[data-c="g"] { background: var(--mk-sw-g); }
+.sel-sw[data-c="b"] { background: var(--mk-sw-b); }
+.sel-sw[data-c="p"] { background: var(--mk-sw-p); }
+.sel-sw[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--accent); }
+.sel-sw:hover { box-shadow: 0 0 0 2px var(--accent); }
+.sel-erase {
+  font: inherit; font-size: 13px; padding: 3px 10px; border: 1px solid var(--border-strong); border-radius: 999px;
+  background: var(--surface); color: var(--text); cursor: pointer;
+}
+.sel-erase:hover { border-color: var(--danger); color: var(--danger); }
+.sel-sw:focus-visible, .sel-erase:focus-visible, .mk-item:focus-visible, .mk-del:focus-visible, .prefs-clear:focus-visible {
+  outline: 2px solid var(--focus); outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  .sel-bar { gap: 8px; padding: 6px 12px; }
+  .sel-sw { width: 36px; height: 36px; }
+  .sel-erase { padding: 8px 14px; font-size: 14px; }
+}
+
+/* ページ見出しの下の「マーカー」ボタンと一覧 */
+.mk-dot { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; flex: none; }
+.mk-count { font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 700; }
+.mk-count[hidden] { display: none; }
+.mk-panel { margin: 0 0 16px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.mk-panel[hidden] { display: none; }
+.mk-hint { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
+.mk-list { list-style: none; margin: 0 0 8px; padding: 0; max-height: 18em; overflow-y: auto; }
+.mk-row { display: flex; align-items: stretch; gap: 4px; border-bottom: 1px solid var(--border); }
+.mk-item {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 6px 4px; border: 0; background: none;
+  font: inherit; font-size: 14px; color: var(--text); text-align: left; cursor: pointer;
+}
+.mk-item:hover .mk-q { color: var(--accent); text-decoration: underline; }
+.mk-q { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mk-del { flex: none; width: 36px; border: 0; background: none; color: var(--muted); font-size: 18px; cursor: pointer; }
+.mk-del:hover { color: var(--danger); }
+.mk-lost, .mk-empty { padding: 6px 4px; font-size: 13px; color: var(--muted); }
+.mk-wipe[hidden] { display: none; }
+.prefs-clear {
+  justify-self: start; font: inherit; font-size: 12px; padding: 3px 10px; border: 1px solid var(--border-strong); border-radius: 999px;
+  background: var(--surface); color: var(--text); cursor: pointer;
+}
+.prefs-clear:hover:not(:disabled) { border-color: var(--danger); color: var(--danger); }
+.prefs-clear:disabled { opacity: 0.5; cursor: default; }
+
+/* 印刷:マーカーは印刷にも出す(色は明るい色に固定)。操作用の表示は出さない */
+@media print {
+  html:root:not(.no-print-colors) {
+    --mk-y: rgba(255, 214, 10, 0.45); --mk-g: rgba(102, 204, 110, 0.40); --mk-b: rgba(80, 170, 255, 0.34); --mk-p: rgba(255, 110, 160, 0.30);
+  }
+  .sel-bar, .mk-panel { display: none !important; }
+}

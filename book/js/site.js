@@ -16,6 +16,8 @@
 // ・読書の進捗バー:ページ上部に細く固定表示し、スクロール量に応じて伸びる(印刷では出さない)。
 //   あわせて、ページごとの読んだ位置を localStorage に保存し、再訪時に「前回の続きから読む」ボタンを出す(自動ではスクロールしない)
 // ・復習モード:強調(strong・strong.em)の語だけを目立たせ、他の本文を薄くする。章ごとに「この章の強調語」の一覧も出す(設定は localStorage に保存。既定はオフ。印刷・まとめ冊子・問題集・参考書・運用シナリオの構成演習の章は対象外)
+// ・本文へのマーカー:文章を選ぶと小さなバーが出て、4色のマーカーを引ける。ページごとに localStorage へ保存し、再訪時に復元する。
+//   一覧・全消去はページ見出しの下の「マーカー」と表示設定パネルから(印刷でもマーカーは出す)
 // JavaScript が動かない環境では、どのボタンも表示されない(ページはそのまま読める)。
 (function () {
   var PREFS = "aws-textbook-prefs";
@@ -935,6 +937,487 @@
     addEventListener("scroll", function () { if (current && Date.now() - lastTouch > 800) hide(); }, { passive: true });
   }
 
+  // ---- 本文へのマーカー(利用者が引く。localStorage の aws-textbook-marks に保存) ----
+  // 選択ツールバー(setupSelectionBar)と、マーカー本体(setupMarkers)は分けてある。ツールバーは addGroup(fn) で
+  // 操作の組を足せる(fn(ctx) がボタンの入った要素を返す。ctx={kind:"selection"|"mark", range, text, rects, id})。
+  // 「選択した文章へのメモ」などは、同じツールバーに addGroup で足す。
+  // 保存は {ページのパス: [{c:色, h:直近の見出しの id, o:見出しからの文字オフセット, q:引用文字列, t:時刻}]}。
+  // 文字の位置は、対象の本文(章の中の文字列。見出し・図・フォーム・演習は除く)をつなげた文字列で数える。
+  // 復元は、見出しの位置+オフセットに最も近い q を探す(本文が変わって見つからないものは、保存したまま静かに無視する)。
+  var MARK_KEY = "aws-textbook-marks";
+  var MARK_COLORS = [["y", "黄"], ["g", "緑"], ["b", "青"], ["p", "ピンク"]];
+  var MARK_EXCLUDE = "h1, h2, h3, h4, h5, h6, summary, figure, svg, input, textarea, select, button, option, script, style, noscript, " +
+    ".anchor, .fold-tools, .fig-tools, .page-toc, .backlinks, .graph-chapter, .ex-tabs, .ex-free, .ex-item, .ex-actions, " +
+    ".quiz-q, .term-pop, .note-panel, .mk-panel, .rv-list, [contenteditable]";
+
+  function markStore() {
+    var v = readJSON(MARK_KEY, {});
+    return v && typeof v === "object" && !Array.isArray(v) ? v : {};
+  }
+  function markTotal() {
+    var all = markStore(), n = 0;
+    Object.keys(all).forEach(function (k) { if (Array.isArray(all[k])) n += all[k].length; });
+    return n;
+  }
+  function markablePage(main) {
+    var p = location.pathname;
+    var ok = /\/(?:services|terms|usecases|news)\/(?!index\.html$)[^\/]+\.html$/.test(p) || /\/exams\/[^\/]+\/scope\.html$/.test(p);
+    return ok && !main.classList.contains("booklet") && !main.classList.contains("quiz-page") && !main.hasAttribute("data-incl") &&
+      !!main.querySelector("section.chapter");
+  }
+  function applyMarkVisibility() {
+    if (prefs.marks === "off") root.setAttribute("data-marks", "off"); else root.removeAttribute("data-marks");
+  }
+
+  // 表示設定パネルの「本文のマーカー」(表示/隠す、全ページのマーカーを消す)。マーカーの無いページでも出す
+  function setupMarkPrefs() {
+    applyMarkVisibility();
+    var panel = document.querySelector(".prefs-panel");
+    if (!panel) return;
+    var row = choiceRow("本文のマーカー", "marks", [["", "表示"], ["off", "隠す"]]);
+    row.addEventListener("click", applyMarkVisibility);
+    var clear = el("button", "prefs-clear");
+    clear.type = "button";
+    function label() {
+      var n = markTotal();
+      clear.textContent = "すべてのページのマーカーを消す(" + n + "件)";
+      clear.disabled = !n;
+    }
+    clear.addEventListener("click", function () {
+      var n = markTotal();
+      if (!n || !window.confirm("すべてのページのマーカー(" + n + "件)を消します。元に戻せません。よろしいですか?")) return;
+      try { localStorage.removeItem(MARK_KEY); } catch (e) {}
+      window.dispatchEvent(new Event("aws-textbook-marks-reset"));
+      label();
+    });
+    row.appendChild(clear);
+    panel.appendChild(row);
+    label();
+    window.addEventListener("aws-textbook-marks-changed", label);
+    var aa = document.querySelector(".tool-aa");
+    if (aa) aa.addEventListener("click", label);
+  }
+
+  // ---- 選択ツールバー(文章を選ぶと出る小さなバー。PC は選択の上、スマホは画面の端に固定して選択ハンドルと重ねない) ----
+  function setupSelectionBar(main) {
+    var coarse = window.matchMedia ? matchMedia("(pointer: coarse)") : { matches: false };
+    var bar = el("div", "sel-bar");
+    bar.hidden = true;
+    bar.setAttribute("role", "toolbar");
+    bar.setAttribute("aria-label", "選択した文章への操作");
+    document.body.appendChild(bar);
+    var groups = [], current = null, interacting = false, interTimer = 0, selTimer = 0;
+
+    function rectsOf(range) {
+      return Array.prototype.filter.call(range.getClientRects(), function (r) { return r.width > 0 || r.height > 0; });
+    }
+    function hide() {
+      current = null;
+      interacting = false;
+      bar.hidden = true;
+    }
+    function place(rects) {
+      var fixed = coarse.matches;
+      bar.classList.toggle("is-fixed", fixed);
+      bar.classList.remove("is-top");
+      bar.style.left = bar.style.top = "";
+      if (!rects.length) return;
+      var first = rects[0], last = rects[rects.length - 1];
+      if (fixed) {
+        if (last.bottom > window.innerHeight - 100) bar.classList.add("is-top");
+        return;
+      }
+      var w = bar.offsetWidth, h = bar.offsetHeight, vw = document.documentElement.clientWidth;
+      var x = Math.max(8, Math.min((first.left + first.right) / 2 - w / 2, vw - w - 8));
+      var y = first.top - h - 8;
+      if (y < 60) y = last.bottom + 8;
+      bar.style.left = Math.round(x + window.pageXOffset) + "px";
+      bar.style.top = Math.round(y + window.pageYOffset) + "px";
+    }
+    function show(ctx) {
+      bar.textContent = "";
+      var n = 0;
+      groups.forEach(function (fn) {
+        var g = fn(ctx);
+        if (g) { bar.appendChild(g); n++; }
+      });
+      if (!n) { hide(); return; }
+      current = ctx;
+      bar.hidden = false;
+      place(ctx.rects || []);
+    }
+    function selectionCtx() {
+      var sel = window.getSelection ? window.getSelection() : null;
+      if (!sel || !sel.rangeCount || sel.isCollapsed) return null;
+      var r = sel.getRangeAt(0);
+      if (!main.contains(r.commonAncestorContainer)) return null;
+      var text = sel.toString();
+      if (!text.trim()) return null;
+      return { kind: "selection", range: r.cloneRange(), text: text, rects: rectsOf(r) };
+    }
+    function check() {
+      var c = selectionCtx();
+      if (c) show(c); else if (!interacting && !(current && current.kind === "mark")) hide();
+    }
+    function clearSelection() {
+      var sel = window.getSelection && window.getSelection();
+      if (sel && sel.removeAllRanges) sel.removeAllRanges();
+    }
+
+    bar.addEventListener("pointerdown", function () {
+      interacting = true;
+      clearTimeout(interTimer);
+      interTimer = setTimeout(function () { interacting = false; }, 1200);
+    });
+    // マウスでバーを押しても、本文の選択が外れないようにする
+    bar.addEventListener("mousedown", function (e) { e.preventDefault(); });
+    document.addEventListener("mouseup", function (e) {
+      if (!bar.contains(e.target)) setTimeout(check, 0);
+    });
+    document.addEventListener("keyup", function (e) {
+      if (!bar.contains(e.target) && (e.shiftKey || /^(Arrow|Home|End|Page)/.test(e.key))) check();
+    });
+    document.addEventListener("mousedown", function (e) {
+      if (!bar.contains(e.target)) hide();
+    });
+    // タッチでは、選択ハンドルを動かしている間も selectionchange が続くので、止まってから出す
+    document.addEventListener("selectionchange", function () {
+      clearTimeout(selTimer);
+      if (coarse.matches) {
+        selTimer = setTimeout(check, 300);
+      } else if (current && current.kind === "selection" && !interacting) {
+        var sel = window.getSelection();
+        if (!sel || sel.isCollapsed) hide();
+      }
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && current) hide(); });
+    addEventListener("resize", hide);
+
+    return {
+      addGroup: function (fn) { groups.push(fn); },
+      show: show,
+      hide: hide,
+      contains: function (n) { return bar.contains(n); },
+      clearSelection: clearSelection,
+      rectsOf: rectsOf
+    };
+  }
+
+  // ---- マーカー本体 ----
+  function setupMarkers(main) {
+    if (!markablePage(main)) return;
+    var url = location.pathname;
+    var roots = Array.prototype.filter.call(main.querySelectorAll("section.chapter"), function (c) {
+      // 運用シナリオの構成演習の章(sim.js が組み替える)・つながり・被リンクは対象外
+      return !c.matches(".graph-chapter, .backlinks, .page-toc") && !c.querySelector(".ex-item, .ex-free, .ex-tabs") &&
+        !(c.parentElement && c.parentElement.closest("section.chapter"));
+    });
+    if (!roots.length) return;
+    var items = [], orphans = [], seq = 0, st = null;
+    var sbar = setupSelectionBar(main);
+    var filter = {
+      acceptNode: function (n) {
+        var p = n.parentElement;
+        return !p || p.closest(MARK_EXCLUDE) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+      }
+    };
+
+    // 対象の文字列:{nodes:[{n,s,e}], text, heads:[{id,pos}]}。heads は各見出しの直後の文字位置
+    function collect() {
+      var hs = main.querySelectorAll("h2[id], h3[id], h4[id]"), hi = 0;
+      var nodes = [], text = "", pos = 0, heads = [];
+      roots.forEach(function (rt) {
+        var w = document.createTreeWalker(rt, NodeFilter.SHOW_TEXT, filter), n;
+        while ((n = w.nextNode())) {
+          while (hi < hs.length && (hs[hi].compareDocumentPosition(n) & 4)) { heads.push({ id: hs[hi].id, pos: pos }); hi++; }
+          nodes.push({ n: n, s: pos, e: pos + n.length });
+          text += n.data;
+          pos += n.length;
+        }
+      });
+      for (; hi < hs.length; hi++) heads.push({ id: hs[hi].id, pos: pos });
+      return { nodes: nodes, text: text, heads: heads };
+    }
+    function headFor(s0, at) {
+      for (var i = s0.heads.length - 1; i >= 0; i--) if (s0.heads[i].pos <= at) return s0.heads[i];
+      return null;
+    }
+
+    // ---- 保存と復元 ----
+    function validRec(r) {
+      return r && typeof r.q === "string" && r.q && typeof r.o === "number" && MARK_COLORS.some(function (c) { return c[0] === r.c; });
+    }
+    function toRec(it) {
+      var h = headFor(st, it.s);
+      return { c: it.c, h: h ? h.id : "", o: it.s - (h ? h.pos : 0), q: st.text.slice(it.s, it.e), t: it.t || Date.now() };
+    }
+    function locate(s0, r) {
+      var head = null, i;
+      if (r.h) for (i = 0; i < s0.heads.length; i++) if (s0.heads[i].id === r.h) { head = s0.heads[i]; break; }
+      var first = s0.text.indexOf(r.q);
+      if (first < 0) return -1;
+      var want = (head ? head.pos : 0) + r.o, best = first, bd = Math.abs(first - want), at = first;
+      while ((at = s0.text.indexOf(r.q, at + 1)) >= 0) {
+        var d = Math.abs(at - want);
+        if (d < bd) { bd = d; best = at; }
+        if (at > want) break;
+      }
+      var unique = best === first && s0.text.indexOf(r.q, first + 1) < 0;
+      // 見出しが無い・離れすぎているときは、文章が1か所だけのときだけ採用する(別の場所に引かないため)
+      return (head && bd <= 4000) || unique ? best : -1;
+    }
+    function persist() {
+      var recs = orphans.slice();
+      items.forEach(function (it) { recs.push(toRec(it)); });
+      var all = markStore();
+      if (recs.length) all[url] = recs; else delete all[url];
+      writeJSON(MARK_KEY, all);
+      window.dispatchEvent(new Event("aws-textbook-marks-changed"));
+    }
+    function loadItems() {
+      items = [];
+      orphans = [];
+      var recs = markStore()[url];
+      recs = Array.isArray(recs) ? recs.filter(validRec) : [];
+      var s0 = collect(), found = [];
+      recs.forEach(function (r) {
+        var at = locate(s0, r);
+        if (at < 0) orphans.push(r); else found.push({ c: r.c, s: at, e: at + r.q.length, t: r.t });
+      });
+      found.sort(function (a, b) { return a.s - b.s; });
+      found.forEach(function (f) {
+        var last = items[items.length - 1];
+        if (last && f.s < last.e) f.s = last.e;
+        if (f.e > f.s) { f.id = ++seq; items.push(f); }
+      });
+    }
+
+    // ---- 画面への反映(<mark class="usr-mark"> で文字を包む。本文のテキスト自体は変えない) ----
+    function unwrapAll() {
+      var ms = main.querySelectorAll("mark.usr-mark");
+      for (var i = 0; i < ms.length; i++) {
+        var m = ms[i], p = m.parentNode;
+        while (m.firstChild) p.insertBefore(m.firstChild, m);
+        p.removeChild(m);
+        p.normalize();
+      }
+    }
+    function wrap(it) {
+      for (var i = 0; i < st.nodes.length; i++) {
+        var nd = st.nodes[i];
+        if (nd.s >= it.e || nd.e <= it.s) continue;
+        var a = Math.max(it.s, nd.s) - nd.s, b = Math.min(it.e, nd.e) - nd.s;
+        if (!/\S/.test(nd.n.data.slice(a, b))) continue;
+        var mid = a > 0 ? nd.n.splitText(a) : nd.n;
+        if (b - a < mid.length) mid.splitText(b - a);
+        var m = el("mark", "usr-mark");
+        m.setAttribute("data-c", it.c);
+        m.setAttribute("data-mid", it.id);
+        mid.parentNode.insertBefore(m, mid);
+        m.appendChild(mid);
+      }
+    }
+    function render() {
+      unwrapAll();
+      st = collect();
+      // 後ろから包む(文字の位置が前のほうの分割でずれないように)
+      for (var i = items.length - 1; i >= 0; i--) wrap(items[i]);
+      refreshUI();
+    }
+
+    // ---- 編集 ----
+    function cut(s, e) {
+      var out = [];
+      items.forEach(function (it) {
+        if (it.e <= s || it.s >= e) { out.push(it); return; }
+        if (it.s < s) out.push({ id: it.id, c: it.c, s: it.s, e: s, t: it.t });
+        if (it.e > e) out.push({ id: ++seq, c: it.c, s: e, e: it.e, t: it.t });
+      });
+      items = out;
+    }
+    function merge() {
+      items.sort(function (a, b) { return a.s - b.s; });
+      var out = [];
+      items.forEach(function (it) {
+        var last = out[out.length - 1];
+        if (last && last.c === it.c && it.s <= last.e) last.e = Math.max(last.e, it.e); else out.push(it);
+      });
+      items = out;
+    }
+    function act(fn) {
+      fn();
+      merge();
+      render();
+      persist();
+      sbar.clearSelection();
+      sbar.hide();
+    }
+    function posOf(range) {
+      var fresh = collect();
+      if (!st || fresh.text !== st.text) return null;
+      var s = -1, e = -1;
+      fresh.nodes.forEach(function (nd) {
+        if (!range.intersectsNode(nd.n)) return;
+        var a = nd.n === range.startContainer ? range.startOffset : 0;
+        var b = nd.n === range.endContainer ? range.endOffset : nd.n.length;
+        if (b <= a) return;
+        if (s < 0) s = nd.s + a;
+        e = nd.s + b;
+      });
+      if (s < 0) return null;
+      while (s < e && /\s/.test(fresh.text.charAt(s))) s++;
+      while (e > s && /\s/.test(fresh.text.charAt(e - 1))) e--;
+      return e > s ? { s: s, e: e } : null;
+    }
+
+    // ---- ツールバーに出す「マーカー」の操作 ----
+    sbar.addGroup(function (ctx) {
+      if (prefs.marks === "off") return null;
+      var pos = null, hit = null;
+      if (ctx.kind === "mark") {
+        items.forEach(function (it) { if (it.id === ctx.id) hit = it; });
+        if (!hit) return null;
+      } else {
+        pos = posOf(ctx.range);
+        if (!pos) return null;
+      }
+      var g = el("div", "sel-bar-group");
+      g.setAttribute("role", "group");
+      g.setAttribute("aria-label", "マーカー");
+      MARK_COLORS.forEach(function (c) {
+        var b = el("button", "sel-sw");
+        b.type = "button";
+        b.setAttribute("data-c", c[0]);
+        b.setAttribute("aria-label", c[1] + "色のマーカー");
+        b.title = c[1] + "色のマーカー";
+        if (hit) b.setAttribute("aria-pressed", hit.c === c[0]);
+        b.addEventListener("click", function () {
+          act(function () {
+            if (hit) { items.forEach(function (it) { if (it.id === hit.id) it.c = c[0]; }); }
+            else { cut(pos.s, pos.e); items.push({ id: ++seq, c: c[0], s: pos.s, e: pos.e, t: Date.now() }); }
+          });
+        });
+        g.appendChild(b);
+      });
+      var touches = hit || items.some(function (it) { return it.s < pos.e && it.e > pos.s; });
+      if (touches) {
+        var del = el("button", "sel-erase", "消す");
+        del.type = "button";
+        del.title = hit ? "このマーカーを消す" : "選択した範囲のマーカーを消す";
+        del.addEventListener("click", function () {
+          act(function () {
+            if (hit) items = items.filter(function (it) { return it.id !== hit.id; });
+            else cut(pos.s, pos.e);
+          });
+        });
+        g.appendChild(del);
+      }
+      return g;
+    });
+
+    // 引いたマーカーを押すと、色の変更・消去のバーを出す(リンクの中のマーカーは、リンクの操作を優先する)
+    document.addEventListener("click", function (e) {
+      var m = e.target.closest ? e.target.closest("mark.usr-mark") : null;
+      if (!m || !main.contains(m) || m.closest("a") || sbar.contains(e.target)) return;
+      var sel = window.getSelection && window.getSelection();
+      if (sel && !sel.isCollapsed) return;
+      var r = document.createRange();
+      r.selectNodeContents(m);
+      sbar.show({ kind: "mark", id: parseInt(m.getAttribute("data-mid"), 10), rects: sbar.rectsOf(r) });
+    });
+
+    // ---- ページ見出しの下の「マーカー」ボタンと、このページのマーカーの一覧 ----
+    var tools = main.querySelector(".page-head .page-tools");
+    var btn = null, panel = null, list = null, countEl = null, wipe = null;
+    function snippet(s, e) {
+      var t = st.text.slice(s, e).replace(/\s+/g, " ").trim();
+      return t.length > 70 ? t.slice(0, 70) + "…" : t;
+    }
+    function jump(it) {
+      var first = main.querySelector('mark[data-mid="' + it.id + '"]');
+      if (!first) return;
+      openAncestors(first);
+      if (first.closest("[hidden]")) {  // 運用シナリオの解説など、まだ表示していない章:見出しへ移ると sim.js が切り替える
+        var h = headFor(st, it.s);
+        if (h) location.hash = "#" + h.id;
+        return;
+      }
+      first.scrollIntoView({ block: "center", behavior: "smooth" });
+      var ms = main.querySelectorAll('mark[data-mid="' + it.id + '"]');
+      Array.prototype.forEach.call(ms, function (m) { m.classList.add("is-flash"); });
+      setTimeout(function () { Array.prototype.forEach.call(ms, function (m) { m.classList.remove("is-flash"); }); }, 1800);
+    }
+    function refreshUI() {
+      if (!btn) return;
+      var n = items.length;
+      countEl.hidden = !n;
+      countEl.textContent = n;
+      wipe.hidden = !(n || orphans.length);
+      list.textContent = "";
+      items.forEach(function (it) {
+        var li = el("li", "mk-row");
+        var go = el("button", "mk-item");
+        go.type = "button";
+        var dot = el("span", "mk-dot");
+        dot.setAttribute("data-c", it.c);
+        dot.setAttribute("aria-hidden", "true");
+        var q = el("span", "mk-q");
+        q.textContent = snippet(it.s, it.e);
+        go.appendChild(dot);
+        go.appendChild(q);
+        go.addEventListener("click", function () { jump(it); });
+        var del = el("button", "mk-del", "×");
+        del.type = "button";
+        del.setAttribute("aria-label", "このマーカーを消す");
+        del.title = "このマーカーを消す";
+        del.addEventListener("click", function () { act(function () { items = items.filter(function (x) { return x.id !== it.id; }); }); });
+        li.appendChild(go);
+        li.appendChild(del);
+        list.appendChild(li);
+      });
+      if (orphans.length) {
+        list.appendChild(el("li", "mk-lost", "本文が変わったため、位置を見つけられないマーカーが" + orphans.length + "件あります(表示されません)。"));
+      }
+      if (!items.length && !orphans.length) list.appendChild(el("li", "mk-empty", "まだマーカーはありません。"));
+    }
+    if (tools) {
+      btn = el("button", "page-tool", '<span class="mk-dot" data-c="y" aria-hidden="true"></span> マーカー <span class="mk-count" hidden></span>');
+      btn.type = "button";
+      btn.setAttribute("aria-expanded", "false");
+      btn.setAttribute("aria-controls", "mk-panel");
+      btn.title = "このページのマーカーの一覧";
+      countEl = btn.querySelector(".mk-count");
+      panel = el("div", "mk-panel");
+      panel.id = "mk-panel";
+      panel.hidden = true;
+      panel.appendChild(el("p", "mk-hint", "本文の文章を選ぶ(スマホは長押し)と、マーカーの色を選ぶバーが出ます。引いたマーカーはこの端末のブラウザにだけ保存されます。"));
+      list = el("ul", "mk-list");
+      panel.appendChild(list);
+      wipe = el("button", "page-tool mk-wipe", "このページのマーカーをすべて消す");
+      wipe.type = "button";
+      wipe.addEventListener("click", function () {
+        if (window.confirm("このページのマーカーをすべて消します。よろしいですか?")) act(function () { items = []; orphans = []; });
+      });
+      panel.appendChild(wipe);
+      btn.addEventListener("click", function () {
+        var open = panel.hidden;
+        panel.hidden = !open;
+        btn.setAttribute("aria-expanded", open);
+      });
+      tools.appendChild(btn);
+      var head = tools.closest(".page-head");
+      if (head && head.parentNode) head.parentNode.insertBefore(panel, head.nextSibling); else main.insertBefore(panel, main.firstChild);
+    }
+    window.addEventListener("aws-textbook-marks-reset", function () {
+      items = [];
+      orphans = [];
+      render();
+    });
+
+    loadItems();
+    render();
+  }
+
   function init() {
     reviewChapters = findReviewChapters(document.querySelector("main"));
     apply();
@@ -944,6 +1427,8 @@
     var main = document.querySelector("main");
     if (main) { setupFigures(main); setupFolds(main); setupChapterFolds(main); buildReviewLists(); setupProgress(main); }
     reviewSyncers.forEach(function (f) { f(); });
+    setupMarkPrefs();
+    if (main) setupMarkers(main);
     addEventListener("aws-textbook-change", syncAll);
     addEventListener("storage", function (e) { if (e.key === BM_KEY || e.key === NOTE_KEY) syncAll(); });
     syncAll();
