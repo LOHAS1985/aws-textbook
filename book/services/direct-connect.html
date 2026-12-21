@@ -40,15 +40,16 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   <a class="category" href="index.html#cat5">ネットワークとコンテンツ配信</a>
   <h1>AWS Direct Connect</h1>
   <p class="lead">オンプレミスとAWSを、インターネットを通らない専用線でつなぐ</p>
-  <p class="updated">最終更新:<time datetime="2026-10-26">2026-10-26</time></p>
+  <p class="updated">最終更新:<time datetime="2026-12-21">2026-12-21</time></p>
+  <p class="updated">内容の確認:2026年12月21日</p>
   </div>
 </div>
 <nav class="page-toc" aria-label="ページ内目次">
 <details>
-<summary>このページの内容(13項目)</summary>
+<summary>このページの内容(16項目)</summary>
 <ol>
 <li><a href="#c1">1. サービス概要</a></li>
-<li><a href="#c2">2. 主な機能・特徴</a><ul><li><a href="#c2-1">接続の種類</a></li><li><a href="#c2-2">仮想インターフェイス(VIF)</a></li><li><a href="#c2-3">Direct Connectゲートウェイ</a></li><li><a href="#c2-4">冗長化</a></li><li><a href="#c2-5">暗号化</a></li></ul></li>
+<li><a href="#c2">2. 主な機能・特徴</a><ul><li><a href="#c2-1">接続の種類:専用接続とホスト型接続</a></li><li><a href="#c2-2">仮想インターフェイス(VIF)</a></li><li><a href="#c2-3">Direct Connectゲートウェイ</a></li><li><a href="#c2-4">ルーティングとBGP</a></li><li><a href="#c2-5">冗長化とLAG</a></li><li><a href="#c2-6">暗号化:MACsecとDX上のVPN</a></li><li><a href="#c2-7">SiteLink</a></li><li><a href="#c2-8">監視</a></li></ul></li>
 <li><a href="#c3">3. ユースケース</a></li>
 <li><a href="#c4">4. 料金の考え方</a></li>
 <li><a href="#c5">5. 関連サービス</a></li>
@@ -61,7 +62,15 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <section class="chapter">
 <h2 id="c1">1. サービス概要<a class="anchor" href="#c1" aria-label="この見出しへのリンク">#</a></h2>
 <p><strong>AWS Direct Connect(DX)</strong>は、<strong>オンプレミスのデータセンターとAWSを、インターネットを経由しない専用の回線で接続する</strong>サービスです。インターネットの混雑に左右されないため、<strong>帯域が安定し、レイテンシーも一定</strong>になります。</p>
-<p>接続は、AWSが用意している<strong>Direct Connectロケーション</strong>(データセンター事業者の施設)で、オンプレミス側の回線とAWSのネットワークをつなぐことで実現します。</p>
+<p>接続は、AWSが用意している<strong>Direct Connectロケーション</strong>(データセンター事業者の施設)で、オンプレミス側の回線とAWSのネットワークをつなぐことで実現します。ロケーションは特定のリージョンに関連付けられており、1つの接続から、パブリックなAWSサービスにはすべてのパブリックリージョンでアクセスできます。ロケーションまでの回線は、自社の設備を置く(コロケーション)、AWS Direct Connectパートナーを使う、通信事業者を使うのいずれかで用意します。</p>
+<p>基本の部品は次の4つです。</p>
+<div class="table-wrap"><table>
+<tr><th>部品</th><th>役割</th></tr>
+<tr><td>接続(Connection)</td><td>ロケーションにある物理的なポート。専用接続とホスト型接続がある</td></tr>
+<tr><td>LAG</td><td>同じロケーションの複数の専用接続を束ねて、1本の論理的な接続として扱う</td></tr>
+<tr><td>仮想インターフェイス(VIF)</td><td>1本の接続の上に作る論理的な接続。プライベート・パブリック・トランジットの3種類</td></tr>
+<tr><td>Direct Connectゲートウェイ</td><td>複数リージョン・複数アカウントのVPCやTransit Gatewayへつなぐグローバルなリソース</td></tr>
+</table></div>
 <figure class="figure">
 <div class="fig-scroll">
 <svg viewBox="0 0 694 202" style="max-width:694px;min-width:555px" role="img" aria-label="図1 Direct Connectの接続。オンプレミスからDirect Connectロケーションまで専用線を引き、そこでAWSのネットワークに接続する。仮想インターフェイス(VIF)で接続先を分ける。"><defs><marker id="dgservices-direct-connect-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
@@ -98,28 +107,48 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 
 <section class="chapter">
 <h2 id="c2">2. 主な機能・特徴<a class="anchor" href="#c2" aria-label="この見出しへのリンク">#</a></h2>
-<h3 id="c2-1">接続の種類<a class="anchor" href="#c2-1" aria-label="この見出しへのリンク">#</a></h3>
+<h3 id="c2-1">接続の種類:専用接続とホスト型接続<a class="anchor" href="#c2-1" aria-label="この見出しへのリンク">#</a></h3>
 <div class="table-wrap"><table>
-<tr><th>種類</th><th>内容</th></tr>
-<tr><td>専用接続(Dedicated)</td><td>1つの物理ポートを専有する。1/10/100/400Gbps</td></tr>
-<tr><td>ホスト型接続(Hosted)</td><td>Direct Connectパートナーが提供する回線を利用する。50Mbps〜25Gbps。小さい帯域から始められる</td></tr>
+<tr><th>項目</th><th>専用接続(Dedicated)</th><th>ホスト型接続(Hosted)</th></tr>
+<tr><td>内容</td><td>1人の顧客が専有する物理ポート</td><td>Direct Connectパートナーが顧客のために用意する接続</td></tr>
+<tr><td>申し込み</td><td>顧客がコンソール・CLI・APIで依頼する</td><td>パートナーに依頼する(コンソールからは依頼できない)。パートナーが作った接続を顧客が承諾して使う</td></tr>
+<tr><td>帯域</td><td>1・10・100・400Gbps</td><td>50・100・200・300・400・500Mbps、1・2・5・10・25Gbps(1Gbps以上を作れるのは条件を満たしたパートナーだけ)</td></tr>
+<tr><td>VIFの数</td><td>接続あたり最大50(プライベートまたはパブリック)に、トランジットVIFを加えて最大51(トランジットVIFは4つまで)</td><td>接続あたり1つ</td></tr>
+<tr><td>LAG・MACsec</td><td>使える</td><td>使えない</td></tr>
 </table></div>
-<p>開通までに<strong>数週間〜数か月</strong>かかることがあります。すぐに接続したいときはSite-to-Site VPNを使います。</p>
+<p>専用接続は、AWSからLOA-CFA(接続施設の割り当て通知書)を受け取り、ロケーション内のクロスコネクトをデータセンター事業者に依頼して開通します。ホスト型接続の帯域を変更できるのはパートナーだけで、AWS側はトラフィックポリシング(設定した帯域に達すると、超えた分を破棄)で帯域を制限します。小さな帯域から始めたいときや、専用接続を置けない拠点ではホスト型が向きます。</p>
+<p>回線の手配が必要なため、開通までに時間がかかります。すぐに接続したいときはSite-to-Site VPNを使います。ネットワーク側の条件として、シングルモードファイバーと規定のトランシーバー、802.1Q VLANのカプセル化、BGP(MD5認証つき)に対応した機器が必要です。IPv4とIPv6の両方を使えます。</p>
 
 <h3 id="c2-2">仮想インターフェイス(VIF)<a class="anchor" href="#c2-2" aria-label="この見出しへのリンク">#</a></h3>
-<p>1本の回線の上に、接続先ごとの論理的なインターフェイスを作ります。</p>
+<p>1本の接続の上に、接続先ごとの論理的なインターフェイスを作ります。VIFごとにVLAN ID(1〜4094)とBGPのピア設定(ASN・MD5キー)が必要で、AWSとの経路交換はBGPで行います。</p>
 <div class="table-wrap"><table>
-<tr><th>VIF</th><th>接続先</th></tr>
-<tr><td><strong>プライベートVIF</strong></td><td>VPC(VGWまたはDirect Connectゲートウェイ経由)。プライベートIPで通信する</td></tr>
-<tr><td><strong>パブリックVIF</strong></td><td>S3やDynamoDBなど、パブリックなエンドポイントを持つAWSのサービス</td></tr>
-<tr><td><strong>トランジットVIF</strong></td><td><a href="transit-gateway.html">Transit Gateway</a>(Direct Connectゲートウェイ経由)</td></tr>
+<tr><th>VIF</th><th>接続先</th><th>特徴</th></tr>
+<tr><td><strong>プライベートVIF</strong></td><td>VPC(VGW、またはDirect Connectゲートウェイ経由)</td><td>プライベートIPで通信する。VGWに直接つなぐと同じリージョンの1つのVPCだけ。DXゲートウェイにつなぐと複数リージョン・複数アカウントのVGWへ</td></tr>
+<tr><td><strong>パブリックVIF</strong></td><td>S3やDynamoDBなど、パブリックエンドポイントを持つAWSのサービス</td><td>パブリックIPで通信する。顧客が所有するパブリックプレフィックスをBGPで広告する(最大1,000)。AWSの全パブリックプレフィックスが届く</td></tr>
+<tr><td><strong>トランジットVIF</strong></td><td><a href="transit-gateway.html">Transit Gateway</a>(DXゲートウェイ経由)</td><td>複数リージョン・複数アカウントのTransit Gatewayへ。専用接続でもホスト型接続でも、どの帯域でも使える</td></tr>
 </table></div>
+<p>VIFに関する主な上限は次のとおりです(コンソール・ドキュメントで確認できる既定値)。</p>
+<div class="table-wrap"><table>
+<tr><th>項目</th><th>値</th></tr>
+<tr><td>専用接続あたりのVIF</td><td>プライベート・パブリックで50、トランジットは4(合わせて最大51)。引き上げ不可(トランジットVIFは申請で緩和できる)</td></tr>
+<tr><td>ホスト型接続あたりのVIF</td><td>1(引き上げ不可)</td></tr>
+<tr><td>プライベート・トランジットVIFのBGPセッションで受け取る経路数</td><td>既定でIPv4・IPv6それぞれ100。プレフィックスコントロールで最大1,000まで増やせる。超えるとBGPセッションが停止(DOWN)する</td></tr>
+<tr><td>パブリックVIFのBGPセッションの経路数</td><td>1,000(引き上げ不可)</td></tr>
+<tr><td>リージョンあたりの有効な接続数(ロケーション・アカウントごと)</td><td>10</td></tr>
+</table></div>
+<p>プライベートVIF・トランジットVIFでは、MTUに1500(既定)またはジャンボフレームを設定できます。プライベートVIFは9001、トランジットVIFは8500です。ジャンボフレームを有効にすると、物理接続の更新のため、その接続上のすべてのVIFが最大30秒途切れることがあります。同じ経路をMTUの違うVIFやVPNから受け取ると、1500が使われます。</p>
 
 <h3 id="c2-3">Direct Connectゲートウェイ<a class="anchor" href="#c2-3" aria-label="この見出しへのリンク">#</a></h3>
-<p>1つのDirect Connect接続から、<strong>複数のリージョン・複数のアカウントのVPC</strong>(VGWやTransit Gateway)へ接続するためのグローバルなリソースです。</p>
+<p>1つのDirect Connect接続から、<strong>複数のリージョン・複数のアカウントのVPC</strong>(VGWやTransit Gateway)へ接続するための<strong>グローバルなリソース</strong>です。AWS GovCloud (US)にはつなげますが、中国リージョンにはつなげません。DXゲートウェイはデータの通り道には入らず、BGPの経路を配る仕組みなので、1つで可用性を確保でき、複数作る必要はありません。</p>
+<ul>
+<li>プライベートVIFをDXゲートウェイにつなぎ、VGWを関連付けると、複数リージョンのVPCへ到達できる。</li>
+<li>トランジットVIFをDXゲートウェイにつなぎ、Transit Gatewayを関連付けると、同じリージョンの多数のVPC・VPNをまとめて扱える。</li>
+<li>別アカウントのVGW・Transit Gatewayも、DXゲートウェイの所有者へ関連付けの提案を送り、承諾されると使える。所有者は、そのアカウントから広告を許可するプレフィックス(許可プレフィックス)を更新できる。</li>
+<li>DXゲートウェイの上限は、アカウントあたり200、DXゲートウェイあたりVGWが20・Transit Gatewayが6。</li>
+</ul>
 <figure class="figure">
 <div class="fig-scroll">
-<svg viewBox="0 0 863 274" style="max-width:863px;min-width:690px" role="img" aria-label="図2 Direct Connectゲートウェイ。1本の接続から、複数のリージョン・アカウントのVGWやTransit Gatewayへつなげられる。"><defs><marker id="dgservices-direct-connect-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
+<svg viewBox="0 0 863 274" style="max-width:863px;min-width:690px" role="img" aria-label="図2 Direct Connectゲートウェイ。1本の接続から、複数のリージョン・アカウントのVGWやTransit Gatewayへつなげられる。実際には、VGWにはプライベートVIF、Transit GatewayにはトランジットVIFを使う。"><defs><marker id="dgservices-direct-connect-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
 <g data-node="on">
 <rect x="34" y="124" width="145" height="40" rx="8" class="dg-blue"/>
 <text x="106" y="148" text-anchor="middle" class="dg-t">オンプレミス</text>
@@ -156,21 +185,71 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <path d="M608.0,169.1 L694.0,198.9" class="dg-line" marker-end="url(#dgservices-direct-connect-2)"/>
 </svg>
 </div>
-<figcaption>図2 Direct Connectゲートウェイ。1本の接続から、複数のリージョン・アカウントのVGWやTransit Gatewayへつなげられる。</figcaption>
+<figcaption>図2 Direct Connectゲートウェイ。1本の接続から、複数のリージョン・アカウントのVGWやTransit Gatewayへつなげられる。実際には、VGWにはプライベートVIF、Transit GatewayにはトランジットVIFを使う。</figcaption>
 </figure>
 <p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
+<p>DXゲートウェイに関連付けたVPC同士は、既定では通信できません(VGWから別のVGWへは送れない)。ただし、オンプレミスが、VPCのCIDRを含むスーパーネット(例えば10.0.0.0/8や0.0.0.0/0)を同じVIFで広告すると、VPC同士が通信できてしまいます。VPC間の通信を避けたいときは、スーパーネットを広告せず、重ならない具体的な経路を広告します。</p>
 
-<h3 id="c2-4">冗長化<a class="anchor" href="#c2-4" aria-label="この見出しへのリンク">#</a></h3>
-<p>1本の回線だけでは、回線やロケーションの障害で通信が止まります。重要なシステムでは冗長化します。</p>
-<ul>
-<li><strong>最大の回復性</strong>:2つのロケーションに、それぞれ2本ずつ接続する。</li>
-<li><strong>高い回復性</strong>:2つのロケーションに、1本ずつ接続する。</li>
-<li><strong>VPNをバックアップにする</strong>:DX1本+Site-to-Site VPN。低コストだが、障害時は帯域が下がる。</li>
-<li><strong>LAG(リンクアグリゲーショングループ)</strong>:同じロケーションの複数の接続を束ねて、1本の太い回線として使う。</li>
-</ul>
+<h3 id="c2-4">ルーティングとBGP<a class="anchor" href="#c2-4" aria-label="この見出しへのリンク">#</a></h3>
+<p>Direct Connectは、BGPで経路を交換します。AWS側のASNは、パブリックVIFでは7224です。プライベートVIFをVGWにつなぐときはVGWのASN、DXゲートウェイにつなぐときはDXゲートウェイのASNを使います。顧客側のASNは、AWS側と別の値にします。AWSからオンプレミスへ戻る通信の経路は、次の順に評価されます。</p>
 <figure class="figure">
 <div class="fig-scroll">
-<svg viewBox="0 0 646 194" style="max-width:646px;min-width:520px" role="img" aria-label="図3 最大の回復性の構成。2つのロケーションにそれぞれ2本ずつ接続し、回線・機器・ロケーションのどれが止まっても通信を続けられる。"><defs><marker id="dgservices-direct-connect-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
+<svg viewBox="0 0 788 109" style="max-width:788px;min-width:630px" role="img" aria-label="図3 プライベートVIF・トランジットVIFでAWSからオンプレミスへの経路を選ぶ順。具体的なプレフィックスが最優先で、次にローカルプリファレンス、AS_PATH、MEDの順になる。すべて同じなら、ECMPで負荷を分散する。"><defs><marker id="dgservices-direct-connect-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
+<g data-node="a">
+<rect x="34" y="33" width="130" height="52" rx="8" class="dg-box"/>
+<text x="99" y="54" text-anchor="middle" class="dg-t">①最長一致</text>
+<text x="99" y="72" text-anchor="middle" class="dg-s">プレフィックス長</text>
+</g>
+<g data-node="b">
+<rect x="184" y="33" width="130" height="52" rx="8" class="dg-box"/>
+<text x="249" y="54" text-anchor="middle" class="dg-t">②ローカル</text>
+<text x="249" y="72" text-anchor="middle" class="dg-s">プリファレンス</text>
+</g>
+<g data-node="c">
+<rect x="334" y="33" width="130" height="52" rx="8" class="dg-box"/>
+<text x="399" y="54" text-anchor="middle" class="dg-t">③AS_PATH</text>
+<text x="399" y="72" text-anchor="middle" class="dg-s">短いほうが優先</text>
+</g>
+<g data-node="d">
+<rect x="484" y="33" width="130" height="52" rx="8" class="dg-box"/>
+<text x="549" y="54" text-anchor="middle" class="dg-t">④MED</text>
+<text x="549" y="72" text-anchor="middle" class="dg-s">非推奨</text>
+</g>
+<g data-node="e">
+<rect x="634" y="33" width="130" height="52" rx="8" class="dg-ok"/>
+<text x="699" y="54" text-anchor="middle" class="dg-t">同じなら</text>
+<text x="699" y="72" text-anchor="middle" class="dg-s">ECMP</text>
+</g>
+<path d="M164.0,59.0 L184.0,59.0" class="dg-line" marker-end="url(#dgservices-direct-connect-3)"/>
+<path d="M314.0,59.0 L334.0,59.0" class="dg-line" marker-end="url(#dgservices-direct-connect-3)"/>
+<path d="M464.0,59.0 L484.0,59.0" class="dg-line" marker-end="url(#dgservices-direct-connect-3)"/>
+<path d="M614.0,59.0 L634.0,59.0" class="dg-line" marker-end="url(#dgservices-direct-connect-3)"/>
+</svg>
+</div>
+<figcaption>図3 プライベートVIF・トランジットVIFでAWSからオンプレミスへの経路を選ぶ順。具体的なプレフィックスが最優先で、次にローカルプリファレンス、AS_PATH、MEDの順になる。すべて同じなら、ECMPで負荷を分散する。</figcaption>
+</figure>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
+<p>ローカルプリファレンスは、顧客が広告する経路にBGPコミュニティタグを付けて制御します。active/passiveやactive/activeの構成は、このタグで決めます。</p>
+<div class="table-wrap"><table>
+<tr><th>コミュニティ</th><th>意味</th><th>対象</th></tr>
+<tr><td>7224:7100 / 7224:7200 / 7224:7300</td><td>ローカルプリファレンスの低・中・高(高いほうが優先)。同じタグを付けるとactive/active、差をつけるとactive/passive</td><td>プライベートVIF・トランジットVIF</td></tr>
+<tr><td>7224:9100 / 7224:9200 / 7224:9300</td><td>広告する経路の到達範囲。ローカルリージョンのみ・同じ大陸のリージョン・全パブリックリージョン(タグなしは全リージョン)</td><td>パブリックVIF</td></tr>
+<tr><td>7224:8100 / 7224:8200</td><td>AWSが広告する経路に付く。同じリージョン発・同じ大陸発(それ以外はタグなし)</td><td>パブリックVIF</td></tr>
+<tr><td>NO_EXPORT</td><td>AWSがパブリックVIFで広告する経路に付く。顧客のパブリックVIFの経路も、AWSネットワークの外には再広告されない</td><td>パブリックVIF</td></tr>
+</table></div>
+<p>なお、VPCのルートテーブルでは、最長一致のあと、伝播された経路のうち<strong>Direct ConnectのBGP経路がVPNの経路より優先</strong>されます。オンプレミス側からは、同じプレフィックスをDXとVPNの両方から広告し、VPN側のAS_PATHを長くして、普段はDXが使われるようにします。パブリックVIFでプライベートASNを使うと、AS_PATHの付け足し(プリペンド)は効きません。BFD(双方向フォワーディング検出)は、各VIFで自動的に有効になりますが、ルーター側で設定するまで効果がありません。設定すると、障害の検知とフェイルオーバーが速くなります。</p>
+
+<h3 id="c2-5">冗長化とLAG<a class="anchor" href="#c2-5" aria-label="この見出しへのリンク">#</a></h3>
+<p>1本の回線だけでは、回線・機器・ロケーションの障害で通信が止まります。重要なシステムでは冗長化します。AWSはコンソールで<strong>Resiliency Toolkit(接続ウィザード)</strong>を提供し、目標とするSLAに合わせて、必要な専用接続の数と配置を案内します。</p>
+<div class="table-wrap"><table class="stack">
+<tr><th>モデル</th><th>構成</th><th>備えられる障害</th><th>SLA</th></tr>
+<tr><td data-label="モデル"><strong class="em">最大の回復性</strong>(Maximum resiliency)</td><td data-label="構成">複数のロケーションに、それぞれ別々の機器で終端する接続を用意する(例:2つのロケーションに2本ずつ)</td><td data-label="備えられる障害">機器・回線・ロケーション全体の障害</td><td data-label="SLA">99.99%</td></tr>
+<tr><td data-label="モデル"><strong class="em">高い回復性</strong>(High resiliency)</td><td data-label="構成">複数のロケーションに、1本ずつ接続する</td><td data-label="備えられる障害">回線(ファイバー断)・機器の障害。ロケーション全体の障害も避けやすい</td><td data-label="SLA">99.9%</td></tr>
+<tr><td data-label="モデル">開発・テスト</td><td data-label="構成">1つのロケーションで、別々の機器に終端する接続を用意する</td><td data-label="備えられる障害">機器の障害のみ(ロケーション障害は不可)</td><td data-label="SLA">重要でないワークロード向け</td></tr>
+</table></div>
+<figure class="figure">
+<div class="fig-scroll">
+<svg viewBox="0 0 646 194" style="max-width:646px;min-width:520px" role="img" aria-label="図4 最大の回復性の構成。2つのロケーションにそれぞれ2本ずつ接続し、回線・機器・ロケーションのどれが止まっても通信を続けられる。"><defs><marker id="dgservices-direct-connect-4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
 <g data-node="on">
 <rect x="34" y="84" width="140" height="40" rx="8" class="dg-blue"/>
 <text x="104" y="108" text-anchor="middle" class="dg-t">オンプレミス</text>
@@ -189,36 +268,64 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <rect x="482" y="84" width="140" height="40" rx="8" class="dg-accent"/>
 <text x="552" y="108" text-anchor="middle" class="dg-tb">AWS</text>
 </g>
-<path d="M174.0,91.5 L258.0,76.5" class="dg-line" marker-end="url(#dgservices-direct-connect-3)"/>
-<path d="M174.0,116.5 L258.0,131.5" class="dg-line" marker-end="url(#dgservices-direct-connect-3)"/>
-<path d="M398.0,76.5 L482.0,91.5" class="dg-line" marker-end="url(#dgservices-direct-connect-3)"/>
-<path d="M398.0,131.5 L482.0,116.5" class="dg-line" marker-end="url(#dgservices-direct-connect-3)"/>
+<path d="M174.0,91.5 L258.0,76.5" class="dg-line" marker-end="url(#dgservices-direct-connect-4)"/>
+<path d="M174.0,116.5 L258.0,131.5" class="dg-line" marker-end="url(#dgservices-direct-connect-4)"/>
+<path d="M398.0,76.5 L482.0,91.5" class="dg-line" marker-end="url(#dgservices-direct-connect-4)"/>
+<path d="M398.0,131.5 L482.0,116.5" class="dg-line" marker-end="url(#dgservices-direct-connect-4)"/>
 </svg>
 </div>
-<figcaption>図3 最大の回復性の構成。2つのロケーションにそれぞれ2本ずつ接続し、回線・機器・ロケーションのどれが止まっても通信を続けられる。</figcaption>
+<figcaption>図4 最大の回復性の構成。2つのロケーションにそれぞれ2本ずつ接続し、回線・機器・ロケーションのどれが止まっても通信を続けられる。</figcaption>
 </figure>
 <p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
-
-<h3 id="c2-5">暗号化<a class="anchor" href="#c2-5" aria-label="この見出しへのリンク">#</a></h3>
-<p>Direct Connectは専用線ですが、<strong>標準では通信は暗号化されません</strong>。暗号化が必要な場合は次のいずれかを使います。</p>
+<p>そのほかの冗長化の方法です。</p>
 <ul>
-<li><strong>MACsec</strong>:対応する専用接続(10/100/400Gbps)で、回線上の通信を暗号化する。</li>
-<li><strong>DXの上でSite-to-Site VPN</strong>:IPsecで暗号化する(パブリックVIF経由、またはTransit GatewayでのプライベートIP VPN)。</li>
+<li><strong>VPNをバックアップにする</strong>:DX1本+Site-to-Site VPN。低コストだが、障害時は帯域が下がり、レイテンシーも安定しなくなる。</li>
+<li><strong>LAG(リンクアグリゲーショングループ)</strong>:同じロケーション・同じ機器(エンドポイント)の複数の専用接続を、LACPで束ねて1本の太い回線として使う。すべて同じ帯域で、1Gbps以上の専用接続だけが対象(ホスト型は不可)。100Gbps・400Gbpsは2本まで、それより小さい帯域は4本まで、リージョンあたり10個まで。すべての接続がアクティブ/アクティブで動き、動作中の接続が最小リンク数(既定は0)を下回ると、LAG全体が停止する。複数シャーシのLAG(MLAG)は使えない。LAGだけでは機器の障害に備えられないので、ロケーションをまたぐ冗長化と組み合わせる。</li>
 </ul>
+
+<h3 id="c2-6">暗号化:MACsecとDX上のVPN<a class="anchor" href="#c2-6" aria-label="この見出しへのリンク">#</a></h3>
+<p>Direct Connectは専用線ですが、<strong>標準では通信は暗号化されません</strong>。暗号化が必要な場合は、次のいずれかを使います。</p>
+<div class="table-wrap"><table>
+<tr><th>方法</th><th>内容</th><th>注意点</th></tr>
+<tr><td><strong>MACsec</strong></td><td>レイヤー2(IEEE 802.1AE)で、ルーターとDXロケーションのAWS機器の間を暗号化する。追加料金なし</td><td>10・100・400Gbpsの専用接続(対応ロケーションのみ)とLAGで使える。1Gbpsとホスト型では使えない。オンプレミス側にMACsec対応機器が必要。区間ごと(ポイント・ツー・ポイント)の暗号化で、エンドツーエンドではない</td></tr>
+<tr><td>パブリックVIF上のSite-to-Site VPN</td><td>パブリックIPのVPNエンドポイントへ、パブリックVIF経由でIPsecトンネルを張る</td><td>VPNのエンドポイントにパブリックIPが必要。パブリックVIFはAWSのパブリックサービス全体へ経路を開く</td></tr>
+<tr><td>プライベートIP VPN(トランジットVIF上)</td><td>トランジットVIF・DXゲートウェイ・Transit Gatewayを使い、プライベートIPでIPsecトンネルを張る</td><td>Transit Gatewayが必要。パブリックIPが要らず、VPNの経路数の上限も大きい</td></tr>
+</table></div>
+<p>MACsecは、CKN/CAKという鍵のペア(256ビット、16進数64文字)を接続に関連付けて使います。静的CAKモードのみ対応で、鍵のローテーションは顧客の運用です(1つの接続に最大3組まで保持でき、切り替え中も通信は続く)。暗号化モードには、暗号化できないと通信を止める<code>must_encrypt</code>と、暗号化できないときは平文で続ける<code>should_encrypt</code>があります(新しい接続の既定は<code>should_encrypt</code>)。</p>
+
+<h3 id="c2-7">SiteLink<a class="anchor" href="#c2-7" aria-label="この見出しへのリンク">#</a></h3>
+<p><strong>SiteLink</strong>は、プライベートVIF・トランジットVIFで有効にできるオプションで、2つのDirect Connectロケーションの間を、リージョンを経由せずにAWSのグローバルネットワークで最短経路でつなぎます。拠点どうしをAWSの回線で結ぶ使い方で、VPCは必要ありません。VGWに直接つないだプライベートVIFとパブリックVIFでは使えません。利用には別料金がかかります。</p>
+
+<h3 id="c2-8">監視<a class="anchor" href="#c2-8" aria-label="この見出しへのリンク">#</a></h3>
+<p>CloudWatchの名前空間 <code>AWS/DX</code> に、接続とVIFのメトリクスが5分間隔で出ます。主なものは次のとおりです。</p>
+<div class="table-wrap"><table>
+<tr><th>メトリクス</th><th>見るもの</th></tr>
+<tr><td><code>ConnectionState</code></td><td>接続の状態(1が正常、0が停止)。専用・ホスト型どちらにもある</td></tr>
+<tr><td><code>ConnectionBpsEgress</code>/<code>ConnectionBpsIngress</code></td><td>AWS側から出る・入るビットレート。帯域の使用率の確認に使う</td></tr>
+<tr><td><code>ConnectionErrorCount</code></td><td>MACレベルのエラー(CRCエラーを含む)</td></tr>
+<tr><td><code>ConnectionLightLevelTx</code>/<code>ConnectionLightLevelRx</code></td><td>光ファイバーの受光・送光レベル(dBm)。回線の劣化の確認に使う</td></tr>
+<tr><td><code>ConnectionEncryptionState</code></td><td>MACsecの暗号化の状態(1が正常)</td></tr>
+<tr><td><code>VirtualInterfaceBgpStatus</code></td><td>VIFのBGPセッションの状態(1が正常)。上限を超えた経路を広告したときも0になる</td></tr>
+<tr><td><code>VirtualInterfaceBgpPrefixesAccepted</code>/<code>Advertised</code></td><td>受け取った・広告したプレフィックス数</td></tr>
+</table></div>
 </section>
 
 <section class="chapter">
 <h2 id="c3">3. ユースケース<a class="anchor" href="#c3" aria-label="この見出しへのリンク">#</a></h2>
 <ul>
-<li>大量のデータを継続的にオンプレミスとAWSの間で転送する</li>
+<li>大量のデータを継続的にオンプレミスとAWSの間で転送する(DataSyncなどと組み合わせる)</li>
 <li>帯域とレイテンシーが安定している必要がある業務システム(基幹系・金融など)</li>
 <li>ハイブリッド構成で、データ転送料金を抑えたい</li>
+<li>多数のVPCを持つ組織が、Transit GatewayとDXゲートウェイで、1本の接続を共有する</li>
+<li>規制のため、通信をインターネットに出さず、さらに暗号化もしたい(MACsecまたはDX上のVPN)</li>
+<li>データセンター間の通信をAWSのネットワーク経由で行う(SiteLink)</li>
 </ul>
 </section>
 
 <section class="chapter">
 <h2 id="c4">4. 料金の考え方<a class="anchor" href="#c4" aria-label="この見出しへのリンク">#</a></h2>
-<p><strong>ポートの時間料金</strong>(接続の帯域で決まる)と、AWSから外への<strong>データ転送(アウト)料金</strong>がかかります。DX経由のデータ転送料金はインターネット経由より安く設定されています。ほかに、ロケーションまでの回線費用(通信事業者やパートナーへの支払い)が別にかかります。</p>
+<p>料金の要素は、<strong>ポート時間</strong>(接続の帯域と、専用かホスト型かで決まる)と、AWSから外への<strong>データ転送(アウト)</strong>の2つです。DX経由のデータ転送料金は、インターネット経由より安く設定されています。プライベートVIFとトランジットVIFのデータ転送料金は、転送を行うアカウントに請求されます。複数アカウントで使うDXゲートウェイに、追加料金はありません。Transit Gatewayを経由するときは、その接続とデータ処理の料金も加わります。パブリックVIFでは、同じ支払いアカウントが所有するパブリックなプレフィックスを広告している場合に限り、リソースの所有者へDXの転送料金が適用されます。</p>
+<p>MACsecに追加料金はありませんが、SiteLinkは別料金です。ロケーションまでの回線費用(通信事業者やパートナーへの支払い)も、別にかかります。料金は、公式の料金ページで最新の値を確認してください。料金の全体像は用語ページ「<a href="../terms/pricing-basics.html">料金の基本</a>」を参照してください。</p>
 </section>
 
 <section class="chapter">
@@ -229,29 +336,56 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <li><a href="site-to-site-vpn.html">AWS Site-to-Site VPN</a>:DXのバックアップ、DX上での暗号化</li>
 <li><a href="datasync.html">AWS DataSync</a>:DX経由でのデータ転送</li>
 <li><a href="cloudwatch.html">Amazon CloudWatch</a>:<code>ConnectionState</code> などで接続の状態を監視</li>
+<li><a href="s3.html">Amazon S3</a>:パブリックVIFでのアクセス先</li>
+<li><a href="secrets-manager.html">AWS Secrets Manager</a>:MACsecの鍵(CKN/CAK)をAWS管理のキーで保存する</li>
+<li>関連する用語:<a href="../terms/hybrid-connectivity.html">オンプレミスとAWSをつなぐ方法の選び方</a>、<a href="../terms/vpc-connectivity.html">VPC同士をつなぐ方法の選び方</a>、<a href="../terms/route-table.html">ルートテーブル</a>、<a href="../terms/cidr.html">CIDR</a>、<a href="../terms/sla-availability.html">SLAと可用性</a></li>
 </ul>
 </section>
 
 <section class="chapter">
 <h2 id="c6">6. 試験・実務でのポイント<a class="anchor" href="#c6" aria-label="この見出しへのリンク">#</a></h2>
-<div class="point"><ul>
+<div class="point">
+<h4>選び方</h4>
+<ul>
 <li>「安定した帯域」「一定のレイテンシー」「インターネットを経由しない」→ <strong>Direct Connect</strong>。「すぐに」「安く」→ Site-to-Site VPN。</li>
-<li>DXは<strong>標準では暗号化されない</strong>。暗号化が必要なら<strong>MACsec</strong>か<strong>DX上のVPN</strong>。</li>
-<li>VPCへはプライベートVIF、S3などへはパブリックVIF、Transit GatewayへはトランジットVIF。</li>
-<li>複数リージョン・複数アカウントのVPCにつなぐ → <strong>Direct Connectゲートウェイ</strong>。</li>
-<li>低コストで冗長化 → DX+<strong>Site-to-Site VPN</strong>。高い可用性 → 複数ロケーションでDXを冗長化。</li>
-<li>開通まで時間がかかるため、急ぎの要件ではまずVPNを使う。</li>
+<li>開通まで時間がかかるため、急ぎの要件ではまずVPNを使い、あとからDXへ移る。</li>
+<li>小さい帯域(50Mbpsなど)から使いたい → <strong>ホスト型接続</strong>(パートナー経由)。1つの物理ポートを専有したい → 専用接続。</li>
+<li>ホスト型接続はVIFを1つしか作れず、LAG・MACsecも使えない。</li>
+</ul>
+<h4>VIFとゲートウェイ</h4>
+<ul>
+<li>VPCへはプライベートVIF、S3などのパブリックサービスへはパブリックVIF、Transit GatewayへはトランジットVIF。</li>
+<li>複数リージョン・複数アカウントのVPCにつなぐ → <strong>Direct Connectゲートウェイ</strong>(グローバルなリソース)。</li>
+<li>DXゲートウェイに関連付けたVPC同士は、既定では通信できない(オンプレミスがスーパーネットを広告した場合を除く)。VPC間の通信はTransit Gatewayなどで設計する。</li>
+<li>プライベートVIFのBGPの経路数が100(既定)を超えると、BGPセッションが切れる。経路を集約するか、プレフィックスコントロールで増やす。</li>
+</ul>
+<h4>冗長化・可用性</h4>
+<ul>
+<li>高い可用性 → 複数ロケーションで冗長化。<strong class="em">最大の回復性は99.99%</strong>、高い回復性は99.9%のSLA。</li>
+<li>低コストで冗長化 → DX+<strong>Site-to-Site VPN</strong>(DXが優先され、切れたらVPNへ切り替わる)。</li>
+<li>LAGは同じロケーション・同じ機器の接続を束ねるもので、<strong>ロケーションや機器の障害には備えられない</strong>。帯域を増やすために使う。</li>
+<li>active/passiveの経路制御 → ローカルプリファレンスのコミュニティ(7224:7100/7200/7300)、または具体的なプレフィックス。AS_PATHは、ローカルプリファレンスが同じときに使われる。</li>
+<li>BFDを有効にすると、障害の検知とフェイルオーバーが速くなる(ルーター側の設定が必要)。</li>
+</ul>
+<h4>セキュリティ・運用</h4>
+<ul>
+<li>DXは<strong>標準では暗号化されない</strong>。暗号化が必要なら<strong>MACsec</strong>(10/100/400Gbpsの専用接続・LAG)か、<strong>DX上のSite-to-Site VPN</strong>(IPsec)。</li>
+<li>パブリックIPを使わずにDX上でIPsecしたい → トランジットVIF+Transit Gatewayの<strong>プライベートIP VPN</strong>。</li>
+<li>接続の障害の検知 → CloudWatchの <code>ConnectionState</code>・<code>VirtualInterfaceBgpStatus</code> にアラームを設定する。回線の劣化は <code>ConnectionLightLevel</code>・<code>ConnectionErrorCount</code> で見る。</li>
+<li>DXで接続しても、オンプレミスとVPCのCIDRが重なるとルーティングできない。</li>
 <li>Site-to-Site VPN・Direct Connect・Client VPNの使い分け → <a href="../terms/hybrid-connectivity.html">オンプレミスとAWSをつなぐ方法の選び方</a>。</li>
-</ul></div>
+</ul>
+</div>
 </section>
 
 <section class="chapter">
 <h2 id="c7">7. まとめ<a class="anchor" href="#c7" aria-label="この見出しへのリンク">#</a></h2>
 <ul>
-<li>オンプレミスとAWSを専用線でつなぎ、安定した帯域とレイテンシーを得る。</li>
-<li>VIF(プライベート・パブリック・トランジット)で接続先を分ける。</li>
-<li>DXゲートウェイで複数リージョン・アカウントへ接続できる。</li>
-<li>標準では暗号化されない。冗長化(複数ロケーション、VPNのバックアップ)も考える。</li>
+<li>オンプレミスとAWSを専用線でつなぎ、安定した帯域とレイテンシーを得る。接続には専用接続とホスト型接続がある。</li>
+<li>VIF(プライベート・パブリック・トランジット)で接続先を分け、BGPで経路を交換する。</li>
+<li>DXゲートウェイで複数リージョン・アカウントへ接続できる。経路の制御は、プレフィックス長とBGPコミュニティで行う。</li>
+<li>標準では暗号化されない。MACsecかDX上のVPNを使う。</li>
+<li>冗長化は複数ロケーション(最大の回復性で99.99%)とVPNのバックアップを組み合わせる。LAGは帯域を増やす仕組み。</li>
 </ul>
 </section>
 <section class="chapter backlinks">
@@ -265,35 +399,49 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <section class="chapter graph-chapter">
 <h2>このページのつながり</h2>
 <details class="graph">
-<summary>つながり図を開く(リンク先 6件・リンク元 5件)</summary>
+<summary>つながり図を開く(リンク先 13件・リンク元 5件)</summary>
 <figure class="figure">
 <div class="fig-scroll">
-<svg viewBox="0 0 784 216" style="max-width:784px;min-width:600px" role="img" aria-label="AWS Direct Connectとリンクでつながるページの図"><defs><marker id="gr-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
-<path class="gr-line" d="M230,60 C265.0,60 265.0,120 300,120" marker-end="url(#gr-arrow)"/>
-<a href="../services/snow-family.html"><title>サービス:AWS Snow Family</title><rect x="0" y="49" width="230" height="22" rx="11" class="gr-services"/><text x="10" y="64" class="gr-t">AWS Snow Family</text></a>
-<path class="gr-line" d="M230,90 C265.0,90 265.0,120 300,120" marker-end="url(#gr-arrow)"/>
-<a href="../services/route53.html"><title>サービス:Amazon Route 53</title><rect x="0" y="79" width="230" height="22" rx="11" class="gr-services"/><text x="10" y="94" class="gr-t">Amazon Route 53</text></a>
-<path class="gr-line" d="M230,120 C265.0,120 265.0,120 300,120" marker-end="url(#gr-arrow)"/>
-<a href="../terms/inbound-traffic.html"><title>用語:インバウンド通信</title><rect x="0" y="109" width="230" height="22" rx="11" class="gr-terms"/><text x="10" y="124" class="gr-t">インバウンド通信</text></a>
-<path class="gr-line" d="M230,150 C265.0,150 265.0,120 300,120" marker-end="url(#gr-arrow)"/>
-<a href="../usecases/hybrid-dns-resolver.html"><title>運用シナリオ:オンプレミスとVPCで互いの名前を解決する</title><rect x="0" y="139" width="230" height="22" rx="11" class="gr-usecases"/><text x="10" y="154" class="gr-t">オンプレミスとVPCで互いの名前…</text></a>
-<path class="gr-line" d="M230,180 C265.0,180 265.0,120 300,120" marker-end="url(#gr-arrow)"/>
-<a href="../usecases/hybrid-multi-vpc.html"><title>運用シナリオ:複数のVPCとオンプレミスを接続する</title><rect x="0" y="169" width="230" height="22" rx="11" class="gr-usecases"/><text x="10" y="184" class="gr-t">複数のVPCとオンプレミスを接続…</text></a>
-<path class="gr-line" d="M480,120 C515.0,120 515.0,45 550,45" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
+<svg viewBox="0 0 784 426" style="max-width:784px;min-width:600px" role="img" aria-label="AWS Direct Connectとリンクでつながるページの図"><defs><marker id="gr-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
+<path class="gr-line" d="M230,165 C265.0,165 265.0,225 300,225" marker-end="url(#gr-arrow)"/>
+<a href="../services/snow-family.html"><title>サービス:AWS Snow Family</title><rect x="0" y="154" width="230" height="22" rx="11" class="gr-services"/><text x="10" y="170" class="gr-t">AWS Snow Family</text></a>
+<path class="gr-line" d="M230,195 C265.0,195 265.0,225 300,225" marker-end="url(#gr-arrow)"/>
+<a href="../services/route53.html"><title>サービス:Amazon Route 53</title><rect x="0" y="184" width="230" height="22" rx="11" class="gr-services"/><text x="10" y="200" class="gr-t">Amazon Route 53</text></a>
+<path class="gr-line" d="M230,225 C265.0,225 265.0,225 300,225" marker-end="url(#gr-arrow)"/>
+<a href="../terms/inbound-traffic.html"><title>用語:インバウンド通信</title><rect x="0" y="214" width="230" height="22" rx="11" class="gr-terms"/><text x="10" y="230" class="gr-t">インバウンド通信</text></a>
+<path class="gr-line" d="M230,255 C265.0,255 265.0,225 300,225" marker-end="url(#gr-arrow)"/>
+<a href="../usecases/hybrid-dns-resolver.html"><title>運用シナリオ:オンプレミスとVPCで互いの名前を解決する</title><rect x="0" y="244" width="230" height="22" rx="11" class="gr-usecases"/><text x="10" y="260" class="gr-t">オンプレミスとVPCで互いの名前…</text></a>
+<path class="gr-line" d="M230,285 C265.0,285 265.0,225 300,225" marker-end="url(#gr-arrow)"/>
+<a href="../usecases/hybrid-multi-vpc.html"><title>運用シナリオ:複数のVPCとオンプレミスを接続する</title><rect x="0" y="274" width="230" height="22" rx="11" class="gr-usecases"/><text x="10" y="290" class="gr-t">複数のVPCとオンプレミスを接続…</text></a>
+<path class="gr-line" d="M480,225 C515.0,225 515.0,45 550,45" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
 <a href="../services/datasync.html"><title>サービス:AWS DataSync</title><rect x="550" y="34" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="50" class="gr-t">AWS DataSync</text></a>
-<path class="gr-line" d="M480,120 C515.0,120 515.0,75 550,75" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
-<a href="../services/site-to-site-vpn.html"><title>サービス:AWS Site-to-Site VPN</title><rect x="550" y="64" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="80" class="gr-t">AWS Site-to-Site VPN</text></a>
-<path class="gr-line" d="M480,120 C515.0,120 515.0,105 550,105" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
-<a href="../services/transit-gateway.html"><title>サービス:AWS Transit Gateway</title><rect x="550" y="94" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="110" class="gr-t">AWS Transit Gateway</text></a>
-<path class="gr-line" d="M480,120 C515.0,120 515.0,135 550,135" marker-end="url(#gr-arrow)"/>
-<a href="../services/cloudwatch.html"><title>サービス:Amazon CloudWatch</title><rect x="550" y="124" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="140" class="gr-t">Amazon CloudWatch</text></a>
-<path class="gr-line" d="M480,120 C515.0,120 515.0,165 550,165" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
-<a href="../services/vpc.html"><title>サービス:Amazon VPC</title><rect x="550" y="154" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="170" class="gr-t">Amazon VPC</text></a>
-<path class="gr-line" d="M480,120 C515.0,120 515.0,195 550,195" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
-<a href="../terms/hybrid-connectivity.html"><title>用語:オンプレミスとAWSをつなぐ方法の選び方</title><rect x="550" y="184" width="230" height="22" rx="11" class="gr-terms"/><text x="560" y="200" class="gr-t">オンプレミスとAWSをつなぐ方法…</text></a>
-<rect x="300" y="100" width="180" height="40" rx="12" class="gr-me"/><text x="390" y="125" text-anchor="middle" class="gr-tb">AWS Direct Connect</text>
+<path class="gr-line" d="M480,225 C515.0,225 515.0,75 550,75" marker-end="url(#gr-arrow)"/>
+<a href="../services/secrets-manager.html"><title>サービス:AWS Secrets Manager</title><rect x="550" y="64" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="80" class="gr-t">AWS Secrets Manager</text></a>
+<path class="gr-line" d="M480,225 C515.0,225 515.0,105 550,105" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
+<a href="../services/site-to-site-vpn.html"><title>サービス:AWS Site-to-Site VPN</title><rect x="550" y="94" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="110" class="gr-t">AWS Site-to-Site VPN</text></a>
+<path class="gr-line" d="M480,225 C515.0,225 515.0,135 550,135" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
+<a href="../services/transit-gateway.html"><title>サービス:AWS Transit Gateway</title><rect x="550" y="124" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="140" class="gr-t">AWS Transit Gateway</text></a>
+<path class="gr-line" d="M480,225 C515.0,225 515.0,165 550,165" marker-end="url(#gr-arrow)"/>
+<a href="../services/cloudwatch.html"><title>サービス:Amazon CloudWatch</title><rect x="550" y="154" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="170" class="gr-t">Amazon CloudWatch</text></a>
+<path class="gr-line" d="M480,225 C515.0,225 515.0,195 550,195" marker-end="url(#gr-arrow)"/>
+<a href="../services/s3.html"><title>サービス:Amazon S3</title><rect x="550" y="184" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="200" class="gr-t">Amazon S3</text></a>
+<path class="gr-line" d="M480,225 C515.0,225 515.0,225 550,225" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
+<a href="../services/vpc.html"><title>サービス:Amazon VPC</title><rect x="550" y="214" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="230" class="gr-t">Amazon VPC</text></a>
+<path class="gr-line" d="M480,225 C515.0,225 515.0,255 550,255" marker-end="url(#gr-arrow)"/>
+<a href="../terms/cidr.html"><title>用語:CIDR</title><rect x="550" y="244" width="230" height="22" rx="11" class="gr-terms"/><text x="560" y="260" class="gr-t">CIDR</text></a>
+<path class="gr-line" d="M480,225 C515.0,225 515.0,285 550,285" marker-end="url(#gr-arrow)"/>
+<a href="../terms/sla-availability.html"><title>用語:SLAと可用性</title><rect x="550" y="274" width="230" height="22" rx="11" class="gr-terms"/><text x="560" y="290" class="gr-t">SLAと可用性</text></a>
+<path class="gr-line" d="M480,225 C515.0,225 515.0,315 550,315" marker-end="url(#gr-arrow)"/>
+<a href="../terms/vpc-connectivity.html"><title>用語:VPC同士をつなぐ方法の選び方</title><rect x="550" y="304" width="230" height="22" rx="11" class="gr-terms"/><text x="560" y="320" class="gr-t">VPC同士をつなぐ方法の選び方</text></a>
+<path class="gr-line" d="M480,225 C515.0,225 515.0,345 550,345" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
+<a href="../terms/hybrid-connectivity.html"><title>用語:オンプレミスとAWSをつなぐ方法の選び方</title><rect x="550" y="334" width="230" height="22" rx="11" class="gr-terms"/><text x="560" y="350" class="gr-t">オンプレミスとAWSをつなぐ方法…</text></a>
+<path class="gr-line" d="M480,225 C515.0,225 515.0,375 550,375" marker-end="url(#gr-arrow)"/>
+<a href="../terms/route-table.html"><title>用語:ルートテーブル</title><rect x="550" y="364" width="230" height="22" rx="11" class="gr-terms"/><text x="560" y="380" class="gr-t">ルートテーブル</text></a>
+<path class="gr-line" d="M480,225 C515.0,225 515.0,405 550,405" marker-end="url(#gr-arrow)"/>
+<a href="../terms/pricing-basics.html"><title>用語:料金の基本</title><rect x="550" y="394" width="230" height="22" rx="11" class="gr-terms"/><text x="560" y="410" class="gr-t">料金の基本</text></a>
+<rect x="300" y="205" width="180" height="40" rx="12" class="gr-me"/><text x="390" y="230" text-anchor="middle" class="gr-tb">AWS Direct Connect</text>
 <text x="115" y="14" text-anchor="middle" class="gr-h">リンク元(5)</text>
-<text x="665" y="14" text-anchor="middle" class="gr-h">リンク先(6)</text>
+<text x="665" y="14" text-anchor="middle" class="gr-h">リンク先(13)</text>
 </svg>
 </div>
 <figcaption>左はこのページへリンクしているページ、右はこのページからリンクしているページ(両向きの矢印は互いにリンク)。名前を押すとそのページへ移動します。<span class="gr-key gr-key-services">サービス</span><span class="gr-key gr-key-terms">用語</span><span class="gr-key gr-key-usecases">運用シナリオ</span></figcaption>
