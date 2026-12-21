@@ -465,12 +465,15 @@ def head(title, prefix, description=""):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(title)}</title>
 {desc}<script>
-// 表示設定(テーマ・文字サイズ・説明の詳しさ)を、画面が描かれる前に反映する(設定画面は js/site.js)
+// 表示設定(テーマ・文字サイズ・説明の詳しさ・フォント・行間・本文幅など)を、画面が描かれる前に反映する(設定画面は js/site.js)
 try {{
   var s = JSON.parse(localStorage.getItem("aws-textbook-prefs") || "{{}}");
   if (s.theme) document.documentElement.setAttribute("data-theme", s.theme);
   if (s.size) document.documentElement.setAttribute("data-size", s.size);
   if (s.level) document.documentElement.setAttribute("data-level", s.level);
+  ["font", "lh", "width", "ls", "dys"].forEach(function (k) {{
+    if (s[k]) document.documentElement.setAttribute("data-" + k, s[k]);
+  }});
 }} catch (e) {{}}
 </script>
 <link rel="stylesheet" href="{prefix}css/style.css">

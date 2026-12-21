@@ -3,6 +3,9 @@
 //   テーマ・文字サイズ・説明の詳しさは各ページの <head> の小さなスクリプトが描画前に反映する。
 //   説明の詳しさ(初学者向け/標準/上級者向け)は html の data-level に反映し、本文の class="adv"(上級者向け)・class="basic"(初学者向け)を
 //   CSS で出し分ける(既定の「標準」は全部表示。印刷・まとめ冊子・参考書は常に全部表示)
+// ・読みやすさの設定(フォントの種類・行間・本文の幅・文字間隔・ディスレクシア向け):表示設定のパネルに並ぶ。html の data-font・data-lh・
+//   data-width・data-ls・data-dys に反映し、CSS(style.css の「読みやすさの設定」)が見た目を変える。外部フォントは読み込まず、端末にある書体を指定する。
+//   既定は何も付けず今までの見た目。印刷は常に既定。描画前の反映は <head> の小さなスクリプト(build.py)
 // ・検索:ヘッダーの虫めがねでトップの全ページ検索へ。「/」キーでも移動する
 // ・読み上げ・印刷:サービス・用語・運用シナリオなどのページ見出しの下にボタンを出す
 // ・用語のポップアップ:本文中のサービス・用語へのリンクに、マウスを重ねる(スマホは1回タップ)と説明を出す
@@ -141,7 +144,31 @@
     });
   }
 
+  // ---- 読みやすさの設定(フォント・行間・本文の幅・文字間隔・ディスレクシア向け)。値は html の data 属性に出し、見た目は CSS が決める ----
+  var READ_KEYS = ["font", "lh", "width", "ls", "dys"];
+  var FONTS = [["", "既定"], ["gothic", "ゴシック"], ["mincho", "明朝"], ["ud", "読みやすさ重視"]];
+  var LINE_HEIGHTS = [["tight", "狭め"], ["", "標準"], ["loose", "広め"]];
+  var WIDTHS = [["narrow", "狭い"], ["", "標準"], ["wide", "広い"]];
+  var SPACINGS = [["", "標準"], ["wide", "広め"]];
+  var DYSLEXIA = [["", "オフ"], ["on", "オン"]];
+  function applyReadability() {
+    READ_KEYS.forEach(function (k) {
+      if (prefs[k]) root.setAttribute("data-" + k, prefs[k]); else root.removeAttribute("data-" + k);
+    });
+  }
+  function addReadabilityRows(panel) {
+    panel.appendChild(choiceRow("フォント", "font", FONTS));
+    panel.appendChild(choiceRow("行間", "lh", LINE_HEIGHTS));
+    panel.appendChild(choiceRow("本文の幅", "width", WIDTHS));
+    panel.appendChild(choiceRow("文字の間隔", "ls", SPACINGS));
+    var dys = choiceRow("ディスレクシア向け", "dys", DYSLEXIA);
+    dys.appendChild(el("span", "prefs-hint", "端末にある読みやすい書体に変え、文字・行の間隔を広げて、左揃えにし、斜体と下線を控えます。"));
+    panel.appendChild(dys);
+  }
+
   function apply() {
+    applyReadability();
+
     if (reviewOn()) root.setAttribute("data-review", "1"); else root.removeAttribute("data-review");
     if (prefs.theme) root.setAttribute("data-theme", prefs.theme); else root.removeAttribute("data-theme");
     if (prefs.size) root.setAttribute("data-size", prefs.size); else root.removeAttribute("data-size");
@@ -190,7 +217,7 @@
     btn.type = "button";
     btn.setAttribute("aria-label", "表示設定");
     btn.setAttribute("aria-expanded", "false");
-    btn.title = "表示設定(テーマ・文字サイズ・説明の詳しさ・読み上げの速さ)";
+    btn.title = "表示設定(テーマ・文字サイズ・説明の詳しさ・フォント・行間・本文の幅・読み上げの速さ)";
     var panel = el("div", "prefs-panel");
     panel.hidden = true;
     panel.setAttribute("role", "dialog");
@@ -200,6 +227,7 @@
     var levelRow = choiceRow("説明の詳しさ", "level", LEVELS);
     levelRow.appendChild(el("span", "prefs-hint", "初学者向けは試験向けの詳しい説明を、上級者向けは入門の補足を隠します。標準はすべて表示します。"));
     panel.appendChild(levelRow);
+    addReadabilityRows(panel);
     if ("speechSynthesis" in window) panel.appendChild(choiceRow("読み上げの速さ", "rate", RATES));
     if (reviewChapters.length) {
       // 復習モード(強調だけを目立たせる)。ページ見出しの下のボタンとも連動する

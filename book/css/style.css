@@ -95,6 +95,39 @@
   :root[data-level="advanced"] main:not(.booklet) .basic { display: none; }
 }
 
+/* 読みやすさの設定(js/site.js の表示設定。html の data-font・data-lh・data-width・data-ls・data-dys)。
+   何も選ばない既定は今までの見た目。外部フォントは読み込まず、端末にある書体を指定する。印刷は常に既定の見た目に戻す(screen のみ)。
+   図(SVG)・コードは書体と文字間隔を変えず、レイアウトが崩れないようにする */
+@media screen {
+  /* ディスレクシア向け:読みやすい書体(ラテン文字は字形の区別がつきやすい Verdana)・文字と行の間隔・左揃え・斜体と下線の抑制。
+     下の個別の設定(フォント・行間・文字の間隔)を選んだときは、そちらを優先する(あとに書いて上書きする) */
+  :root[data-dys="on"] {
+    --ff: Verdana, "BIZ UDPGothic", "BIZ UDGothic", "UD Digi Kyokasho NP-R", "Meiryo", "Hiragino Sans", "Yu Gothic UI", sans-serif;
+    --lh: 2; --ls: 0.08em; --ws: 0.16em;
+  }
+  :root[data-dys="on"] main { text-align: left; hyphens: none; }
+  :root[data-dys="on"] main :is(i, em, cite, dfn, var, address) { font-style: normal; }
+  :root[data-dys="on"] main :is(u, ins) { text-decoration: none; }
+
+  :root[data-font="gothic"] { --ff: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "YuGothic", "Meiryo", sans-serif; }
+  :root[data-font="mincho"] { --ff: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "BIZ UDPMincho", "Noto Serif JP", "MS PMincho", serif; }
+  :root[data-font="ud"] { --ff: "BIZ UDPGothic", "BIZ UDGothic", "UD Digi Kyokasho NP-R", "Meiryo", "Hiragino Sans", "Yu Gothic UI", sans-serif; }
+  :root[data-lh="tight"] { --lh: 1.55; }
+  :root[data-lh="loose"] { --lh: 2.2; }
+  :root[data-ls="wide"] { --ls: 0.1em; --ws: 0.12em; }
+  /* 本文の幅(ヘッダーの幅は変えない)。サービス一覧の段組みのページは対象外 */
+  :root[data-width="narrow"] main:not(:has(.svc-columns)) { max-width: 720px; }
+  :root[data-width="wide"] main:not(:has(.svc-columns)) { max-width: 1600px; }
+
+  :root[data-font] main, :root[data-dys] main, :root[data-ls] main { letter-spacing: var(--ls, normal); word-spacing: var(--ws, normal); }
+  :root[data-font] main :is(svg, pre, code), :root[data-dys] main :is(svg, pre, code), :root[data-ls] main :is(svg, pre, code) {
+    letter-spacing: normal; word-spacing: normal;
+  }
+  :root[data-font] main svg, :root[data-dys] main svg {
+    font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
+  }
+}
+
 * { box-sizing: border-box; }
 
 html { -webkit-text-size-adjust: 100%; }
@@ -103,9 +136,9 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
+  font-family: var(--ff, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif);
   font-size: 16px;
-  line-height: 1.8;
+  line-height: var(--lh, 1.8);
 }
 
 a { color: var(--link); }
@@ -1154,6 +1187,7 @@ main:has(.svc-columns), body:has(.svc-columns) .site-header .inner { max-width: 
   position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; width: max-content; max-width: calc(100vw - 24px);
   background: var(--surface); border: 1px solid var(--border-strong); border-radius: 12px;
   padding: 10px 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  max-height: calc(100vh - 80px); overflow-y: auto;
 }
 .prefs-panel[hidden] { display: none; }
 .prefs-row { display: grid; gap: 4px; margin: 6px 0; }
