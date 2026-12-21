@@ -1,13 +1,23 @@
 <!-- title: Amazon OpenSearch Service -->
 <!-- category: 分析 -->
 <!-- lead: 全文検索・ログ分析のための検索・分析サービス -->
+<!-- verified: 2026-12-22 -->
 <section class="chapter">
 <h2>1. サービス概要</h2>
-<p><strong>Amazon OpenSearch Service</strong>は、<strong>検索・分析サービス</strong>です。</p>
+<p><strong>Amazon OpenSearch Service</strong>は、<strong>検索・分析サービス</strong>です。オープンソースの検索・分析エンジン<strong>OpenSearch</strong>(旧Elasticsearchから派生)のクラスターを、AWSが作成・運用します。失敗したノードの検知と置き換えも自動で、クラスターの拡張は、1回のAPI呼び出しやコンソール操作でできます。</p>
 <ul>
 <li>通常のデータベース:IDや主キーで検索する</li>
-<li>OpenSearch:<strong>全文検索、あいまい検索、ログ分析、リアルタイム集計</strong>ができる。例:「ワイヤレスイヤホン」で検索したとき、Bluetooth・ノイズキャンセルなどの関連語でもヒットさせる</li>
+<li>OpenSearch:<strong>全文検索、あいまい検索、ログ分析、リアルタイム集計、ベクトル検索</strong>ができる。例:「ワイヤレスイヤホン」で検索したとき、Bluetooth・ノイズキャンセルなどの関連語でもヒットさせる</li>
 </ul>
+<p>使い方は、次の2つの提供形態があります。</p>
+<div class="table-wrap"><table>
+<tr><th>項目</th><th>ドメイン(プロビジョニング)</th><th>OpenSearch Serverless</th></tr>
+<tr><td>単位</td><td><strong>ドメイン</strong>(=OpenSearchの<strong>クラスター</strong>。EC2インスタンス1台が1ノード)</td><td><strong>コレクション</strong>(ワークロード用のインデックスの集まり)</td></tr>
+<tr><td>容量の管理</td><td>インスタンスの種類・数、ストレージ、シャード数を自分で決める</td><td>OCU(OpenSearch Compute Unit)をAWSが自動で増減する</td></tr>
+<tr><td>アクセス制御</td><td>IAM・ドメインのアクセスポリシー・きめ細かなアクセス制御</td><td>データアクセスポリシー・ネットワークポリシー・暗号化ポリシー</td></tr>
+<tr><td>課金</td><td>インスタンス時間+ストレージ</td><td>OCU時間+ストレージ</td></tr>
+<tr><td>向いている場面</td><td>設定を細かく制御したい、使い方が予測でき、使用量が安定している</td><td>負荷が読めない、運用の手間を減らしたい</td></tr>
+</table></div>
 </section>
 
 <section class="chapter">
@@ -22,7 +32,7 @@
 <tr><td>集計分析</td><td>△</td><td>◎</td></tr>
 <tr><td>トランザクション</td><td>○</td><td>×</td></tr>
 </table></div>
-<p>OpenSearchはオープンソースの検索エンジン(Elasticsearchから派生)で、可視化ツールの<strong>OpenSearch Dashboards</strong>が付属します。ドメイン(クラスター)を作成して使うほか、サーバー管理が不要な<strong>OpenSearch Serverless</strong>もあります。高可用性のためには複数AZへのノード配置や専用マスターノードを使います。AZの考え方は用語ページ「<a href="../terms/region-az.html">リージョンとアベイラビリティーゾーン</a>」を参照してください。</p>
+<p>OpenSearchには、可視化ツールの<strong>OpenSearch Dashboards</strong>が付属します。データの保存はDynamoDBなどに任せ、検索用にOpenSearchへ取り込む構成が多く、DynamoDB Streamsなどで同期します。</p>
 <figure class="figure" data-diagram>
 grid 170 85
 node ddb 0 0 blue "DynamoDB など" "データ保存"
@@ -36,6 +46,108 @@ edge os search
 edge os dash
 <figcaption>図1 OpenSearch Serviceの使われ方。データを取り込んでインデックス化し、全文検索・あいまい検索や、ログ分析・集計に使う。データの保存はDynamoDBなどに任せ、検索用にOpenSearchへ取り込む構成が多い。</figcaption>
 </figure>
+
+<h3>インデックス・シャード・レプリカ</h3>
+<ul>
+<li><strong>インデックス</strong>は、ドキュメント(JSONの1件)を集めたもの。インデックスは、複数の<strong>シャード</strong>に分割されて、データノードに分散して保存される。</li>
+<li><strong>プライマリシャード</strong>が書き込みを受け、<strong>レプリカシャード</strong>がそのコピーを持つ。レプリカは、データの損失を防ぎ、検索の処理能力も上げる。レプリカは、プライマリとは別のノード(別のAZ)に置かれる。</li>
+<li>OpenSearch Serviceの既定は、インデックスあたり、プライマリ5つとレプリカ1セット。<strong>プライマリシャードの数は、あとから簡単に変えられない</strong>(変えるには再インデックスが必要)ので、最初のドキュメントを入れる前に決める。</li>
+<li>シャードの大きさの目安は、検索の応答が重要なら<strong>10〜30GiB</strong>、書き込みが多いログ分析なら<strong>30〜50GiB</strong>。小さすぎるシャードが多いと、CPUとメモリを無駄に使い、メモリ不足になる。目安は、JVMヒープ1GiBあたり25シャード以下。</li>
+<li>必要なストレージの目安:<strong>元のデータ量 × (1+レプリカ数) × 1.45</strong>(インデックスのオーバーヘッド約10%、OSの予約領域5%、OpenSearch Serviceの予約領域20%を見込んだ値)。ストレージ不足は、クラスターが不安定になる最も多い原因。</li>
+</ul>
+
+<h3>ノードの種類と高可用性</h3>
+<div class="table-wrap"><table>
+<tr><th>ノード</th><th>役割</th></tr>
+<tr><td><strong>データノード</strong></td><td>データを保存し、インデックス・検索を処理する</td></tr>
+<tr><td><strong>専用マスターノード</strong></td><td>クラスターの管理(ノード・インデックス・シャードの状態の管理、ハートビートの確認)だけを行い、データは持たない。クラスターを安定させる。<strong>3台</strong>が推奨(1台は不可、2台では過半数を取れない、偶数は避ける)</td></tr>
+<tr><td>UltraWarmノード</td><td>S3に置いた、読み取り専用のデータを検索する(後述)</td></tr>
+</table></div>
+<p>ノードは、同じリージョンの<strong>2つまたは3つのAZ</strong>に分散できます(マルチAZ)。専用マスターノードは、2つのAZを選んでも、自動で3つのAZに分散されます。</p>
+<div class="table-wrap"><table>
+<tr><th>方式</th><th>内容</th><th>可用性</th></tr>
+<tr><td><strong>Multi-AZ with Standby</strong>(本番で推奨)</td><td>3つのAZに配置し、1つのAZをスタンバイにする。専用マスター3台、データノードは3の倍数、各インデックスにレプリカ2以上(データのコピーが3の倍数)が必須。スタンバイは、障害時に1分未満で有効になり、シャードの再配置が起きない。追加料金なし。OpenSearch 1.3以降、AZが3つあるリージョンで使える</td><td>99.99%</td></tr>
+<tr><td>Multi-AZ without Standby</td><td>AZ数・ノード数・レプリカ数を自分で選ぶ。障害時はシャードの再配置が起き、負荷が上がる</td><td>99.9%</td></tr>
+</table></div>
+<p>Standbyの構成では、1ノードあたり最大1,000シャード、クラスター全体で75,000シャード、1シャードの大きさは最大65GBです。AZを1つしか使わない構成や、レプリカが0のインデックスでは、障害でデータを失ったり、止まったりします。</p>
+
+<h3>ストレージの階層:ホット・UltraWarm・コールド</h3>
+<p>ログのように、古くなるほど検索されなくなるデータには、<strong>階層化</strong>でコストを下げます。</p>
+<div class="table-wrap"><table>
+<tr><th>階層</th><th>保存先</th><th>特徴</th></tr>
+<tr><td><strong>ホット</strong></td><td>データノードのEBSまたはインスタンスストア</td><td>最速。書き込みも検索もできる。プロビジョンした容量に課金</td></tr>
+<tr><td><strong>UltraWarm</strong></td><td>S3+キャッシュ(UltraWarmノード)</td><td>ほとんど書き込まない、検索の頻度が低いデータ向け。<strong>読み取り専用</strong>(書き込むにはホットへ戻す)。レプリカの分を含まない、プライマリの分だけが課金対象で、使った分だけ支払う。専用マスターノードが必要で、T2・T3のデータノードでは使えない</td></tr>
+<tr><td><strong>コールド</strong></td><td>S3(コンピューティングなし)</td><td>めったに使わない、履歴・コンプライアンス用のデータ。<strong>検索はできない</strong>。検索するときは、UltraWarmへ移す(コールドとウォーム間の移動は無料)。UltraWarmの有効化が前提。データの保存料金だけがかかる</td></tr>
+</table></div>
+<ul>
+<li>ホットからUltraWarm・コールドへの移動は、<strong>Index State Management(ISM)</strong>のポリシーで、インデックスの経過日数などを条件に自動化する。</li>
+<li>OpenSearch最適化インスタンス(OR1・OR2・OI2など)は、S3を使った構成で、OpenSearch 3.3以降では、ウォーム階層にも書き込める、新しいマルチ階層のストレージ構成がある(この構成は、コールド階層に対応しない)。</li>
+<li><strong>スナップショット</strong>:自動スナップショットは、ドメインの回復用に、1時間ごとに取られ(OpenSearch・Elasticsearch 5.3以降)、14日間保持され、追加料金なし。手動スナップショットは、自分のS3バケットに保存され(IAMロールが必要)、別のクラスターへの移行にも使える。クラスターが赤の状態が続くと、自動スナップショットは失敗するため、2週間以内に直さないと、データを失うおそれがある。</li>
+</ul>
+
+<h3>OpenSearch Serverless</h3>
+<ul>
+<li><strong>コレクション</strong>の種類は3つ:時系列(ログ分析)・検索(全文検索)・<strong>ベクトル検索</strong>。作成後に変更できない。</li>
+<li>インデックス作成(取り込み)と検索のコンピューティングが分離され、データはS3に置かれる。取り込みと検索は、<strong>OCU</strong>(6GiBのメモリと対応するvCPU)として、別々に自動で増減する。コレクショングループで、最小・最大のOCUを設定でき、最小を0にすると、アイドル時にOCUが不要になる(最大は、取り込み・検索ともに1,700 OCU)。</li>
+<li>セキュリティは、ドメインとは別の仕組み:<strong>暗号化ポリシー</strong>(必須。AWS所有のキーかカスタマーマネージドキー)、<strong>ネットワークポリシー</strong>(パブリックか、Serverlessが管理するVPCエンドポイント経由のプライベートか)、<strong>データアクセスポリシー</strong>(誰が、どのコレクション・インデックスに、どの操作ができるか。IAMのユーザー・ロール、SAMLのIDが対象)。この3つが、コレクションごとにそろう必要がある。</li>
+<li>制限:一部のAPI・プラグインが非対応、カスタムプラグインは不可、別アカウントからのアクセス、クロスリージョンの検索・レプリケーション、手動スナップショットは非対応(自動スナップショットは対応)。ドメインからコレクションへの自動移行はなく、再インデックスする。時系列コレクションでは、カスタムのドキュメントIDでの登録や、upsertは使えない。</li>
+</ul>
+
+<h3>セキュリティ(ドメイン)</h3>
+<p>ドメインのセキュリティは、<strong>3つの層</strong>で考えます。</p>
+<ol>
+<li><strong>ネットワーク</strong>:パブリックアクセス(どこからでも到達できる)か、<strong>VPCアクセス</strong>(VPC内にエンドポイントを置き、セキュリティグループで制御。VPN・Direct Connect・プロキシなどでVPCに接続する)。<strong>作成後に切り替えられない</strong>(切り替えるには、新しいドメインへ移行する)。VPCのドメインには、IPアドレスベースのアクセスポリシーは使えない。</li>
+<li><strong>ドメインのアクセスポリシー</strong>:リソースベースのポリシー(IAMのプリンシパルやIPアドレスで許可・拒否)。</li>
+<li><strong>きめ細かなアクセス制御(FGAC)</strong>:OpenSearchのロール、ユーザー、ロールのマッピングで、クラスター・インデックス・ドキュメント・フィールドのレベルで制御し、フィールドのマスキングや、Dashboardsのマルチテナントもできる。マスターユーザーは、IAMのプリンシパルか、内部ユーザーデータベース。HTTPS、ノード間の暗号化、保管時の暗号化が必須で、有効にしたあとは無効にできない。</li>
+</ol>
+<ul>
+<li><strong>暗号化</strong>:保管時の暗号化(KMS)、ノード間の暗号化、HTTPSでの接続。</li>
+<li><strong>Dashboardsへのログイン</strong>:Amazon Cognito、SAML、IAM Identity Center、HTTP基本認証から選ぶ。IAMのマスターユーザーを使うときは、CognitoかSAMLが必要。</li>
+<li>リクエストは、IAMの署名(Signature Version 4)か、基本認証の資格情報で送る。VPCエンドポイントを使うドメインは、IPアドレスの予約が必要(データノード数に応じたサブネット内のIPアドレス)。</li>
+</ul>
+
+<h3>データの取り込みと連携</h3>
+<ul>
+<li><a href="data-firehose.html">Amazon Data Firehose</a>:ストリームをOpenSearchへ配送する(<a href="kinesis.html">Kinesis</a>のデータ)。</li>
+<li><strong>OpenSearch Ingestion</strong>:サーバーレスの取り込みパイプライン。OCUで課金される。ほかに、CloudWatch Logsのサブスクリプション、S3・DynamoDBからLambdaでの投入、LogstashやBeatsなどのクライアントも使える。</li>
+<li><strong>ダイレクトクエリ</strong>:S3・CloudWatch Logs・Security Lake・Prometheusなどのデータを、OpenSearchへコピーせずに検索する。</li>
+<li>MSKやKinesis、DynamoDB、SQLの問い合わせ、BIツールとの連携など。AthenaでS3のデータをSQLで分析するのとの使い分けは、検索・リアルタイム集計はOpenSearch、アドホックな分析はAthena。</li>
+</ul>
+
+<h3>ログ分析</h3>
+<p>アプリ・インフラのログをOpenSearchへ集めて、Dashboardsで検索・可視化します。ログは、日付ごとのインデックス(例:<code>logs-2026.12.22</code>)に書き込み(ローリングインデックス)、古いインデックスをISMで、ホット → UltraWarm → コールド → 削除と移していきます。アラート、異常検知、セキュリティ分析(Security Analytics)の機能もあります。</p>
+<figure class="figure" data-diagram>
+grid 150 80
+node src 0 0.5 blue "アプリ・インフラ" "ログ"
+node fh 1.3 0.5 box "Firehose など" "取り込み"
+node hot 2.6 0.5 accent "ホット" "新しいログ"
+node warm 3.9 0 box "UltraWarm" "S3・読み取り専用"
+node cold 3.9 1 box "コールド" "S3・低コスト"
+node dash 5.2 0.5 ok "Dashboards" "検索・可視化"
+edge src fh
+edge fh hot
+edge hot warm "ISM"
+edge warm cold "ISM"
+edge hot dash
+<figcaption>図2 ログ分析の構成。新しいログはホットに書き込み、古くなったらISMでUltraWarm、コールドへ自動で移してコストを下げる。Dashboardsで検索・可視化する。</figcaption>
+</figure>
+
+<h3>ベクトル検索</h3>
+<p>文章・画像などをEmbedding(ベクトル)に変換して保存し、<strong>意味が近いもの</strong>を検索します。<code>knn_vector</code> フィールド(最大16,000次元)に、ベクトルを保存します。</p>
+<ul>
+<li><strong>k-NN</strong>(k近傍法)で、近いベクトルを探す。大きなデータには、HNSWなどのアルゴリズムを使う<strong>近似k-NN</strong>で速くする。距離の指標は、ユークリッド距離・コサイン類似度・内積。</li>
+<li>ベクトルの作成には、<a href="bedrock.html">Amazon Bedrock</a>の基盤モデルや、<a href="sagemaker-ai.html">Amazon SageMaker AI</a>、Hugging Faceのモデルなどを使う。</li>
+<li>用途:セマンティック検索(意味での検索)、レコメンド、画像検索、異常検知、<strong>RAG</strong>(外部の知識を検索して、生成AIの回答に加える)。OpenSearch Serverlessには、<strong>ベクトル検索</strong>のコレクションがある。</li>
+<li>詳しい仕組みは、用語ページ「<a href="../terms/vector-search.html">ベクトル検索</a>」を参照してください。</li>
+</ul>
+
+<h3>監視</h3>
+<ul>
+<li>ドメインのメトリクスは、CloudWatchに自動で送られる。クラスターの状態は、<code>ClusterStatus.green</code>(正常)・<code>ClusterStatus.yellow</code>(レプリカが割り当てられていない)・<code>ClusterStatus.red</code>(プライマリシャードが割り当てられていない)で見る。</li>
+<li>推奨のアラームの例:<code>ClusterStatus.red</code>・<code>FreeStorageSpace</code>(ストレージの空き)・<code>ClusterIndexWritesBlocked</code>(書き込みの停止)・<code>CPUUtilization</code>・<code>JVMMemoryPressure</code>。</li>
+<li>スローログ、監査ログも、CloudWatch Logsに出力できる。Serverlessは、<code>SearchOCU</code>・<code>IndexingOCU</code>で、OCUの使用量を見る。</li>
+<li>OpenSearchのバージョンは、標準サポートの終了後、<strong>延長サポート</strong>の料金がかかる。新しいバージョンへの更新が推奨される。</li>
+</ul>
 </section>
 
 <section class="chapter">
@@ -44,38 +156,81 @@ edge os dash
 <li>ECサイトの商品検索(全文検索・あいまい検索)</li>
 <li>アプリ・インフラのログ分析(CloudWatch LogsやFirehoseから取り込み)</li>
 <li>リアルタイムの集計・ダッシュボード</li>
+<li>セキュリティ分析(SIEM)</li>
+<li>生成AIアプリのRAG(ベクトル検索)</li>
+<li>DynamoDBのデータの検索(DynamoDBで保存し、OpenSearchで検索)</li>
 </ul>
 </section>
 
 <section class="chapter">
 <h2>4. 料金の考え方</h2>
-<p>ドメインの場合は、インスタンス(ノード)の稼働時間とストレージ(EBS)容量で課金されます。Serverlessの場合は、使用したコンピューティングユニット(OCU)とストレージ量で課金されます。料金の全体像は用語ページ「<a href="../terms/pricing-basics.html">料金の基本</a>」を参照してください。</p>
+<p>ドメインの場合は、<strong>インスタンス(ノード)の稼働時間</strong>と、<strong>ストレージ</strong>(EBSの容量、UltraWarmやOR1/OI2のS3の使用量)で課金されます。米国東部(バージニア北部)の例では、EBS(gp3)は1GB月あたり0.122USD、UltraWarmのストレージは1GB月あたり0.024USDです。専用マスターノードも、ほかのノードと同じく時間料金がかかります。同じドメインの、AZ間のデータ転送や、シャードの再配置、UltraWarm・コールドとS3の間の転送は、課金されません。Reserved Instancesで、1年・3年の契約により、オンデマンドより31〜52%安くなります。</p>
+<p>Serverlessの場合は、使用した<strong>OCU</strong>(取り込みと検索を別々に、時間単位)とストレージ量で課金されます(OCU時間は、米国東部で0.24USD)。OpenSearch Ingestionは、パイプラインが使ったOCUで課金されます。古いバージョンを使い続けると、延長サポートの料金が加わります。料金は、公式の料金ページで最新の値を確認してください。料金の全体像は用語ページ「<a href="../terms/pricing-basics.html">料金の基本</a>」を参照してください。</p>
 </section>
 
 <section class="chapter">
 <h2>5. 関連サービス</h2>
 <ul>
 <li><a href="dynamodb.html">Amazon DynamoDB</a>:データ保存(検索は苦手)</li>
-<li><a href="kinesis.html">Amazon Kinesis</a>:Firehoseでのデータ取り込み</li>
-<li><a href="cloudwatch.html">Amazon CloudWatch</a>:ログのストリーミング元</li>
+<li><a href="kinesis.html">Amazon Kinesis</a>/<a href="data-firehose.html">Amazon Data Firehose</a>:ストリームの取り込み</li>
+<li><a href="msk.html">Amazon MSK</a>:MSK Connectで、Kafkaのデータを書き出す</li>
+<li><a href="cloudwatch.html">Amazon CloudWatch</a>:ログのストリーミング元、ドメインのメトリクス</li>
 <li><a href="managed-grafana.html">Amazon Managed Grafana</a>:データソースとして可視化</li>
+<li><a href="quick.html">Amazon Quick</a>:OpenSearchのデータの可視化</li>
 <li><a href="athena.html">Amazon Athena</a>:S3データのSQL分析</li>
+<li><a href="s3.html">Amazon S3</a>:スナップショット、UltraWarm・コールドの保存先</li>
+<li><a href="cognito.html">Amazon Cognito</a>:Dashboardsのログイン</li>
+<li><a href="iam.html">AWS IAM</a>・<a href="kms.html">AWS KMS</a>:アクセス制御と暗号化</li>
+<li><a href="vpc.html">Amazon VPC</a>:VPCアクセスのドメイン</li>
+<li><a href="lambda.html">AWS Lambda</a>:データの投入</li>
+<li><a href="bedrock.html">Amazon Bedrock</a>:Embeddingの作成、RAG(ベクトル検索の用途)</li>
+<li>関連する用語:<a href="../terms/vector-search.html">ベクトル検索</a>、<a href="../terms/data-store-selection.html">データストアの選び方</a>、<a href="../terms/region-az.html">リージョンとアベイラビリティーゾーン</a></li>
 </ul>
 </section>
 
 <section class="chapter">
 <h2>6. 試験・実務でのポイント</h2>
-<div class="point"><ul>
+<div class="point">
+<h4>選び方</h4>
+<ul>
 <li>「全文検索」「あいまい検索」「ログ分析」→ <strong>OpenSearch</strong>。</li>
 <li>主キーでの高速な読み書き・トランザクション → <strong>DynamoDB</strong>。</li>
 <li>DynamoDBのデータを検索したい → DynamoDB StreamsなどでOpenSearchへ同期する構成。</li>
-</ul></div>
+<li>S3のデータへの、アドホックなSQL分析 → Athena。リアルタイムの検索・集計・ダッシュボード → OpenSearch。</li>
+<li>運用の手間を減らし、負荷が読めない → <strong>OpenSearch Serverless</strong>。設定を細かく制御 → ドメイン。</li>
+<li>意味での検索・RAG → ベクトル検索(<code>knn_vector</code>・Serverlessのベクトル検索コレクション)。</li>
+</ul>
+<h4>可用性・構成</h4>
+<ul>
+<li>高可用性 → <strong>3つのAZ、専用マスターノード3台、レプリカ</strong>。本番は<strong>Multi-AZ with Standby</strong>(99.99%)。</li>
+<li>専用マスターノードは、<strong class="em">奇数(3台)</strong>。1台は不可、2台では過半数(クォーラム)が取れない。</li>
+<li>レプリカが0だと、ノード障害でデータを失う。AZ障害に備えるには、別のAZにレプリカを置く。</li>
+<li>プライマリシャード数は、作成後に変更できない。シャードは、10〜50GiBが目安で、小さすぎるシャードを増やしすぎない。</li>
+<li>ストレージ不足、赤いクラスター(<code>ClusterStatus.red</code>)に注意する。<code>FreeStorageSpace</code>・<code>ClusterIndexWritesBlocked</code>にアラームを設定する。</li>
+</ul>
+<h4>コスト・保存</h4>
+<ul>
+<li>古いログを安く保存 → <strong>UltraWarm</strong>(読み取り専用・S3)→ <strong>コールド</strong>(検索不可・最安)。ISMで自動化する。</li>
+<li>UltraWarmには、専用マスターノードが必要で、T2・T3のデータノードは不可。コールドは、UltraWarmが前提。</li>
+<li>バックアップ → 自動スナップショット(1時間ごと・14日保持・無料)。別のクラスターへの移行・長期保存 → 手動スナップショット(自分のS3バケット)。</li>
+</ul>
+<h4>セキュリティ</h4>
+<ul>
+<li>VPCアクセスかパブリックかは、<strong>作成後に切り替えられない</strong>。VPCの場合、VPN・Direct Connect・プロキシなどで接続する。IPアドレスベースのポリシーは使えない。</li>
+<li>インデックス・ドキュメント・フィールド単位の制御、マスキング → <strong>きめ細かなアクセス制御</strong>(HTTPS・ノード間暗号化・保管時の暗号化が必須)。</li>
+<li>DashboardsのSSO → Cognito・SAML・IAM Identity Center。</li>
+<li>Serverlessは、暗号化ポリシー・ネットワークポリシー・データアクセスポリシーの3つが必要(IAMだけでは不十分)。</li>
+</ul>
+</div>
 </section>
 
 <section class="chapter">
 <h2>7. まとめ</h2>
 <ul>
-<li>OpenSearch Serviceは全文検索・あいまい検索・ログ分析のための検索エンジン。</li>
+<li>OpenSearch Serviceは全文検索・あいまい検索・ログ分析・ベクトル検索のための検索エンジン。ドメインとServerlessがある。</li>
 <li>保存はDynamoDB、検索はOpenSearchと使い分ける。</li>
+<li>高可用性は、3AZ・専用マスター3台・レプリカ(Multi-AZ with Standbyで99.99%)。プライマリシャード数は、あとから変えにくい。</li>
+<li>ホット・UltraWarm・コールドの階層とISMで、ログの保存コストを下げる。</li>
+<li>セキュリティは、ネットワーク・アクセスポリシー・きめ細かなアクセス制御の3層。VPC/パブリックは作成後に変えられない。</li>
 </ul>
 </section>

@@ -42,26 +42,37 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   <h1>Amazon MSK</h1>
   <p class="lead">Apache Kafka互換のストリーミング基盤をマネージドで利用するサービス</p>
   <div class="page-meta">
-  <p class="updated reading-time">読む時間の目安:約3分</p>
-  <p class="updated">最終更新:<time datetime="2026-11-07">2026-11-07</time></p>
-  <p class="updated">内容の確認:2026年11月7日</p>
+  <p class="updated reading-time">読む時間の目安:約16分</p>
+  <p class="updated">最終更新:<time datetime="2026-12-22">2026-12-22</time></p>
+  <p class="updated">内容の確認:2026年12月22日</p>
   </div>
   </div>
 </div>
+<nav class="page-toc" aria-label="ページ内目次">
+<details>
+<summary>このページの内容(15項目)</summary>
+<ol>
+<li><a href="#c1">1. サービス概要</a></li>
+<li><a href="#c2">2. 主な機能・特徴</a><ul><li><a href="#c2-1">Kafkaの基本構成</a></li><li><a href="#c2-2">クラスターの種類:ProvisionedとServerless</a></li><li><a href="#c2-3">高可用性とレプリケーション</a></li><li><a href="#c2-4">ストレージ</a></li><li><a href="#c2-5">認証・暗号化・ネットワーク</a></li><li><a href="#c2-6">データの連携:MSK Connect・Replicator・統合</a></li><li><a href="#c2-7">監視</a></li><li><a href="#c2-8">Kinesisとの違い</a></li></ul></li>
+<li><a href="#c3">3. ユースケース</a></li>
+<li><a href="#c4">4. 料金の考え方</a></li>
+<li><a href="#c5">5. 関連サービス</a></li>
+<li><a href="#c6">6. 試験・実務でのポイント</a></li>
+<li><a href="#c7">7. まとめ</a></li>
+</ol>
+</details>
+</nav>
 <section class="chapter">
 <h2 id="c1">1. サービス概要<a class="anchor" href="#c1" aria-label="この見出しへのリンク">#</a></h2>
-<p><strong>Amazon Managed Streaming for Apache Kafka (Amazon MSK)</strong>は、Apache Kafkaを使ったストリーミングアプリケーションのためのマネージドサービスです。AWSがクラスターの作成・管理を担い、既存のKafkaプロデューサーやコンシューマーを利用できます。</p>
-</section>
-
-<section class="chapter">
-<h2 id="c2">2. 主な機能・特徴<a class="anchor" href="#c2" aria-label="この見出しへのリンク">#</a></h2>
-<h3 id="c2-1">Kafkaの基本構成<a class="anchor" href="#c2-1" aria-label="この見出しへのリンク">#</a></h3>
-<ul>
-<li><strong>プロデューサー</strong>がイベントをトピックへ書き込む。</li>
-<li>トピックは複数の<strong>パーティション</strong>に分かれ、ブローカーに分散して保存される。</li>
-<li><strong>コンシューマーグループ</strong>の各コンシューマーがパーティションを分担して読み取る。</li>
-<li>オフセットで読み取り位置を管理し、保持期間内のレコードを再読込できる。</li>
-</ul>
+<p><strong>Amazon Managed Streaming for Apache Kafka (Amazon MSK)</strong>は、Apache Kafkaを使ったストリーミングアプリケーションのためのマネージドサービスです。AWSがクラスターの作成・更新・削除と、ブローカーの故障の検知・復旧を担い、既存のKafkaプロデューサーやコンシューマー、ツール、プラグインを、コードを変えずに使えます。MSKは、オープンソースのApache Kafkaを実行します。</p>
+<p>クラスターの構成要素は次のとおりです。</p>
+<div class="table-wrap"><table>
+<tr><th>要素</th><th>内容</th></tr>
+<tr><td>ブローカーノード</td><td>データを受け取り・保存・配信するKafkaのサーバー。クラスター作成時に、アベイラビリティーゾーン(AZ)ごとの台数を指定する(最小は1AZあたり1台)。AZごとに別々のVPCサブネットに置く</td></tr>
+<tr><td>メタデータの管理(ZooKeeper/KRaft)</td><td>ZooKeeperのノードをMSKが作る。新しいクラスターは、ZooKeeperの代わりにKafka自身が持つ<strong>KRaftコントローラー</strong>を使える(追加料金・追加の運用なし)</td></tr>
+<tr><td>プロデューサー・コンシューマー</td><td>データを書き込む・読み取るアプリ。Kafkaのデータプレーンの操作(トピックの作成を含む)は、Kafkaのクライアントで行う</td></tr>
+<tr><td>クラスター操作</td><td>クラスターの作成・削除・一覧・ブローカー数や種類の変更は、コンソール・CLI・APIで行う(コントロールプレーン)</td></tr>
+</table></div>
 <figure class="figure">
 <div class="fig-scroll">
 <svg viewBox="0 0 973 210" style="max-width:973px;min-width:778px" role="img" aria-label="図1 Amazon MSKのイベント処理。トピックのパーティションをコンシューマーグループで分担し、オフセットに基づいて読み取る。"><defs><marker id="dgservices-msk-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
@@ -100,27 +111,117 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <figcaption>図1 Amazon MSKのイベント処理。トピックのパーティションをコンシューマーグループで分担し、オフセットに基づいて読み取る。</figcaption>
 </figure>
 <p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
+</section>
 
-<h3 id="c2-2">利用形態と連携<a class="anchor" href="#c2-2" aria-label="この見出しへのリンク">#</a></h3>
-<p><strong>MSK Provisioned</strong>はブローカーの種類や数を選びます。<strong>MSK Serverless</strong>はブローカーの容量管理をAWSに任せます。MSK ConnectでKafka Connectコネクターを実行し、外部システムとのデータ連携もできます。MSK Replicatorはクラスター間のレプリケーションに使います。</p>
+<section class="chapter">
+<h2 id="c2">2. 主な機能・特徴<a class="anchor" href="#c2" aria-label="この見出しへのリンク">#</a></h2>
+<h3 id="c2-1">Kafkaの基本構成<a class="anchor" href="#c2-1" aria-label="この見出しへのリンク">#</a></h3>
+<ul>
+<li><strong>プロデューサー</strong>がイベントをトピックへ書き込む。</li>
+<li>トピックは複数の<strong>パーティション</strong>に分かれ、ブローカーに分散して保存される。各パーティションは、複数のブローカーに複製(レプリカ)され、そのうち1つが<strong>リーダー</strong>として読み書きを受ける。</li>
+<li><strong>コンシューマーグループ</strong>の各コンシューマーがパーティションを分担して読み取る。1つのパーティションは、同じグループの中の1つのコンシューマーだけが読む。</li>
+<li>オフセットで読み取り位置を管理し、保持期間内のレコードを再読込できる。メッセージは、読み取っても消えず、保持期間(またはサイズ)が過ぎると削除される。</li>
+<li>同じキー(パーティションキー)のレコードは、同じパーティションに入り、そのパーティション内では順序が保たれる。並列度は、パーティション数が上限になる。</li>
+</ul>
 
-<h3 id="c2-3">ストリーム処理サービスとの違い<a class="anchor" href="#c2-3" aria-label="この見出しへのリンク">#</a></h3>
-<p>MSKはKafka互換のイベントストリームを提供します。Kinesis Data StreamsはAWSネイティブなストリーム基盤で、Data Firehoseは処理済みデータを保存先へ配送するサービスです。Apache Flinkなどの処理エンジンは、ストリーム上のイベントを変換・集計する役割を担います。</p>
+<h3 id="c2-2">クラスターの種類:ProvisionedとServerless<a class="anchor" href="#c2-2" aria-label="この見出しへのリンク">#</a></h3>
+<div class="table-wrap"><table class="stack">
+<tr><th>項目</th><th>MSK Provisioned(Standardブローカー)</th><th>MSK Provisioned(Expressブローカー)</th><th>MSK Serverless</th></tr>
+<tr><td data-label="項目">容量の管理</td><td data-label="MSK Provisioned(Standardブローカー)">ブローカーの種類・数・ストレージを自分で決める</td><td data-label="MSK Provisioned(Expressブローカー)">ブローカーの種類・数を決める。ストレージは自動で伸縮(管理不要)</td><td data-label="MSK Serverless">容量はAWSが自動で増減する。ブローカーの管理も不要</td></tr>
+<tr><td data-label="項目">性能・スケール</td><td data-label="MSK Provisioned(Standardブローカー)">基準となるブローカー</td><td data-label="MSK Provisioned(Expressブローカー)">Standardより、1台あたり最大3倍のスループット、最大20倍速いスケール、90%速い復旧</td><td data-label="MSK Serverless">1クラスターあたり、書き込み最大200MBps・読み取り最大400MBps</td></tr>
+<tr><td data-label="項目">AZ</td><td data-label="MSK Provisioned(Standardブローカー)">2つまたは3つのAZ</td><td data-label="MSK Provisioned(Expressブローカー)">3つのAZのみ</td><td data-label="MSK Serverless">AWSが管理</td></tr>
+<tr><td data-label="項目">認証</td><td data-label="MSK Provisioned(Standardブローカー)">IAM・SASL/SCRAM・相互TLS・認証なし</td><td data-label="MSK Provisioned(Expressブローカー)">同左</td><td data-label="MSK Serverless"><strong>IAMのみ</strong>(KafkaのACLは非対応)</td></tr>
+<tr><td data-label="項目">課金</td><td data-label="MSK Provisioned(Standardブローカー)">ブローカーの時間+ストレージ</td><td data-label="MSK Provisioned(Expressブローカー)">ブローカーの時間+書き込みデータ量+ストレージ</td><td data-label="MSK Serverless">クラスター時間+パーティション時間+データ量(スループットベース)</td></tr>
+<tr><td data-label="項目">向いている場面</td><td data-label="MSK Provisioned(Standardブローカー)">設定を細かく制御したい、使い方が予測できる</td><td data-label="MSK Provisioned(Expressブローカー)">スケールを速く、運用を減らしたい</td><td data-label="MSK Serverless">負荷が読めない・変動が大きい、容量設計を省きたい</td></tr>
+</table></div>
+<p>Standardブローカーは、ブローカーの台数の上限が、1クラスターあたりZooKeeperのクラスターで30、KRaftのクラスターで60、1ブローカーのストレージは1GiB〜16,384GiBです。Standardブローカーのクラスターは、ストレージの自動拡張や、プロビジョンドのストレージスループットも使えます。既存のStandardブローカーのクラスターは、条件(Kafka 3.9でKRaft、3つのAZ)を満たせば、そのままExpressブローカーへアップグレードできます。</p>
+<p>MSK Serverlessは、1クラスターあたり、パーティション数(リーダー)が圧縮なしのトピックで2,400まで、クライアント接続が3,000まで、1パーティションあたりの書き込みが5MBps・読み取りが10MBpsまでなどの制限があります。保持期間に上限はありません。VPCからはAWS PrivateLinkで接続します。</p>
+
+<h3 id="c2-3">高可用性とレプリケーション<a class="anchor" href="#c2-3" aria-label="この見出しへのリンク">#</a></h3>
+<ul>
+<li><strong>3つのAZ</strong>にブローカーを配置する。レプリケーション係数(RF)は<strong>3以上</strong>にする(1だと、ローリング更新でパーティションがオフラインになることがあり、2だとデータを失うおそれがある)。</li>
+<li>最小同期レプリカ数(<code>min.insync.replicas</code>)は、RF−1以下にする。RFが3なら、2にして、レプリカが1つ止まっても書き込みを続けられるようにする。RFと同じ値にすると、更新中に書き込めなくなる。</li>
+<li>プロデューサーの <code>acks=all</code> と組み合わせると、同期レプリカ全員に書けたことを確認してから応答を返す。</li>
+<li>ブローカーが故障すると、MSKが検知して置き換え、可能なら古いブローカーのストレージを再利用する。復旧後も、クライアントは同じブローカーのIPアドレスで通信を続けられる。クライアントの接続先には、各AZのブローカーを少なくとも1台ずつ指定する。</li>
+</ul>
+
+<h3 id="c2-4">ストレージ<a class="anchor" href="#c2-4" aria-label="この見出しへのリンク">#</a></h3>
+<ul>
+<li><strong>EBSのストレージ</strong>(Standardブローカー):ブローカーごとにサイズを指定する。<code>KafkaDataLogsDiskUsed</code> が85%に達したら、ストレージの自動拡張(Auto scaling)・手動での拡張、保持期間の短縮、不要なトピックの削除を行う。</li>
+<li><strong>階層型ストレージ(Tiered storage)</strong>:Standardブローカーで、保持期間を過ぎたデータを自動で低コストなストレージ階層へ移し、ほぼ無制限に保存できる。ブローカーを増やさずに、長期間の保持ができる。低コスト側の最小保持期間は3日。コンパクションされたトピックは非対応で、クラスターのバージョンはKafka 3.6.0以上(または2.8.2.tiered)が必要。</li>
+<li>保持期間・サイズは、クラスター単位(<code>log.retention.hours</code> など)とトピック単位(<code>retention.ms</code> など)で設定でき、トピック単位が優先される。</li>
+</ul>
+
+<h3 id="c2-5">認証・暗号化・ネットワーク<a class="anchor" href="#c2-5" aria-label="この見出しへのリンク">#</a></h3>
+<div class="table-wrap"><table>
+<tr><th>方式</th><th>内容</th></tr>
+<tr><td><strong>IAMアクセスコントロール</strong></td><td>認証と認可の両方を、IAMのポリシーで行う(トピックの読み書き、グループなどの権限を、IAMポリシーで許可)。Java・Java以外のクライアントで使える。ポートは9098。MSK Serverlessは必須。IAMを使うと、KafkaのACLは、IAMの認可に影響しない</td></tr>
+<tr><td>SASL/SCRAM</td><td>ユーザー名とパスワードを、<a href="secrets-manager.html">Secrets Manager</a>に保存して使う。SCRAM-SHA-512のみ。シークレットの名前は <code>AmazonMSK_</code> で始め、KMSのカスタマーマネージドキーで暗号化する(既定のキーは不可)。1クラスター最大1,000ユーザー。認可は、KafkaのACLで行う</td></tr>
+<tr><td>相互TLS(mTLS)</td><td>クライアント証明書で認証する。証明書は、<a href="private-ca.html">AWS Private CA</a>で発行する。認可は、KafkaのACLで行う</td></tr>
+<tr><td>認証なし</td><td>VPC内のセキュリティグループだけで制御する(非推奨)</td></tr>
+</table></div>
+<ul>
+<li><strong>保管時の暗号化</strong>:常に暗号化される。KMSのキーを指定でき、指定しないと、AWS管理のキーが使われる。</li>
+<li><strong>転送中の暗号化</strong>:TLS 1.2が既定。クライアントとブローカー間は、「TLSのみ」(既定)・「TLSと平文」・「平文のみ」から選ぶ。ブローカー間の通信も、既定で暗号化される。</li>
+<li><strong>ネットワーク</strong>:既定では、クラスターと同じVPCのクライアントだけが接続できる。別のVPCやオンプレミスからは、VPCピアリング・Transit Gateway・VPN・Direct Connect、またはAWS PrivateLinkを使った<strong>マルチVPCのプライベート接続</strong>(別のアカウントを含む)を使う。インターネットからのアクセスは、「パブリックアクセス」を有効にする(それ専用のポートと認証が必要)。</li>
+<li>セキュリティグループで、クライアントからのインバウンドを許可する。</li>
+</ul>
+
+<h3 id="c2-6">データの連携:MSK Connect・Replicator・統合<a class="anchor" href="#c2-6" aria-label="この見出しへのリンク">#</a></h3>
+<ul>
+<li><strong>MSK Connect</strong>:Kafka Connectのコネクターをマネージドで動かす。<strong>ソースコネクター</strong>は外部システム(データベース・ファイルなど)からトピックへ、<strong>シンクコネクター</strong>はトピックから外部(S3・OpenSearchなど)へデータを移す。Debeziumなどのサードパーティ製のコネクターも、コード変更なしで使える。ワーカーの自動スケールと、失敗したタスクの自動再起動がある。外部システムへは、PrivateLinkで接続する。</li>
+<li><strong>MSK Replicator</strong>:MSKクラスター間で、データ・コンシューマーグループのオフセット・トピックの設定・ACLを、非同期で複製する。リージョンをまたぐ(CRR)ことも、同じリージョン(SRR)も可能。マルチリージョンの冗長化、データの集約、オンプレミスなどのKafkaからの移行に使う。コード不要で、自動でスケールする。MSKクラスター間の複製では、複製元と複製先が同じアカウントにある必要がある。</li>
+<li><strong>データ配信</strong>:トピックのデータを、コードなしで、S3やS3 Tables(Apache Iceberg)へ配信する機能がある。</li>
+<li><a href="lambda.html">Lambda</a>:イベントソースマッピングが、トピックをポーリングして、関数を呼び出す。<a href="data-firehose.html">Data Firehose</a>・<a href="managed-flink.html">Managed Service for Apache Flink</a>・<a href="athena.html">Athena</a>・<a href="redshift.html">Redshift</a>・EventBridge Pipesとも連携する。AWS Glue Schema Registryで、スキーマを管理できる。</li>
+</ul>
+
+<h3 id="c2-7">監視<a class="anchor" href="#c2-7" aria-label="この見出しへのリンク">#</a></h3>
+<ul>
+<li>KafkaのメトリクスがCloudWatchに送られる。ブローカーのCPU(<code>CpuUser</code>+<code>CpuSystem</code>)は、<strong>60%未満</strong>を保つのが推奨(障害・パッチ・ローリング更新に備える余裕)。メモリは <code>HeapMemoryAfterGC</code> を60%以下に。ディスクは <code>KafkaDataLogsDiskUsed</code> を85%未満に。</li>
+<li>コンシューマーの遅れ(ラグ)も監視する。MSKのコンシューマーラグのメトリクスで、遅れが増えていないか確認する。</li>
+<li>Prometheusによるオープンモニタリングでも、メトリクスを取得できる。ブローカーのログは、CloudWatch Logs・S3・Data Firehoseに出力できる。</li>
+<li>Standardブローカーでは、ストレージが上限に近づくと、コンソール・Health Dashboard・EventBridge・メールにアラートが届く。</li>
+<li>1ブローカーあたりのパーティション数には、推奨値がある(例えば、m5.large・m7g.large で1,000、2xlargeで2,000、4xlarge以上で4,000)。超えると、設定の更新などができなくなる。</li>
+</ul>
+
+<h3 id="c2-8">Kinesisとの違い<a class="anchor" href="#c2-8" aria-label="この見出しへのリンク">#</a></h3>
+<div class="table-wrap"><table>
+<tr><th>観点</th><th>Amazon MSK</th><th><a href="kinesis.html">Kinesis Data Streams</a></th></tr>
+<tr><td>プロトコル・API</td><td>Apache Kafka(オープンソース)互換</td><td>AWS独自のAPI</td></tr>
+<tr><td>既存のKafkaアプリ</td><td>コード変更なしで移行できる</td><td>書き換えが必要</td></tr>
+<tr><td>データの単位</td><td>トピック・パーティション</td><td>ストリーム・シャード</td></tr>
+<tr><td>容量の考え方</td><td>ブローカー・ストレージ(またはServerless)</td><td>シャード(またはオンデマンド)</td></tr>
+<tr><td>保持</td><td>設定による。階層型ストレージで、ほぼ無制限</td><td>既定24時間、最大365日</td></tr>
+<tr><td>AWSとの統合</td><td>VPC内に置く。Lambda・Firehose・Flinkなどと連携</td><td>Lambda・Firehose・Flinkなどと深く統合。VPC内の配置は不要</td></tr>
+<tr><td>選ぶ場面</td><td>Kafka互換が必須、既存のエコシステムを使う、細かい設定が必要</td><td>AWSのネイティブな統合・運用の少なさを優先する</td></tr>
+</table></div>
+<p>Data Firehoseは、保存先への配送サービスで、MSKやKinesisの代わりではありません。Apache Flinkなどの処理エンジンは、ストリーム上のイベントを変換・集計する役割を担います。</p>
 </section>
 
 <section class="chapter">
 <h2 id="c3">3. ユースケース<a class="anchor" href="#c3" aria-label="この見出しへのリンク">#</a></h2>
 <ul>
-<li>Kafkaを利用する既存アプリケーションのストリーミング処理。</li>
+<li>Kafkaを利用する既存アプリケーションのストリーミング処理(オンプレミスのKafkaからの移行)。</li>
 <li>イベントを複数のコンシューマーへ配信し、それぞれで独立して処理する。</li>
-<li>Kafka Connectを使ったデータソース・保存先との連携。</li>
+<li>Kafka Connectを使ったデータソース・保存先との連携(データベースの変更ログの取り込み、S3・OpenSearchへの書き出し)。</li>
 <li>保持期間内のイベントを再生して、障害後の処理をやり直す。</li>
+<li>MSK Replicatorで、別のリージョンにストリームを複製し、リージョン障害に備える。</li>
+<li>変動の大きい負荷を、MSK Serverlessで容量設計なしに受ける。</li>
 </ul>
 </section>
 
 <section class="chapter">
 <h2 id="c4">4. 料金の考え方<a class="anchor" href="#c4" aria-label="この見出しへのリンク">#</a></h2>
-<p>Provisionedはブローカーとストレージなどの稼働、Serverlessは利用量などが課金要因です。データ転送、MSK ConnectやReplicator、連携先サービスの料金も考慮します。保持期間・パーティション数・複製数がストレージ量や処理能力に影響します。</p>
+<p>クラスターの種類によって、課金の要素が違います。米国東部(バージニア北部)の例では、次のとおりです。</p>
+<div class="table-wrap"><table>
+<tr><th>種類</th><th>主な課金要素(例)</th></tr>
+<tr><td>Standardブローカー</td><td>ブローカーの時間料金(kafka.m7g.largeで1時間あたり0.204USD)、ストレージ(1GB月あたり0.10USD)、プロビジョンドのストレージスループット(任意)、低コストの階層型ストレージ(1GB月あたり0.060USDと、取り出したデータ量)</td></tr>
+<tr><td>Expressブローカー</td><td>ブローカーの時間料金、書き込んだデータ量(1GBあたり0.01USD)、ストレージ(1GB月あたり0.10USD)</td></tr>
+<tr><td>Serverless</td><td>クラスターの時間(1時間あたり0.75USD)、パーティションの時間(1時間あたり0.0015USD)、書き込み(1GBあたり0.10USD)・読み取り(1GBあたり0.05USD)のデータ量、ストレージ</td></tr>
+<tr><td>MSK Connect</td><td>MCU(1vCPU・4GBメモリ)の時間料金(1時間あたり0.11USD)</td></tr>
+<tr><td>MSK Replicator</td><td>Replicatorの時間料金と、処理したデータ量、リージョン間のデータ転送(同じリージョンは不要)</td></tr>
+</table></div>
+<p>プライベート接続(マルチVPC)、データ転送、連携先のサービスの料金も別にかかります。保持期間・パーティション数・複製数が、ストレージ量や処理能力に影響します。料金は、公式の料金ページで最新の値を確認してください。</p>
 </section>
 
 <section class="chapter">
@@ -128,61 +229,121 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <ul>
 <li><a href="kinesis.html">Amazon Kinesis</a>:AWSネイティブなストリーミングデータ処理</li>
 <li><a href="data-firehose.html">Amazon Data Firehose</a>:ストリームを保存先へ管理不要で配送</li>
-<li><a href="glue.html">AWS Glue</a>:ストリームETLとData Catalog</li>
+<li><a href="managed-flink.html">Managed Service for Apache Flink</a>:ストリーム上のイベントの変換・集計</li>
+<li><a href="glue.html">AWS Glue</a>:ストリームETLとData Catalog、Schema Registry</li>
 <li><a href="emr.html">Amazon EMR</a>:Sparkなどによる大規模分散処理</li>
 <li><a href="mwaa.html">Amazon MWAA</a>:データパイプラインのオーケストレーション</li>
+<li><a href="lambda.html">AWS Lambda</a>:トピックのイベントを処理するコンシューマー</li>
+<li><a href="s3.html">Amazon S3</a>・<a href="opensearch.html">Amazon OpenSearch Service</a>:MSK Connectなどの書き出し先</li>
+<li><a href="iam.html">AWS IAM</a>:IAMアクセスコントロール。<a href="secrets-manager.html">Secrets Manager</a>・<a href="private-ca.html">AWS Private CA</a>:SCRAM・mTLSの認証</li>
+<li><a href="kms.html">AWS KMS</a>:保管時の暗号化</li>
+<li><a href="vpc.html">Amazon VPC</a>:クラスターを置くネットワーク。<a href="transit-gateway.html">Transit Gateway</a>・<a href="direct-connect.html">Direct Connect</a>・<a href="site-to-site-vpn.html">Site-to-Site VPN</a>:VPC外・オンプレミスからの接続</li>
+<li><a href="cloudwatch.html">Amazon CloudWatch</a>:メトリクスとアラーム</li>
+<li>関連する用語:<a href="../terms/messaging-comparison.html">メッセージング・イベントサービスの選び方</a>、<a href="../terms/data-engineering-basics.html">データエンジニアリングの基礎</a></li>
 </ul>
 </section>
 
 <section class="chapter">
 <h2 id="c6">6. 試験・実務でのポイント<a class="anchor" href="#c6" aria-label="この見出しへのリンク">#</a></h2>
-<div class="point"><ul>
-<li>Apache Kafka互換性を保ったマネージドストリーミング → <strong>Amazon MSK</strong>。</li>
-<li>保持期間内にオフセットを戻して再読込できる。再処理時の重複や冪等性も設計する。</li>
-<li>スループットを高めるにはパーティション数とコンシューマー並列度を検討する。</li>
-<li>運用するKafkaクラスター → Provisioned。ブローカー管理を任せる → Serverless。</li>
+<div class="point">
+<h4>選び方</h4>
+<ul>
+<li>Apache Kafka互換性を保ったマネージドストリーミング → <strong>Amazon MSK</strong>。AWSのネイティブなストリーム → Kinesis Data Streams。</li>
+<li>運用するKafkaクラスターで設定を細かく制御 → Provisioned。ブローカー管理をなくしたい・負荷が読めない → <strong>Serverless</strong>。スケールを速く・ストレージを管理したくない → <strong>Expressブローカー</strong>。</li>
+<li>MSK ServerlessはIAMの認証だけ。他の認証(SCRAM・mTLS)が必要 → Provisioned。</li>
 <li>MSKはストリーム基盤、Data Firehoseは配送、Glue/Flinkは変換処理という役割を区別する。</li>
-</ul></div>
+</ul>
+<h4>設計</h4>
+<ul>
+<li>スループットを高めるにはパーティション数とコンシューマー並列度を検討する。1パーティションは、グループ内の1つのコンシューマーだけが読む。</li>
+<li>高可用性 → <strong>3AZ・レプリケーション係数3・min.insync.replicas 2</strong>、プロデューサーは <code>acks=all</code>。</li>
+<li>保持期間内にオフセットを戻して再読込できる。再処理時の重複や冪等性も設計する。</li>
+<li>長期保存でブローカーを増やしたくない → <strong>階層型ストレージ</strong>(Standardブローカー)。</li>
+<li>データベースやS3との連携をコードなしで → <strong>MSK Connect</strong>。別リージョンへの複製・移行 → <strong>MSK Replicator</strong>。</li>
+</ul>
+<h4>セキュリティ・接続</h4>
+<ul>
+<li>IAMで認証・認可をまとめたい → <strong>IAMアクセスコントロール</strong>。パスワード認証 → SASL/SCRAM(Secrets Manager。キーは自分のKMSキー)。証明書認証 → 相互TLS(Private CA)。</li>
+<li>データは常に保管時に暗号化される。転送中は、既定でTLS(クライアントとブローカー間・ブローカー間)。</li>
+<li>別のVPC・別のアカウント・オンプレミスのクライアントから接続 → VPCピアリング・Transit Gateway・VPN・Direct Connect、またはマルチVPCのプライベート接続(PrivateLink)。インターネット経由は、パブリックアクセス(非推奨・要認証)。</li>
+</ul>
+<h4>運用</h4>
+<ul>
+<li>CPU使用率は60%未満、ディスクは85%でアラーム。ディスクが足りない → ストレージの自動拡張、保持期間の短縮、不要なトピックの削除。</li>
+<li>コンシューマーの遅れ(ラグ)が増えたら、コンシューマーの数・処理を見直す。パーティション数が上限(コンシューマー数の上限)になる。</li>
+<li>1ブローカーのパーティション数が多すぎると、設定の更新ができなくなる。パーティションを増やしすぎない。</li>
+</ul>
+</div>
 </section>
 
 <section class="chapter">
 <h2 id="c7">7. まとめ<a class="anchor" href="#c7" aria-label="この見出しへのリンク">#</a></h2>
 <ul>
-<li>MSKはApache Kafka互換のストリーミングサービス。</li>
+<li>MSKはApache Kafka互換のストリーミングサービス。コードを変えずに、既存のKafkaアプリを使える。</li>
 <li>トピック・パーティション・オフセットでイベントを保持し、複数のコンシューマーが処理する。</li>
-<li>ProvisionedとServerless、Kafka Connect、Replicatorを要件に合わせて使う。</li>
+<li>Provisioned(Standard・Express)とServerlessを、運用の手間と負荷の読みやすさで選ぶ。</li>
+<li>高可用性は、3AZ・RF3・minISR2。認証はIAM・SCRAM・mTLS、暗号化は常に有効。</li>
+<li>MSK Connect・Replicator・Lambda・Firehose・Flinkで、データの入出力と処理をつなぐ。Kinesisは、AWSネイティブな別の選択肢。</li>
 </ul>
 </section>
 <section class="chapter graph-chapter">
 <h2>このページのつながり</h2>
 <details class="graph">
-<summary>つながり図を開く(リンク先 5件・リンク元 5件)</summary>
+<summary>つながり図を開く(リンク先 22件・リンク元 2件)</summary>
 <figure class="figure">
 <div class="fig-scroll">
-<svg viewBox="0 0 784 186" style="max-width:784px;min-width:600px" role="img" aria-label="Amazon MSKとリンクでつながるページの図"><defs><marker id="gr-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
-<path class="gr-line" d="M230,45 C265.0,45 265.0,105 300,105" marker-end="url(#gr-arrow)"/>
-<a href="../services/keyspaces.html"><title>サービス:Amazon Keyspaces</title><rect x="0" y="34" width="230" height="22" rx="11" class="gr-services"/><text x="10" y="50" class="gr-t">Amazon Keyspaces</text></a>
-<path class="gr-line" d="M230,75 C265.0,75 265.0,105 300,105" marker-end="url(#gr-arrow)"/>
-<a href="../services/managed-flink.html"><title>サービス:Amazon Managed Service for Apache Flink</title><rect x="0" y="64" width="230" height="22" rx="11" class="gr-services"/><text x="10" y="80" class="gr-t">Amazon Managed Service fo…</text></a>
-<path class="gr-line" d="M230,105 C265.0,105 265.0,105 300,105" marker-end="url(#gr-arrow)"/>
-<a href="../services/redshift.html"><title>サービス:Amazon Redshift</title><rect x="0" y="94" width="230" height="22" rx="11" class="gr-services"/><text x="10" y="110" class="gr-t">Amazon Redshift</text></a>
-<path class="gr-line" d="M230,135 C265.0,135 265.0,105 300,105" marker-end="url(#gr-arrow)"/>
-<a href="../terms/data-store-selection.html"><title>用語:データストアの選び方</title><rect x="0" y="124" width="230" height="22" rx="11" class="gr-terms"/><text x="10" y="140" class="gr-t">データストアの選び方</text></a>
-<path class="gr-line" d="M230,165 C265.0,165 265.0,105 300,105" marker-end="url(#gr-arrow)"/>
-<a href="../terms/data-engineering-basics.html"><title>用語:データパイプラインの基礎</title><rect x="0" y="154" width="230" height="22" rx="11" class="gr-terms"/><text x="10" y="170" class="gr-t">データパイプラインの基礎</text></a>
-<path class="gr-line" d="M480,105 C515.0,105 515.0,45 550,45" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
-<a href="../services/glue.html"><title>サービス:AWS Glue</title><rect x="550" y="34" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="50" class="gr-t">AWS Glue</text></a>
-<path class="gr-line" d="M480,105 C515.0,105 515.0,75 550,75" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
-<a href="../services/data-firehose.html"><title>サービス:Amazon Data Firehose</title><rect x="550" y="64" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="80" class="gr-t">Amazon Data Firehose</text></a>
-<path class="gr-line" d="M480,105 C515.0,105 515.0,105 550,105" marker-end="url(#gr-arrow)"/>
-<a href="../services/emr.html"><title>サービス:Amazon EMR</title><rect x="550" y="94" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="110" class="gr-t">Amazon EMR</text></a>
-<path class="gr-line" d="M480,105 C515.0,105 515.0,135 550,135" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
-<a href="../services/kinesis.html"><title>サービス:Amazon Kinesis</title><rect x="550" y="124" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="140" class="gr-t">Amazon Kinesis</text></a>
-<path class="gr-line" d="M480,105 C515.0,105 515.0,165 550,165" marker-end="url(#gr-arrow)"/>
-<a href="../services/mwaa.html"><title>サービス:Amazon MWAA</title><rect x="550" y="154" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="170" class="gr-t">Amazon MWAA</text></a>
-<rect x="300" y="85" width="180" height="40" rx="12" class="gr-me"/><text x="390" y="110" text-anchor="middle" class="gr-tb">Amazon MSK</text>
-<text x="115" y="14" text-anchor="middle" class="gr-h">リンク元(5)</text>
-<text x="665" y="14" text-anchor="middle" class="gr-h">リンク先(5)</text>
+<svg viewBox="0 0 784 696" style="max-width:784px;min-width:600px" role="img" aria-label="Amazon MSKとリンクでつながるページの図"><defs><marker id="gr-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
+<path class="gr-line" d="M230,345 C265.0,345 265.0,360 300,360" marker-end="url(#gr-arrow)"/>
+<a href="../services/keyspaces.html"><title>サービス:Amazon Keyspaces</title><rect x="0" y="334" width="230" height="22" rx="11" class="gr-services"/><text x="10" y="350" class="gr-t">Amazon Keyspaces</text></a>
+<path class="gr-line" d="M230,375 C265.0,375 265.0,360 300,360" marker-end="url(#gr-arrow)"/>
+<a href="../terms/data-store-selection.html"><title>用語:データストアの選び方</title><rect x="0" y="364" width="230" height="22" rx="11" class="gr-terms"/><text x="10" y="380" class="gr-t">データストアの選び方</text></a>
+<path class="gr-line" d="M480,360 C515.0,360 515.0,45 550,45" marker-end="url(#gr-arrow)"/>
+<a href="../services/direct-connect.html"><title>サービス:AWS Direct Connect</title><rect x="550" y="34" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="50" class="gr-t">AWS Direct Connect</text></a>
+<path class="gr-line" d="M480,360 C515.0,360 515.0,75 550,75" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
+<a href="../services/glue.html"><title>サービス:AWS Glue</title><rect x="550" y="64" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="80" class="gr-t">AWS Glue</text></a>
+<path class="gr-line" d="M480,360 C515.0,360 515.0,105 550,105" marker-end="url(#gr-arrow)"/>
+<a href="../services/iam.html"><title>サービス:AWS IAM</title><rect x="550" y="94" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="110" class="gr-t">AWS IAM</text></a>
+<path class="gr-line" d="M480,360 C515.0,360 515.0,135 550,135" marker-end="url(#gr-arrow)"/>
+<a href="../services/kms.html"><title>サービス:AWS KMS</title><rect x="550" y="124" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="140" class="gr-t">AWS KMS</text></a>
+<path class="gr-line" d="M480,360 C515.0,360 515.0,165 550,165" marker-end="url(#gr-arrow)"/>
+<a href="../services/lambda.html"><title>サービス:AWS Lambda</title><rect x="550" y="154" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="170" class="gr-t">AWS Lambda</text></a>
+<path class="gr-line" d="M480,360 C515.0,360 515.0,195 550,195" marker-end="url(#gr-arrow)"/>
+<a href="../services/private-ca.html"><title>サービス:AWS Private CA</title><rect x="550" y="184" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="200" class="gr-t">AWS Private CA</text></a>
+<path class="gr-line" d="M480,360 C515.0,360 515.0,225 550,225" marker-end="url(#gr-arrow)"/>
+<a href="../services/secrets-manager.html"><title>サービス:AWS Secrets Manager</title><rect x="550" y="214" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="230" class="gr-t">AWS Secrets Manager</text></a>
+<path class="gr-line" d="M480,360 C515.0,360 515.0,255 550,255" marker-end="url(#gr-arrow)"/>
+<a href="../services/site-to-site-vpn.html"><title>サービス:AWS Site-to-Site VPN</title><rect x="550" y="244" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="260" class="gr-t">AWS Site-to-Site VPN</text></a>
+<path class="gr-line" d="M480,360 C515.0,360 515.0,285 550,285" marker-end="url(#gr-arrow)"/>
+<a href="../services/transit-gateway.html"><title>サービス:AWS Transit Gateway</title><rect x="550" y="274" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="290" class="gr-t">AWS Transit Gateway</text></a>
+<path class="gr-line" d="M480,360 C515.0,360 515.0,315 550,315" marker-end="url(#gr-arrow)"/>
+<a href="../services/athena.html"><title>サービス:Amazon Athena</title><rect x="550" y="304" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="320" class="gr-t">Amazon Athena</text></a>
+<path class="gr-line" d="M480,360 C515.0,360 515.0,345 550,345" marker-end="url(#gr-arrow)"/>
+<a href="../services/cloudwatch.html"><title>サービス:Amazon CloudWatch</title><rect x="550" y="334" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="350" class="gr-t">Amazon CloudWatch</text></a>
+<path class="gr-line" d="M480,360 C515.0,360 515.0,375 550,375" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
+<a href="../services/data-firehose.html"><title>サービス:Amazon Data Firehose</title><rect x="550" y="364" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="380" class="gr-t">Amazon Data Firehose</text></a>
+<path class="gr-line" d="M480,360 C515.0,360 515.0,405 550,405" marker-end="url(#gr-arrow)"/>
+<a href="../services/emr.html"><title>サービス:Amazon EMR</title><rect x="550" y="394" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="410" class="gr-t">Amazon EMR</text></a>
+<path class="gr-line" d="M480,360 C515.0,360 515.0,435 550,435" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
+<a href="../services/kinesis.html"><title>サービス:Amazon Kinesis</title><rect x="550" y="424" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="440" class="gr-t">Amazon Kinesis</text></a>
+<path class="gr-line" d="M480,360 C515.0,360 515.0,465 550,465" marker-end="url(#gr-arrow)"/>
+<a href="../services/mwaa.html"><title>サービス:Amazon MWAA</title><rect x="550" y="454" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="470" class="gr-t">Amazon MWAA</text></a>
+<path class="gr-line" d="M480,360 C515.0,360 515.0,495 550,495" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
+<a href="../services/managed-flink.html"><title>サービス:Amazon Managed Service for Apache Flink</title><rect x="550" y="484" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="500" class="gr-t">Amazon Managed Service fo…</text></a>
+<path class="gr-line" d="M480,360 C515.0,360 515.0,525 550,525" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
+<a href="../services/opensearch.html"><title>サービス:Amazon OpenSearch Service</title><rect x="550" y="514" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="530" class="gr-t">Amazon OpenSearch Service</text></a>
+<path class="gr-line" d="M480,360 C515.0,360 515.0,555 550,555" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
+<a href="../services/redshift.html"><title>サービス:Amazon Redshift</title><rect x="550" y="544" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="560" class="gr-t">Amazon Redshift</text></a>
+<path class="gr-line" d="M480,360 C515.0,360 515.0,585 550,585" marker-end="url(#gr-arrow)"/>
+<a href="../services/s3.html"><title>サービス:Amazon S3</title><rect x="550" y="574" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="590" class="gr-t">Amazon S3</text></a>
+<path class="gr-line" d="M480,360 C515.0,360 515.0,615 550,615" marker-end="url(#gr-arrow)"/>
+<a href="../services/vpc.html"><title>サービス:Amazon VPC</title><rect x="550" y="604" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="620" class="gr-t">Amazon VPC</text></a>
+<path class="gr-line" d="M480,360 C515.0,360 515.0,645 550,645" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
+<a href="../terms/data-engineering-basics.html"><title>用語:データパイプラインの基礎</title><rect x="550" y="634" width="230" height="22" rx="11" class="gr-terms"/><text x="560" y="650" class="gr-t">データパイプラインの基礎</text></a>
+<path class="gr-line" d="M480,360 C515.0,360 515.0,675 550,675" marker-end="url(#gr-arrow)"/>
+<a href="../terms/messaging-comparison.html"><title>用語:メッセージングサービスの選び方</title><rect x="550" y="664" width="230" height="22" rx="11" class="gr-terms"/><text x="560" y="680" class="gr-t">メッセージングサービスの選び方</text></a>
+<rect x="300" y="340" width="180" height="40" rx="12" class="gr-me"/><text x="390" y="365" text-anchor="middle" class="gr-tb">Amazon MSK</text>
+<text x="115" y="14" text-anchor="middle" class="gr-h">リンク元(2)</text>
+<text x="665" y="14" text-anchor="middle" class="gr-h">リンク先(22)</text>
 </svg>
 </div>
 <figcaption>左はこのページへリンクしているページ、右はこのページからリンクしているページ(両向きの矢印は互いにリンク)。名前を押すとそのページへ移動します。<span class="gr-key gr-key-services">サービス</span><span class="gr-key gr-key-terms">用語</span><span class="gr-key gr-key-usecases">運用シナリオ</span></figcaption>

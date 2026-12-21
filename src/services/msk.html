@@ -1,21 +1,18 @@
 <!-- title: Amazon MSK -->
 <!-- category: 分析 -->
 <!-- lead: Apache Kafka互換のストリーミング基盤をマネージドで利用するサービス -->
-<!-- verified: 2026-11-07 -->
+<!-- verified: 2026-12-22 -->
 <section class="chapter">
 <h2>1. サービス概要</h2>
-<p><strong>Amazon Managed Streaming for Apache Kafka (Amazon MSK)</strong>は、Apache Kafkaを使ったストリーミングアプリケーションのためのマネージドサービスです。AWSがクラスターの作成・管理を担い、既存のKafkaプロデューサーやコンシューマーを利用できます。</p>
-</section>
-
-<section class="chapter">
-<h2>2. 主な機能・特徴</h2>
-<h3>Kafkaの基本構成</h3>
-<ul>
-<li><strong>プロデューサー</strong>がイベントをトピックへ書き込む。</li>
-<li>トピックは複数の<strong>パーティション</strong>に分かれ、ブローカーに分散して保存される。</li>
-<li><strong>コンシューマーグループ</strong>の各コンシューマーがパーティションを分担して読み取る。</li>
-<li>オフセットで読み取り位置を管理し、保持期間内のレコードを再読込できる。</li>
-</ul>
+<p><strong>Amazon Managed Streaming for Apache Kafka (Amazon MSK)</strong>は、Apache Kafkaを使ったストリーミングアプリケーションのためのマネージドサービスです。AWSがクラスターの作成・更新・削除と、ブローカーの故障の検知・復旧を担い、既存のKafkaプロデューサーやコンシューマー、ツール、プラグインを、コードを変えずに使えます。MSKは、オープンソースのApache Kafkaを実行します。</p>
+<p>クラスターの構成要素は次のとおりです。</p>
+<div class="table-wrap"><table>
+<tr><th>要素</th><th>内容</th></tr>
+<tr><td>ブローカーノード</td><td>データを受け取り・保存・配信するKafkaのサーバー。クラスター作成時に、アベイラビリティーゾーン(AZ)ごとの台数を指定する(最小は1AZあたり1台)。AZごとに別々のVPCサブネットに置く</td></tr>
+<tr><td>メタデータの管理(ZooKeeper/KRaft)</td><td>ZooKeeperのノードをMSKが作る。新しいクラスターは、ZooKeeperの代わりにKafka自身が持つ<strong>KRaftコントローラー</strong>を使える(追加料金・追加の運用なし)</td></tr>
+<tr><td>プロデューサー・コンシューマー</td><td>データを書き込む・読み取るアプリ。Kafkaのデータプレーンの操作(トピックの作成を含む)は、Kafkaのクライアントで行う</td></tr>
+<tr><td>クラスター操作</td><td>クラスターの作成・削除・一覧・ブローカー数や種類の変更は、コンソール・CLI・APIで行う(コントロールプレーン)</td></tr>
+</table></div>
 <figure class="figure" data-diagram>
 grid 170 80
 node prod 0 0.6 blue "プロデューサー" "イベントを送る"
@@ -30,27 +27,117 @@ edge c1 out
 edge c2 out
 <figcaption>図1 Amazon MSKのイベント処理。トピックのパーティションをコンシューマーグループで分担し、オフセットに基づいて読み取る。</figcaption>
 </figure>
+</section>
 
-<h3>利用形態と連携</h3>
-<p><strong>MSK Provisioned</strong>はブローカーの種類や数を選びます。<strong>MSK Serverless</strong>はブローカーの容量管理をAWSに任せます。MSK ConnectでKafka Connectコネクターを実行し、外部システムとのデータ連携もできます。MSK Replicatorはクラスター間のレプリケーションに使います。</p>
+<section class="chapter">
+<h2>2. 主な機能・特徴</h2>
+<h3>Kafkaの基本構成</h3>
+<ul>
+<li><strong>プロデューサー</strong>がイベントをトピックへ書き込む。</li>
+<li>トピックは複数の<strong>パーティション</strong>に分かれ、ブローカーに分散して保存される。各パーティションは、複数のブローカーに複製(レプリカ)され、そのうち1つが<strong>リーダー</strong>として読み書きを受ける。</li>
+<li><strong>コンシューマーグループ</strong>の各コンシューマーがパーティションを分担して読み取る。1つのパーティションは、同じグループの中の1つのコンシューマーだけが読む。</li>
+<li>オフセットで読み取り位置を管理し、保持期間内のレコードを再読込できる。メッセージは、読み取っても消えず、保持期間(またはサイズ)が過ぎると削除される。</li>
+<li>同じキー(パーティションキー)のレコードは、同じパーティションに入り、そのパーティション内では順序が保たれる。並列度は、パーティション数が上限になる。</li>
+</ul>
 
-<h3>ストリーム処理サービスとの違い</h3>
-<p>MSKはKafka互換のイベントストリームを提供します。Kinesis Data StreamsはAWSネイティブなストリーム基盤で、Data Firehoseは処理済みデータを保存先へ配送するサービスです。Apache Flinkなどの処理エンジンは、ストリーム上のイベントを変換・集計する役割を担います。</p>
+<h3>クラスターの種類:ProvisionedとServerless</h3>
+<div class="table-wrap"><table>
+<tr><th>項目</th><th>MSK Provisioned(Standardブローカー)</th><th>MSK Provisioned(Expressブローカー)</th><th>MSK Serverless</th></tr>
+<tr><td>容量の管理</td><td>ブローカーの種類・数・ストレージを自分で決める</td><td>ブローカーの種類・数を決める。ストレージは自動で伸縮(管理不要)</td><td>容量はAWSが自動で増減する。ブローカーの管理も不要</td></tr>
+<tr><td>性能・スケール</td><td>基準となるブローカー</td><td>Standardより、1台あたり最大3倍のスループット、最大20倍速いスケール、90%速い復旧</td><td>1クラスターあたり、書き込み最大200MBps・読み取り最大400MBps</td></tr>
+<tr><td>AZ</td><td>2つまたは3つのAZ</td><td>3つのAZのみ</td><td>AWSが管理</td></tr>
+<tr><td>認証</td><td>IAM・SASL/SCRAM・相互TLS・認証なし</td><td>同左</td><td><strong>IAMのみ</strong>(KafkaのACLは非対応)</td></tr>
+<tr><td>課金</td><td>ブローカーの時間+ストレージ</td><td>ブローカーの時間+書き込みデータ量+ストレージ</td><td>クラスター時間+パーティション時間+データ量(スループットベース)</td></tr>
+<tr><td>向いている場面</td><td>設定を細かく制御したい、使い方が予測できる</td><td>スケールを速く、運用を減らしたい</td><td>負荷が読めない・変動が大きい、容量設計を省きたい</td></tr>
+</table></div>
+<p>Standardブローカーは、ブローカーの台数の上限が、1クラスターあたりZooKeeperのクラスターで30、KRaftのクラスターで60、1ブローカーのストレージは1GiB〜16,384GiBです。Standardブローカーのクラスターは、ストレージの自動拡張や、プロビジョンドのストレージスループットも使えます。既存のStandardブローカーのクラスターは、条件(Kafka 3.9でKRaft、3つのAZ)を満たせば、そのままExpressブローカーへアップグレードできます。</p>
+<p>MSK Serverlessは、1クラスターあたり、パーティション数(リーダー)が圧縮なしのトピックで2,400まで、クライアント接続が3,000まで、1パーティションあたりの書き込みが5MBps・読み取りが10MBpsまでなどの制限があります。保持期間に上限はありません。VPCからはAWS PrivateLinkで接続します。</p>
+
+<h3>高可用性とレプリケーション</h3>
+<ul>
+<li><strong>3つのAZ</strong>にブローカーを配置する。レプリケーション係数(RF)は<strong>3以上</strong>にする(1だと、ローリング更新でパーティションがオフラインになることがあり、2だとデータを失うおそれがある)。</li>
+<li>最小同期レプリカ数(<code>min.insync.replicas</code>)は、RF−1以下にする。RFが3なら、2にして、レプリカが1つ止まっても書き込みを続けられるようにする。RFと同じ値にすると、更新中に書き込めなくなる。</li>
+<li>プロデューサーの <code>acks=all</code> と組み合わせると、同期レプリカ全員に書けたことを確認してから応答を返す。</li>
+<li>ブローカーが故障すると、MSKが検知して置き換え、可能なら古いブローカーのストレージを再利用する。復旧後も、クライアントは同じブローカーのIPアドレスで通信を続けられる。クライアントの接続先には、各AZのブローカーを少なくとも1台ずつ指定する。</li>
+</ul>
+
+<h3>ストレージ</h3>
+<ul>
+<li><strong>EBSのストレージ</strong>(Standardブローカー):ブローカーごとにサイズを指定する。<code>KafkaDataLogsDiskUsed</code> が85%に達したら、ストレージの自動拡張(Auto scaling)・手動での拡張、保持期間の短縮、不要なトピックの削除を行う。</li>
+<li><strong>階層型ストレージ(Tiered storage)</strong>:Standardブローカーで、保持期間を過ぎたデータを自動で低コストなストレージ階層へ移し、ほぼ無制限に保存できる。ブローカーを増やさずに、長期間の保持ができる。低コスト側の最小保持期間は3日。コンパクションされたトピックは非対応で、クラスターのバージョンはKafka 3.6.0以上(または2.8.2.tiered)が必要。</li>
+<li>保持期間・サイズは、クラスター単位(<code>log.retention.hours</code> など)とトピック単位(<code>retention.ms</code> など)で設定でき、トピック単位が優先される。</li>
+</ul>
+
+<h3>認証・暗号化・ネットワーク</h3>
+<div class="table-wrap"><table>
+<tr><th>方式</th><th>内容</th></tr>
+<tr><td><strong>IAMアクセスコントロール</strong></td><td>認証と認可の両方を、IAMのポリシーで行う(トピックの読み書き、グループなどの権限を、IAMポリシーで許可)。Java・Java以外のクライアントで使える。ポートは9098。MSK Serverlessは必須。IAMを使うと、KafkaのACLは、IAMの認可に影響しない</td></tr>
+<tr><td>SASL/SCRAM</td><td>ユーザー名とパスワードを、<a href="secrets-manager.html">Secrets Manager</a>に保存して使う。SCRAM-SHA-512のみ。シークレットの名前は <code>AmazonMSK_</code> で始め、KMSのカスタマーマネージドキーで暗号化する(既定のキーは不可)。1クラスター最大1,000ユーザー。認可は、KafkaのACLで行う</td></tr>
+<tr><td>相互TLS(mTLS)</td><td>クライアント証明書で認証する。証明書は、<a href="private-ca.html">AWS Private CA</a>で発行する。認可は、KafkaのACLで行う</td></tr>
+<tr><td>認証なし</td><td>VPC内のセキュリティグループだけで制御する(非推奨)</td></tr>
+</table></div>
+<ul>
+<li><strong>保管時の暗号化</strong>:常に暗号化される。KMSのキーを指定でき、指定しないと、AWS管理のキーが使われる。</li>
+<li><strong>転送中の暗号化</strong>:TLS 1.2が既定。クライアントとブローカー間は、「TLSのみ」(既定)・「TLSと平文」・「平文のみ」から選ぶ。ブローカー間の通信も、既定で暗号化される。</li>
+<li><strong>ネットワーク</strong>:既定では、クラスターと同じVPCのクライアントだけが接続できる。別のVPCやオンプレミスからは、VPCピアリング・Transit Gateway・VPN・Direct Connect、またはAWS PrivateLinkを使った<strong>マルチVPCのプライベート接続</strong>(別のアカウントを含む)を使う。インターネットからのアクセスは、「パブリックアクセス」を有効にする(それ専用のポートと認証が必要)。</li>
+<li>セキュリティグループで、クライアントからのインバウンドを許可する。</li>
+</ul>
+
+<h3>データの連携:MSK Connect・Replicator・統合</h3>
+<ul>
+<li><strong>MSK Connect</strong>:Kafka Connectのコネクターをマネージドで動かす。<strong>ソースコネクター</strong>は外部システム(データベース・ファイルなど)からトピックへ、<strong>シンクコネクター</strong>はトピックから外部(S3・OpenSearchなど)へデータを移す。Debeziumなどのサードパーティ製のコネクターも、コード変更なしで使える。ワーカーの自動スケールと、失敗したタスクの自動再起動がある。外部システムへは、PrivateLinkで接続する。</li>
+<li><strong>MSK Replicator</strong>:MSKクラスター間で、データ・コンシューマーグループのオフセット・トピックの設定・ACLを、非同期で複製する。リージョンをまたぐ(CRR)ことも、同じリージョン(SRR)も可能。マルチリージョンの冗長化、データの集約、オンプレミスなどのKafkaからの移行に使う。コード不要で、自動でスケールする。MSKクラスター間の複製では、複製元と複製先が同じアカウントにある必要がある。</li>
+<li><strong>データ配信</strong>:トピックのデータを、コードなしで、S3やS3 Tables(Apache Iceberg)へ配信する機能がある。</li>
+<li><a href="lambda.html">Lambda</a>:イベントソースマッピングが、トピックをポーリングして、関数を呼び出す。<a href="data-firehose.html">Data Firehose</a>・<a href="managed-flink.html">Managed Service for Apache Flink</a>・<a href="athena.html">Athena</a>・<a href="redshift.html">Redshift</a>・EventBridge Pipesとも連携する。AWS Glue Schema Registryで、スキーマを管理できる。</li>
+</ul>
+
+<h3>監視</h3>
+<ul>
+<li>KafkaのメトリクスがCloudWatchに送られる。ブローカーのCPU(<code>CpuUser</code>+<code>CpuSystem</code>)は、<strong>60%未満</strong>を保つのが推奨(障害・パッチ・ローリング更新に備える余裕)。メモリは <code>HeapMemoryAfterGC</code> を60%以下に。ディスクは <code>KafkaDataLogsDiskUsed</code> を85%未満に。</li>
+<li>コンシューマーの遅れ(ラグ)も監視する。MSKのコンシューマーラグのメトリクスで、遅れが増えていないか確認する。</li>
+<li>Prometheusによるオープンモニタリングでも、メトリクスを取得できる。ブローカーのログは、CloudWatch Logs・S3・Data Firehoseに出力できる。</li>
+<li>Standardブローカーでは、ストレージが上限に近づくと、コンソール・Health Dashboard・EventBridge・メールにアラートが届く。</li>
+<li>1ブローカーあたりのパーティション数には、推奨値がある(例えば、m5.large・m7g.large で1,000、2xlargeで2,000、4xlarge以上で4,000)。超えると、設定の更新などができなくなる。</li>
+</ul>
+
+<h3>Kinesisとの違い</h3>
+<div class="table-wrap"><table>
+<tr><th>観点</th><th>Amazon MSK</th><th><a href="kinesis.html">Kinesis Data Streams</a></th></tr>
+<tr><td>プロトコル・API</td><td>Apache Kafka(オープンソース)互換</td><td>AWS独自のAPI</td></tr>
+<tr><td>既存のKafkaアプリ</td><td>コード変更なしで移行できる</td><td>書き換えが必要</td></tr>
+<tr><td>データの単位</td><td>トピック・パーティション</td><td>ストリーム・シャード</td></tr>
+<tr><td>容量の考え方</td><td>ブローカー・ストレージ(またはServerless)</td><td>シャード(またはオンデマンド)</td></tr>
+<tr><td>保持</td><td>設定による。階層型ストレージで、ほぼ無制限</td><td>既定24時間、最大365日</td></tr>
+<tr><td>AWSとの統合</td><td>VPC内に置く。Lambda・Firehose・Flinkなどと連携</td><td>Lambda・Firehose・Flinkなどと深く統合。VPC内の配置は不要</td></tr>
+<tr><td>選ぶ場面</td><td>Kafka互換が必須、既存のエコシステムを使う、細かい設定が必要</td><td>AWSのネイティブな統合・運用の少なさを優先する</td></tr>
+</table></div>
+<p>Data Firehoseは、保存先への配送サービスで、MSKやKinesisの代わりではありません。Apache Flinkなどの処理エンジンは、ストリーム上のイベントを変換・集計する役割を担います。</p>
 </section>
 
 <section class="chapter">
 <h2>3. ユースケース</h2>
 <ul>
-<li>Kafkaを利用する既存アプリケーションのストリーミング処理。</li>
+<li>Kafkaを利用する既存アプリケーションのストリーミング処理(オンプレミスのKafkaからの移行)。</li>
 <li>イベントを複数のコンシューマーへ配信し、それぞれで独立して処理する。</li>
-<li>Kafka Connectを使ったデータソース・保存先との連携。</li>
+<li>Kafka Connectを使ったデータソース・保存先との連携(データベースの変更ログの取り込み、S3・OpenSearchへの書き出し)。</li>
 <li>保持期間内のイベントを再生して、障害後の処理をやり直す。</li>
+<li>MSK Replicatorで、別のリージョンにストリームを複製し、リージョン障害に備える。</li>
+<li>変動の大きい負荷を、MSK Serverlessで容量設計なしに受ける。</li>
 </ul>
 </section>
 
 <section class="chapter">
 <h2>4. 料金の考え方</h2>
-<p>Provisionedはブローカーとストレージなどの稼働、Serverlessは利用量などが課金要因です。データ転送、MSK ConnectやReplicator、連携先サービスの料金も考慮します。保持期間・パーティション数・複製数がストレージ量や処理能力に影響します。</p>
+<p>クラスターの種類によって、課金の要素が違います。米国東部(バージニア北部)の例では、次のとおりです。</p>
+<div class="table-wrap"><table>
+<tr><th>種類</th><th>主な課金要素(例)</th></tr>
+<tr><td>Standardブローカー</td><td>ブローカーの時間料金(kafka.m7g.largeで1時間あたり0.204USD)、ストレージ(1GB月あたり0.10USD)、プロビジョンドのストレージスループット(任意)、低コストの階層型ストレージ(1GB月あたり0.060USDと、取り出したデータ量)</td></tr>
+<tr><td>Expressブローカー</td><td>ブローカーの時間料金、書き込んだデータ量(1GBあたり0.01USD)、ストレージ(1GB月あたり0.10USD)</td></tr>
+<tr><td>Serverless</td><td>クラスターの時間(1時間あたり0.75USD)、パーティションの時間(1時間あたり0.0015USD)、書き込み(1GBあたり0.10USD)・読み取り(1GBあたり0.05USD)のデータ量、ストレージ</td></tr>
+<tr><td>MSK Connect</td><td>MCU(1vCPU・4GBメモリ)の時間料金(1時間あたり0.11USD)</td></tr>
+<tr><td>MSK Replicator</td><td>Replicatorの時間料金と、処理したデータ量、リージョン間のデータ転送(同じリージョンは不要)</td></tr>
+</table></div>
+<p>プライベート接続(マルチVPC)、データ転送、連携先のサービスの料金も別にかかります。保持期間・パーティション数・複製数が、ストレージ量や処理能力に影響します。料金は、公式の料金ページで最新の値を確認してください。</p>
 </section>
 
 <section class="chapter">
@@ -58,28 +145,60 @@ edge c2 out
 <ul>
 <li><a href="kinesis.html">Amazon Kinesis</a>:AWSネイティブなストリーミングデータ処理</li>
 <li><a href="data-firehose.html">Amazon Data Firehose</a>:ストリームを保存先へ管理不要で配送</li>
-<li><a href="glue.html">AWS Glue</a>:ストリームETLとData Catalog</li>
+<li><a href="managed-flink.html">Managed Service for Apache Flink</a>:ストリーム上のイベントの変換・集計</li>
+<li><a href="glue.html">AWS Glue</a>:ストリームETLとData Catalog、Schema Registry</li>
 <li><a href="emr.html">Amazon EMR</a>:Sparkなどによる大規模分散処理</li>
 <li><a href="mwaa.html">Amazon MWAA</a>:データパイプラインのオーケストレーション</li>
+<li><a href="lambda.html">AWS Lambda</a>:トピックのイベントを処理するコンシューマー</li>
+<li><a href="s3.html">Amazon S3</a>・<a href="opensearch.html">Amazon OpenSearch Service</a>:MSK Connectなどの書き出し先</li>
+<li><a href="iam.html">AWS IAM</a>:IAMアクセスコントロール。<a href="secrets-manager.html">Secrets Manager</a>・<a href="private-ca.html">AWS Private CA</a>:SCRAM・mTLSの認証</li>
+<li><a href="kms.html">AWS KMS</a>:保管時の暗号化</li>
+<li><a href="vpc.html">Amazon VPC</a>:クラスターを置くネットワーク。<a href="transit-gateway.html">Transit Gateway</a>・<a href="direct-connect.html">Direct Connect</a>・<a href="site-to-site-vpn.html">Site-to-Site VPN</a>:VPC外・オンプレミスからの接続</li>
+<li><a href="cloudwatch.html">Amazon CloudWatch</a>:メトリクスとアラーム</li>
+<li>関連する用語:<a href="../terms/messaging-comparison.html">メッセージング・イベントサービスの選び方</a>、<a href="../terms/data-engineering-basics.html">データエンジニアリングの基礎</a></li>
 </ul>
 </section>
 
 <section class="chapter">
 <h2>6. 試験・実務でのポイント</h2>
-<div class="point"><ul>
-<li>Apache Kafka互換性を保ったマネージドストリーミング → <strong>Amazon MSK</strong>。</li>
-<li>保持期間内にオフセットを戻して再読込できる。再処理時の重複や冪等性も設計する。</li>
-<li>スループットを高めるにはパーティション数とコンシューマー並列度を検討する。</li>
-<li>運用するKafkaクラスター → Provisioned。ブローカー管理を任せる → Serverless。</li>
+<div class="point">
+<h4>選び方</h4>
+<ul>
+<li>Apache Kafka互換性を保ったマネージドストリーミング → <strong>Amazon MSK</strong>。AWSのネイティブなストリーム → Kinesis Data Streams。</li>
+<li>運用するKafkaクラスターで設定を細かく制御 → Provisioned。ブローカー管理をなくしたい・負荷が読めない → <strong>Serverless</strong>。スケールを速く・ストレージを管理したくない → <strong>Expressブローカー</strong>。</li>
+<li>MSK ServerlessはIAMの認証だけ。他の認証(SCRAM・mTLS)が必要 → Provisioned。</li>
 <li>MSKはストリーム基盤、Data Firehoseは配送、Glue/Flinkは変換処理という役割を区別する。</li>
-</ul></div>
+</ul>
+<h4>設計</h4>
+<ul>
+<li>スループットを高めるにはパーティション数とコンシューマー並列度を検討する。1パーティションは、グループ内の1つのコンシューマーだけが読む。</li>
+<li>高可用性 → <strong>3AZ・レプリケーション係数3・min.insync.replicas 2</strong>、プロデューサーは <code>acks=all</code>。</li>
+<li>保持期間内にオフセットを戻して再読込できる。再処理時の重複や冪等性も設計する。</li>
+<li>長期保存でブローカーを増やしたくない → <strong>階層型ストレージ</strong>(Standardブローカー)。</li>
+<li>データベースやS3との連携をコードなしで → <strong>MSK Connect</strong>。別リージョンへの複製・移行 → <strong>MSK Replicator</strong>。</li>
+</ul>
+<h4>セキュリティ・接続</h4>
+<ul>
+<li>IAMで認証・認可をまとめたい → <strong>IAMアクセスコントロール</strong>。パスワード認証 → SASL/SCRAM(Secrets Manager。キーは自分のKMSキー)。証明書認証 → 相互TLS(Private CA)。</li>
+<li>データは常に保管時に暗号化される。転送中は、既定でTLS(クライアントとブローカー間・ブローカー間)。</li>
+<li>別のVPC・別のアカウント・オンプレミスのクライアントから接続 → VPCピアリング・Transit Gateway・VPN・Direct Connect、またはマルチVPCのプライベート接続(PrivateLink)。インターネット経由は、パブリックアクセス(非推奨・要認証)。</li>
+</ul>
+<h4>運用</h4>
+<ul>
+<li>CPU使用率は60%未満、ディスクは85%でアラーム。ディスクが足りない → ストレージの自動拡張、保持期間の短縮、不要なトピックの削除。</li>
+<li>コンシューマーの遅れ(ラグ)が増えたら、コンシューマーの数・処理を見直す。パーティション数が上限(コンシューマー数の上限)になる。</li>
+<li>1ブローカーのパーティション数が多すぎると、設定の更新ができなくなる。パーティションを増やしすぎない。</li>
+</ul>
+</div>
 </section>
 
 <section class="chapter">
 <h2>7. まとめ</h2>
 <ul>
-<li>MSKはApache Kafka互換のストリーミングサービス。</li>
+<li>MSKはApache Kafka互換のストリーミングサービス。コードを変えずに、既存のKafkaアプリを使える。</li>
 <li>トピック・パーティション・オフセットでイベントを保持し、複数のコンシューマーが処理する。</li>
-<li>ProvisionedとServerless、Kafka Connect、Replicatorを要件に合わせて使う。</li>
+<li>Provisioned(Standard・Express)とServerlessを、運用の手間と負荷の読みやすさで選ぶ。</li>
+<li>高可用性は、3AZ・RF3・minISR2。認証はIAM・SCRAM・mTLS、暗号化は常に有効。</li>
+<li>MSK Connect・Replicator・Lambda・Firehose・Flinkで、データの入出力と処理をつなぐ。Kinesisは、AWSネイティブな別の選択肢。</li>
 </ul>
 </section>
