@@ -35,48 +35,26 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </header>
 <main>
 <div class="page-head hero" style="--cat:#8C4FFF">
+  <div class="hero-icon"><img class="svc-icon" src="../icons/services/glue.svg" alt="" width="56" height="56" loading="lazy"></div>
   <div class="hero-text">
   <a class="category" href="index.html#cat13">分析</a>
   <h1>AWS Glue</h1>
   <p class="lead">データの発見・カタログ化・ETLをサーバーレスで行うデータ統合サービス</p>
-  <p class="updated">最終更新:<time datetime="2026-11-08">2026-11-08</time></p>
-  <p class="updated">内容の確認:2026年11月7日</p>
+  <p class="updated">最終更新:<time datetime="2026-12-22">2026-12-22</time></p>
+  <p class="updated">内容の確認:2026年12月21日</p>
   </div>
 </div>
-<nav class="page-toc" aria-label="ページ内目次">
-<details>
-<summary>このページの内容(12項目)</summary>
-<ol>
-<li><a href="#c1">1. サービス概要</a></li>
-<li><a href="#c2">2. 主な機能・特徴</a><ul><li><a href="#c2-1">AWS Glue Data Catalog</a></li><li><a href="#c2-2">クローラーと接続</a></li><li><a href="#c2-3">ETLジョブ</a></li><li><a href="#c2-4">データ品質と準備</a></li><li><a href="#c2-5">ストリーミングETL</a></li></ul></li>
-<li><a href="#c3">3. ユースケース</a></li>
-<li><a href="#c4">4. 料金の考え方</a></li>
-<li><a href="#c5">5. 関連サービス</a></li>
-<li><a href="#c6">6. 試験・実務でのポイント</a></li>
-<li><a href="#c7">7. まとめ</a></li>
-</ol>
-</details>
-</nav>
 <section class="chapter">
 <h2 id="c1">1. サービス概要<a class="anchor" href="#c1" aria-label="この見出しへのリンク">#</a></h2>
-<p><strong>AWS Glue</strong>は、複数のデータソースを発見・接続し、データカタログに登録して、分析用に抽出・変換・ロード(ETL)するマネージドサービスです。サーバーを管理せずに、バッチとストリーミングのデータ統合を行えます。</p>
-</section>
-
-<section class="chapter">
-<h2 id="c2">2. 主な機能・特徴<a class="anchor" href="#c2" aria-label="この見出しへのリンク">#</a></h2>
-<h3 id="c2-1">AWS Glue Data Catalog<a class="anchor" href="#c2-1" aria-label="この見出しへのリンク">#</a></h3>
-<p>データベース、テーブル、列、形式、S3上の場所などのメタデータを一元管理します。<strong>データそのものを保存する場所ではなく、データをどう読むかを記録するカタログ</strong>です。Athena、Redshift Spectrum、EMRなどが同じテーブル定義を参照できます。</p>
-
-<h3 id="c2-2">クローラーと接続<a class="anchor" href="#c2-2" aria-label="この見出しへのリンク">#</a></h3>
-<p><strong>クローラー</strong>はS3やJDBC接続先などのデータを調べ、形式やスキーマを推測してData Catalogにテーブルを作成・更新します。スキーマ変更の検出にも使えます。既知のスキーマを厳密に管理したいときは、クローラー任せにせずテーブル定義を明示します。</p>
-
-<h3 id="c2-3">ETLジョブ<a class="anchor" href="#c2-3" aria-label="この見出しへのリンク">#</a></h3>
-<ul>
-<li>AWS Glue Studioのビジュアルエディター、ノートブック、スクリプトでジョブを作成する。</li>
-<li>Apache SparkまたはRayを実行エンジンとして、データの結合・整形・形式変換などを行う。</li>
-<li>ジョブブックマークで処理済みデータを追跡し、再実行時に新しいデータだけを処理できる。ソースや変換の種類によって対応範囲が異なる。</li>
-<li>トリガーやワークフローでジョブ・クローラーの順序や依存関係を管理する。</li>
-</ul>
+<p><strong>AWS Glue</strong>は、複数のデータソースを発見・接続し、データカタログに登録して、分析用に抽出・変換・ロード(ETL)するサーバーレスのデータ統合サービスです。サーバーを管理せずに、バッチとストリーミングのデータ統合を行えます。</p>
+<p>機能は大きく次の4つに分かれます。試験では、それぞれ「どの機能で何を解決するか」が問われます。</p>
+<div class="table-wrap"><table>
+<tr><th>分類</th><th>機能</th><th>役割</th></tr>
+<tr><td>カタログ</td><td><a href="#f-catalog">Data Catalog</a>・<a href="#f-crawler">クローラー</a>・分類子</td><td>データの場所・形式・スキーマ(メタデータ)を一元管理し、自動で検出する</td></tr>
+<tr><td>ETL</td><td><a href="#f-job">ジョブ</a>・Glue Studio・<a href="#f-bookmark">ジョブのブックマーク</a></td><td>データを抽出・変換・ロードする。Spark(Python/Scala)・Python shell・ストリーミング</td></tr>
+<tr><td>オーケストレーション</td><td><a href="#f-workflow">トリガー・ワークフロー</a></td><td>ジョブとクローラーの順序・依存関係・起動条件を管理する</td></tr>
+<tr><td>データ品質・準備</td><td><a href="#f-quality">Data Quality</a>・<a href="databrew.html">DataBrew</a></td><td>ルールで品質を評価する、コードなしでデータを整える</td></tr>
+</table></div>
 <figure class="figure">
 <div class="fig-scroll">
 <svg viewBox="0 0 684 218" style="max-width:684px;min-width:547px" role="img" aria-label="図1 AWS Glueによるデータ統合。クローラーがスキーマをカタログ化し、ジョブがデータを変換して保存先へ出力する。"><defs><marker id="dgservices-glue-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
@@ -115,27 +93,214 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <figcaption>図1 AWS Glueによるデータ統合。クローラーがスキーマをカタログ化し、ジョブがデータを変換して保存先へ出力する。</figcaption>
 </figure>
 <p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span><span class="fig-item"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true" focusable="false" style="vertical-align:-1px"><line x1="1" y1="5" x2="21" y2="5" class="dg-line dg-dash"/></svg> 点線の矢印(使われない・切り替え前・補足)</span></p>
+</section>
 
-<h3 id="c2-4">データ品質と準備<a class="anchor" href="#c2-4" aria-label="この見出しへのリンク">#</a></h3>
-<p><strong>AWS Glue Data Quality</strong>では、ルールを定義して欠損・重複・値の範囲などを評価し、結果を確認できます。AWS Glue DataBrewはビジュアル操作でデータのプロファイル確認や変換レシピ作成を行うデータ準備機能です。詳細は<a href="../terms/data-quality.html">データ品質</a>を参照してください。</p>
+<section class="chapter">
+<h2 id="c2">2. 主な機能・特徴<a class="anchor" href="#c2" aria-label="この見出しへのリンク">#</a></h2>
+<div class="feature" id="f-catalog"><h4>Data Catalog</h4>
+<p>データベース、テーブル、列、形式、S3上の場所、パーティションなどのメタデータを一元管理する、永続的な技術メタデータのストアです。<strong>データそのものを保存する場所ではなく、データをどう読むかを記録するカタログ</strong>です。Athena、Redshift Spectrum、EMR、Glueジョブなどが同じテーブル定義を参照できます。</p>
+<dl>
+<dt>Hiveメタストアとして使う</dt><dd>EMRやGlueのSparkから、Apache Hiveメタストアの代わりにData Catalogを使える(ジョブでは<code>--enable-glue-datacatalog</code>)。</dd>
+<dt>パーティション</dt><dd>S3のプレフィックス(<code>year=2026/month=12/</code>など)をパーティションとして登録する。クエリはパーティションで絞り込むとスキャン量が減る。パーティションが多いテーブルには、パーティションインデックスで絞り込みを速くできる。</dd>
+<dt>アクセス制御</dt><dd>IAMに加えて、<a href="lake-formation.html">Lake Formation</a>でデータベース・テーブル・列・行の権限を管理できる。</dd>
+<dt>Hudi・Delta・Iceberg</dt><dd>オープンテーブル形式のテーブルも扱える。ジョブでは<code>--datalake-formats</code>で使う形式を指定する。詳しくは<a href="../terms/open-table-formats.html">オープンテーブル形式</a>。</dd>
+</dl>
+</div>
 
-<h3 id="c2-5">ストリーミングETL<a class="anchor" href="#c2-5" aria-label="この見出しへのリンク">#</a></h3>
-<p>Kinesis Data StreamsやAmazon MSKなどのストリームを継続的に読み取り、変換して保存先へ書き込めます。リアルタイム処理にはチェックポイントや重複処理への考慮が必要です。</p>
+<div class="feature" id="f-crawler"><h4>クローラーと分類子</h4>
+<p>クローラーはデータストアを調べ、形式やスキーマを推測してData Catalogにテーブルを作成・更新します。S3のほか、JDBC接続先(RDS・Redshiftなど)、DynamoDBなどを対象にできます。</p>
+<dl>
+<dt>分類子</dt><dd>データの形式(CSV・JSON・Parquetなど)を判別してスキーマを作る。組み込みの分類子で判別できない形式には、カスタム分類子を定義する。</dd>
+<dt>スキーマ変更ポリシー</dt><dd>既定ではデータに合わせてテーブル定義を更新する。変更を防ぎたいときは、<strong>新しい列のみ追加</strong>、または<strong>変更を無視</strong>(テーブルを更新しない)を選ぶ。加工済みのテーブル定義が元データのスキーマで上書きされるのを防げる。</dd>
+<dt>増分クロール</dt><dd>新しいパーティションだけを追加するクロール(増分クロール)で、実行時間を短くできる。S3のイベント通知を使い、変更のあったフォルダだけを調べて速くする設定もある。</dd>
+<dt>S3パスごとの単一スキーマ</dt><dd>互換性のあるデータを、S3のパスごとに1つのスキーマ(テーブル)としてまとめる設定がある。</dd>
+<dt>実行</dt><dd>オンデマンド、またはcron形式のスケジュールで実行する。S3にデータが届いたら起動するなら、EventBridgeやワークフローのトリガーを使う。</dd>
+</dl>
+<p>スキーマを厳密に管理したいときは、クローラー任せにせずテーブル定義を明示します。クローラーの実行にもDPUの料金がかかります。</p>
+</div>
+
+<div class="feature" id="f-job"><h4>ETLジョブ</h4>
+<p>ジョブは、変換のスクリプトと実行環境の設定の組です。次の種類があります。</p>
+<div class="table-wrap"><table>
+<tr><th>種類</th><th>用途</th><th>メモ</th></tr>
+<tr><td>Spark(<code>glueetl</code>)</td><td>大規模なバッチETL</td><td>Python(PySpark)またはScala。最小2DPU</td></tr>
+<tr><td>Spark Streaming(<code>gluestreaming</code>)</td><td>Kinesis・Kafka(MSK)などを継続して読み、変換して書き込む</td><td>マイクロバッチで処理する。最小2DPU(既定2)。低流量には<code>G.025X</code>ワーカー</td></tr>
+<tr><td>Python shell(<code>pythonshell</code>)</td><td>小さな処理・軽量なスクリプト</td><td>0.0625DPU(既定)または1DPU。分散処理ではない</td></tr>
+<tr><td>Ray</td><td>PythonのML・データ処理の分散</td><td>Rayを実行エンジンとして使う</td></tr>
+</table></div>
+<ul>
+<li><strong>DynamicFrame</strong>:Glue独自のデータ構造で、列ごとにデータ型が揺れるデータ(同じ列に数値と文字列が混在)も扱える。<code>resolveChoice</code>で型を解決し、<code>ApplyMapping</code>で列名・型を変える。SparkのDataFrameと相互に変換できる。</li>
+<li>AWS Glue Studio:ビジュアルエディター(ノードをつないでETLを組み立てる)、ノートブック、スクリプトエディターでジョブを作成する。</li>
+<li>インタラクティブセッション:ノートブックから、必要なときだけ対話的にSparkを実行する。</li>
+<li>VPC内のデータベースなどへは、接続(ネットワーク接続)を設定したジョブで接続する。</li>
+</ul>
+<h5>ワーカータイプとDPU</h5>
+<p>処理能力はDPU(1DPUは4 vCPU・16GBメモリ)で表します。ワーカータイプとワーカー数でジョブの規模を決めます(Glue 2.0以降は最大容量ではなく、ワーカータイプと数を指定する)。</p>
+<div class="table-wrap"><table class="stack">
+<tr><th>ワーカー</th><th>DPU</th><th>vCPU・メモリ</th><th>向いている処理</th></tr>
+<tr><td data-label="ワーカー">G.025X</td><td data-label="DPU">0.25</td><td data-label="vCPU・メモリ">2・4GB</td><td data-label="向いている処理">低流量のストリーミング</td></tr>
+<tr><td data-label="ワーカー">G.1X</td><td data-label="DPU">1</td><td data-label="vCPU・メモリ">4・16GB</td><td data-label="向いている処理">変換・結合・クエリなど多くのジョブ</td></tr>
+<tr><td data-label="ワーカー">G.2X</td><td data-label="DPU">2</td><td data-label="vCPU・メモリ">8・32GB</td><td data-label="向いている処理">同上(大きめ)</td></tr>
+<tr><td data-label="ワーカー">G.4X / G.8X</td><td data-label="DPU">4 / 8</td><td data-label="vCPU・メモリ">16・64GB / 32・128GB</td><td data-label="向いている処理">負荷の高い変換・集計・結合</td></tr>
+<tr><td data-label="ワーカー">G.12X / G.16X</td><td data-label="DPU">12 / 16</td><td data-label="vCPU・メモリ">48・192GB / 64・256GB</td><td data-label="向いている処理">非常に大きなワークロード</td></tr>
+<tr><td data-label="ワーカー">R.1X〜R.8X</td><td data-label="DPU">1〜8</td><td data-label="vCPU・メモリ">メモリ最適化</td><td data-label="向いている処理">メモリ不足(OOM)が起きるメモリ集約の処理</td></tr>
+</table></div>
+<ul>
+<li>自動スケーリング(<code>--enable-auto-scaling</code>)を有効にすると、ワーカー数が処理に合わせて増減し、ワーカー単位の課金になる。ワーカー数は上限として指定する。</li>
+<li>Flex実行クラスは、開始時刻に余裕のある処理(テスト・単発のロードなど)を割安で実行する。Glue 3.0以降のG.1X・G.2Xで使える。</li>
+<li>再試行は0〜10回、タイムアウトは最大7日(未指定時はGlue 4.0以前が2,880分、5.0以降が480分)。タイムアウトに達したジョブは再試行されない。</li>
+<li>S3の入出力が多いジョブには、小さなファイルを束ねて読む(<code>groupFiles</code>)・パーティションの絞り込み(プッシュダウン述語)で、処理時間とメモリ使用量を減らす。</li>
+</ul>
+</div>
+
+<div class="feature" id="f-bookmark"><h4>ジョブのブックマーク</h4>
+<p>前回までに処理したデータを記録し、次の実行で新しいデータだけを処理する機能です。定期バッチで同じデータの二重処理を防ぎます。</p>
+<div class="table-wrap"><table>
+<tr><th>オプション</th><th>動作</th></tr>
+<tr><td>Enable(<code>job-bookmark-enable</code>)</td><td>処理済みの状態を記録し、新しいデータだけを処理する</td></tr>
+<tr><td>Disable(<code>job-bookmark-disable</code>)</td><td>ブックマークを使わず、毎回すべてを処理する。<strong>既定はこの設定</strong></td></tr>
+<tr><td>Pause(<code>job-bookmark-pause</code>)</td><td>前回成功した実行以降(または指定範囲)を処理するが、ブックマークの状態は更新しない</td></tr>
+</table></div>
+<ul>
+<li>状態は<code>transformation_ctx</code>(ソース・変換・シンクに付ける識別名)ごとに保存され、スクリプトで<code>job.init()</code>で読み込み、<code>job.commit()</code>で保存される。<code>job.commit()</code>を呼ばないと状態が進まない。</li>
+<li><strong>S3</strong>では、オブジェクトの最終更新時刻で新しいファイルを判断する。更新されたファイルは再処理される。対応形式はJSON・CSV・Avro・XML・Parquet・ORC。</li>
+<li><strong>JDBC</strong>では、ブックマークキーの列の値で判断する。既定は主キーで、連続して増加(または減少)し、欠番がないこと。大文字・小文字を区別する列名は使えない。</li>
+<li>ブックマークはソースだけを追跡する。リセットや巻き戻しをしても出力先のファイルは削除されないため、再処理では出力先を分けるなど重複に注意する。</li>
+<li>ブックマークはジョブごとに管理され、ジョブを削除すると消える。全データを処理し直すには、ブックマークをリセットする(<code>aws glue reset-job-bookmark</code>)。</li>
+<li>ソースのパスを変えても<code>transformation_ctx</code>を同じにすると、古い状態が使われ、新しいパスのファイルが処理済みとみなされてスキップされる。<code>job.commit()</code>の呼び忘れや、連続していないJDBCキーでも意図どおりに動かない。</li>
+</ul>
+<figure class="figure">
+<div class="fig-scroll">
+<svg viewBox="0 0 718 210" style="max-width:718px;min-width:574px" role="img" aria-label="図2 ジョブのブックマーク。ジョブは前回のコミット時点の状態を読み込み、それ以降に追加・更新されたデータだけを処理して、実行の最後に状態を保存する。"><defs><marker id="dgservices-glue-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
+<g data-node="src">
+<rect x="34" y="78" width="150" height="52" rx="8" class="dg-blue"/>
+<text x="109" y="100" text-anchor="middle" class="dg-t">S3の入力</text>
+<text x="109" y="118" text-anchor="middle" class="dg-s">1回目に処理済み</text>
+</g>
+<g data-node="job">
+<rect x="289" y="78" width="150" height="52" rx="8" class="dg-accent"/>
+<text x="364" y="100" text-anchor="middle" class="dg-tb">Glueジョブ</text>
+<text x="364" y="118" text-anchor="middle" class="dg-s">ブックマーク有効</text>
+</g>
+<g data-node="bm">
+<rect x="544" y="38" width="150" height="52" rx="8" class="dg-box"/>
+<text x="619" y="60" text-anchor="middle" class="dg-t">ブックマーク</text>
+<text x="619" y="78" text-anchor="middle" class="dg-s">処理済みの状態</text>
+</g>
+<g data-node="out">
+<rect x="544" y="134" width="150" height="52" rx="8" class="dg-ok"/>
+<text x="619" y="156" text-anchor="middle" class="dg-t">出力</text>
+<text x="619" y="174" text-anchor="middle" class="dg-s">新しいデータのみ</text>
+</g>
+<path d="M184.0,104.0 L289.0,104.0" class="dg-line" marker-end="url(#dgservices-glue-2)"/>
+<path d="M439.0,92.2 L544.0,75.8" class="dg-line" marker-end="url(#dgservices-glue-2)"/>
+<text x="492" y="88" text-anchor="middle" class="dg-s dg-halo">commit</text>
+<path d="M544.0,75.8 L439.0,92.2" class="dg-line dg-dash" marker-end="url(#dgservices-glue-2)"/>
+<path d="M439.0,120.5 L544.0,143.5" class="dg-line" marker-end="url(#dgservices-glue-2)"/>
+</svg>
+</div>
+<figcaption>図2 ジョブのブックマーク。ジョブは前回のコミット時点の状態を読み込み、それ以降に追加・更新されたデータだけを処理して、実行の最後に状態を保存する。</figcaption>
+</figure>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span><span class="fig-item"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true" focusable="false" style="vertical-align:-1px"><line x1="1" y1="5" x2="21" y2="5" class="dg-line dg-dash"/></svg> 点線の矢印(使われない・切り替え前・補足)</span></p>
+</div>
+
+<div class="feature" id="f-workflow"><h4>トリガーとワークフロー</h4>
+<p><strong>トリガー</strong>はジョブやクローラーを起動する仕組みで、スケジュール・オンデマンド・条件(ほかのジョブやクローラーの成功・失敗)のものがあります。<strong>ワークフロー</strong>は、複数のクローラー・ジョブ・トリガーをまとめて、実行の進み具合をグラフで管理・可視化します。</p>
+<ul>
+<li>ワークフローの開始トリガーは、スケジュール、オンデマンド、<strong>EventBridgeイベント</strong>の3種類。S3へのオブジェクト追加などのイベントで起動できる。バッチ条件(件数・最大900秒の待ち時間)でまとめて起動することもできる。</li>
+<li>ワークフローの実行プロパティ(名前と値)で、ワークフロー内のジョブ間で状態を共有できる。</li>
+<li>ワークフローに含めるジョブ・クローラー・トリガーの合計は100以下にする。</li>
+<li>ブループリントから、よくある構成のワークフローを作れる。</li>
+<li>より複雑な分岐・エラー処理・他サービスとの連携には、<a href="step-functions.html">Step Functions</a>や<a href="mwaa.html">Amazon MWAA</a>を使う。</li>
+</ul>
+<figure class="figure">
+<div class="fig-scroll">
+<svg viewBox="0 0 773 194" style="max-width:773px;min-width:618px" role="img" aria-label="図3 Glueのワークフロー。開始トリガーでクローラーを実行し、その成功をきっかけに複数のジョブを動かし、すべて成功したら次の処理を起動する。"><defs><marker id="dgservices-glue-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
+<g data-node="tg">
+<rect x="34" y="78" width="130" height="52" rx="8" class="dg-blue"/>
+<text x="99" y="100" text-anchor="middle" class="dg-t">開始トリガー</text>
+<text x="99" y="118" text-anchor="middle" class="dg-s">定期・イベント</text>
+</g>
+<g data-node="cr">
+<rect x="229" y="78" width="130" height="52" rx="8" class="dg-accent"/>
+<text x="294" y="100" text-anchor="middle" class="dg-tb">クローラー</text>
+<text x="294" y="118" text-anchor="middle" class="dg-s">新データを登録</text>
+</g>
+<g data-node="j1">
+<rect x="424" y="38" width="130" height="52" rx="8" class="dg-box"/>
+<text x="489" y="60" text-anchor="middle" class="dg-t">ジョブ1</text>
+<text x="489" y="78" text-anchor="middle" class="dg-s">変換</text>
+</g>
+<g data-node="j2">
+<rect x="424" y="118" width="130" height="52" rx="8" class="dg-box"/>
+<text x="489" y="140" text-anchor="middle" class="dg-t">ジョブ2</text>
+<text x="489" y="158" text-anchor="middle" class="dg-s">変換</text>
+</g>
+<g data-node="ok">
+<rect x="619" y="78" width="130" height="52" rx="8" class="dg-ok"/>
+<text x="684" y="100" text-anchor="middle" class="dg-t">成功トリガー</text>
+<text x="684" y="118" text-anchor="middle" class="dg-s">品質チェックへ</text>
+</g>
+<path d="M164.0,104.0 L229.0,104.0" class="dg-line" marker-end="url(#dgservices-glue-3)"/>
+<path d="M359.0,90.7 L424.0,77.3" class="dg-line" marker-end="url(#dgservices-glue-3)"/>
+<path d="M359.0,117.3 L424.0,130.7" class="dg-line" marker-end="url(#dgservices-glue-3)"/>
+<path d="M554.0,77.3 L619.0,90.7" class="dg-line" marker-end="url(#dgservices-glue-3)"/>
+<path d="M554.0,130.7 L619.0,117.3" class="dg-line" marker-end="url(#dgservices-glue-3)"/>
+</svg>
+</div>
+<figcaption>図3 Glueのワークフロー。開始トリガーでクローラーを実行し、その成功をきっかけに複数のジョブを動かし、すべて成功したら次の処理を起動する。</figcaption>
+</figure>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
+</div>
+
+<div class="feature" id="f-quality"><h4>Data QualityとDataBrew</h4>
+<p><strong>AWS Glue Data Quality</strong>は、ルールを定義して欠損・重複・値の範囲・件数などを評価し、データ品質スコア(成功したルールの割合)を出す機能です。ルールは<strong>DQDL</strong>(Data Quality Definition Language)で書き、オープンソースのDeeQuをベースにしています。</p>
+<dl>
+<dt>2つの使い方</dt><dd>Data Catalogのテーブルに対して評価する(保存されたデータを継続的に監視する)方法と、ETLジョブの中で評価する(データレイクへ書く前に不良データを見つけて取り除く)方法がある。不良データのレコードを特定できるのはETLジョブ側。</dd>
+<dt>ルールの推奨・異常検知</dt><dd>データをもとにルールを自動で推奨する。機械学習で、過去の統計と比べた異常も検出できる。</dd>
+<dt>結果の通知・保存</dt><dd>結果はEventBridgeとCloudWatchに連携でき、S3にも書き出せる。</dd>
+</dl>
+<p><a href="databrew.html">AWS Glue DataBrew</a>は、ビジュアル操作でデータのプロファイル確認や変換(レシピ)を行う、コードなしのデータ準備です。詳細は<a href="../terms/data-quality.html">データ品質</a>も参照してください。</p>
+</div>
+
+<h3 id="c2-1">監視とセキュリティ<a class="anchor" href="#c2-1" aria-label="この見出しへのリンク">#</a></h3>
+<ul>
+<li>ジョブのメトリクス(<code>--enable-metrics</code>)、継続的なログ(<code>--enable-continuous-cloudwatch-log</code>)、Spark UI(<code>--enable-spark-ui</code>)で、実行を監視・調査する。ジョブのログとメトリクスはCloudWatchで確認する。</li>
+<li>セキュリティ構成で、S3の出力・CloudWatch Logs・ジョブのブックマークを暗号化する(KMS)。Data Catalogのメタデータの暗号化も設定できる。</li>
+<li>ジョブには、データソース・保存先・カタログを読み書きするためのIAMロールを付ける。ロールにはS3への権限が必要になる。</li>
+<li><code>--TempDir</code>はRedshiftとの読み書きなどで使うS3の一時領域。</li>
+</ul>
+
+<h3 id="c2-2">近いサービスとの使い分け<a class="anchor" href="#c2-2" aria-label="この見出しへのリンク">#</a></h3>
+<div class="table-wrap"><table class="stack">
+<tr><th>観点</th><th>Glue</th><th><a href="emr.html">EMR</a></th><th><a href="athena.html">Athena</a></th><th><a href="lambda.html">Lambda</a></th></tr>
+<tr><td data-label="観点">主な用途</td><td data-label="Glue">サーバーレスなETL・カタログ</td><td data-label="EMR">Spark・Hadoopなどのクラスター処理</td><td data-label="Athena">S3へのSQL(アドホック分析・簡易な変換)</td><td data-label="Lambda">小さな変換・イベント駆動</td></tr>
+<tr><td data-label="観点">運用</td><td data-label="Glue">サーバーレス</td><td data-label="EMR">クラスター(Serverlessもあり)を設計</td><td data-label="Athena">サーバーレス</td><td data-label="Lambda">サーバーレス(実行時間に上限あり)</td></tr>
+<tr><td data-label="観点">向く場面</td><td data-label="Glue">定期・大規模なETL、カタログ作成</td><td data-label="EMR">OSSの細かな制御、既存のSparkアプリ</td><td data-label="Athena">SQLで十分な集計・CTAS</td><td data-label="Lambda">小さなファイル・軽い処理</td></tr>
+</table></div>
 </section>
 
 <section class="chapter">
 <h2 id="c3">3. ユースケース<a class="anchor" href="#c3" aria-label="この見出しへのリンク">#</a></h2>
 <ul>
-<li>複数形式のデータをS3に集め、Parquetに変換して分析しやすくする。</li>
-<li>データカタログとクローラーで、Athenaから検索できるテーブルを作る。</li>
-<li>データ品質ルールをETLパイプラインに組み込み、不正なデータを検出する。</li>
-<li>ストリーミングデータを変換してデータレイクへ取り込む。</li>
+<li>複数形式のデータをS3に集め、Parquetに変換して分析しやすくする(Athenaのスキャン量を減らす)。</li>
+<li>クローラーでData Catalogにテーブルを作り、Athena・Redshift Spectrumから検索できるようにする。</li>
+<li>ジョブのブックマークで、毎日追加されるファイルだけを増分で取り込む。</li>
+<li>データ品質ルールをETLパイプラインに組み込み、不正なデータを検出して隔離する。</li>
+<li>KinesisやMSKのストリームを変換してデータレイクへ取り込む(ストリーミングETL)。</li>
+<li>RDSなどのデータベースからRedshiftへ、変換しながらロードする。</li>
 </ul>
 </section>
 
 <section class="chapter">
 <h2 id="c4">4. 料金の考え方<a class="anchor" href="#c4" aria-label="この見出しへのリンク">#</a></h2>
-<p>ジョブやクローラーの実行に使う処理能力と実行時間などに応じて課金されます。実行エンジンや機能によって料金体系が異なるため、ジョブの規模・頻度・ワーカー設定を見直します。S3、CloudWatch Logs、データ転送などの利用料は別途発生します。</p>
+<ul>
+<li><strong>ETLジョブ・インタラクティブセッション</strong>:使ったDPUの時間(DPU-hour)に対して、秒単位で課金される(Glue 2.0以降は最低1分)。SparkジョブとSpark Streamingジョブは最小2DPUで、既定はSparkが10DPU、ストリーミングが2DPU。Python shellは0.0625DPUまたは1DPU(既定は0.0625)。料金ページの例では1DPU-hourあたり0.44ドルで、Flexは例で0.29ドル(リージョンで異なる)。</li>
+<li><strong>クローラー</strong>:実行したDPUの時間で課金される。頻度を必要以上に上げない。</li>
+<li><strong>Data Catalog</strong>:最初の100万オブジェクト(メタデータ)の保存と、最初の100万リクエスト(月)は無料。超えた分が課金される。</li>
+<li><strong>Data Quality</strong>:DPU-hourで課金される。DataBrewは別の料金体系(インタラクティブセッション、ジョブのノード時間)。</li>
+</ul>
+<p>実行時間に課金されるため、タイムアウトを適切に設定し、ジョブの規模(ワーカー数・タイプ)・頻度を見直します。S3、CloudWatch Logs、データ転送などの利用料は別途発生します。</p>
 </section>
 
 <section class="chapter">
@@ -144,83 +309,115 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <li><a href="s3.html">Amazon S3</a>:データレイクの保存先</li>
 <li><a href="athena.html">Amazon Athena</a>:Data Catalogを参照してS3をSQL分析</li>
 <li><a href="lake-formation.html">AWS Lake Formation</a>:Data Catalogとデータレイクのアクセス制御</li>
-<li><a href="redshift.html">Amazon Redshift</a>:データウェアハウスへのロード・分析</li>
-<li><a href="kinesis.html">Amazon Kinesis</a>/<a href="msk.html">Amazon MSK</a>:ストリーミングデータの取り込み</li>
-<li><a href="mwaa.html">Amazon MWAA</a>:複数ジョブを含むパイプラインのオーケストレーション</li>
+<li><a href="redshift.html">Amazon Redshift</a>:データウェアハウスへのロード・分析、Spectrumのカタログ</li>
+<li><a href="emr.html">Amazon EMR</a>:Sparkを細かく制御して実行。Data CatalogをHiveメタストアに使える</li>
+<li><a href="databrew.html">AWS Glue DataBrew</a>:コードなしのデータ準備</li>
+<li><a href="kinesis.html">Amazon Kinesis</a>/<a href="msk.html">Amazon MSK</a>:ストリーミングETLのソース</li>
+<li><a href="mwaa.html">Amazon MWAA</a>/<a href="step-functions.html">AWS Step Functions</a>:複数ジョブを含むパイプラインのオーケストレーション</li>
+<li><a href="eventbridge.html">Amazon EventBridge</a>:ワークフローやジョブの起動、Data Qualityの結果通知</li>
+<li><a href="cloudwatch.html">Amazon CloudWatch</a>:ジョブのメトリクス・ログ・アラーム</li>
+<li>関連する用語:<a href="../terms/data-quality.html">データ品質</a>、<a href="../terms/data-governance.html">データガバナンス</a>、<a href="../terms/open-table-formats.html">オープンテーブル形式</a>、<a href="../terms/data-engineering-basics.html">データパイプラインの基礎</a></li>
 </ul>
 </section>
 
 <section class="chapter">
 <h2 id="c6">6. 試験・実務でのポイント<a class="anchor" href="#c6" aria-label="この見出しへのリンク">#</a></h2>
-<div class="point"><ul>
-<li>データの場所・形式・スキーマを共有するメタデータの保管先 → <strong>AWS Glue Data Catalog</strong>。</li>
-<li>S3上のデータを調べてスキーマを推測し、カタログ登録 → <strong>クローラー</strong>。</li>
+<div class="point">
+<h4>カタログとクローラー</h4>
+<ul>
+<li>データの場所・形式・スキーマを共有するメタデータの保管先 → <strong class="em">Glue Data Catalog</strong>。データそのものはS3やデータベースにある。</li>
+<li>S3上のデータを調べてスキーマを推測し、カタログ登録 → <strong class="em">クローラー</strong>。</li>
+<li>クローラーが加工済みのスキーマを上書きするのを防ぎたい → スキーマ変更ポリシーを「新しい列のみ追加」「変更を無視」にする。</li>
+<li>Athenaでパーティションが認識されない → クローラーの再実行、またはパーティションの追加(<code>MSCK REPAIR TABLE</code>・<code>ALTER TABLE ADD PARTITION</code>)。</li>
+</ul>
+<h4>ETLジョブ</h4>
+<ul>
 <li>大規模なデータ変換 → GlueのSparkジョブ。画面上で変換処理を作る → Glue Studio。</li>
-<li>ルールに基づく品質評価 → Glue Data Quality。対話的なプロファイル・レシピ作成 → Glue DataBrew。</li>
-<li>データカタログはメタデータであり、実データはS3やデータベースに存在する。</li>
-</ul></div>
+<li>日次で追加されるファイルだけを処理したい → <strong class="em">ジョブのブックマーク</strong>(既定は無効)。<code>transformation_ctx</code>と<code>job.commit()</code>が必要。</li>
+<li>全データを処理し直したい → ブックマークをリセットする。出力先の重複に注意する。</li>
+<li>メモリ不足(OOM) → 大きなワーカータイプ・メモリ最適化のR系を検討する。小さなファイルが大量 → ファイルのグループ化。</li>
+<li>開始時刻に余裕のある処理を安く → Flex実行クラス。負荷が変動する → 自動スケーリング。</li>
+<li>小さな単純処理に大きなSparkクラスターは過剰 → Python shell(0.0625DPU)やLambdaを検討する。</li>
+</ul>
+<h4>オーケストレーションと品質</h4>
+<ul>
+<li>ジョブ・クローラーの順序や依存関係を管理 → トリガー・ワークフロー。S3へのファイル到着で起動 → EventBridgeイベントの開始トリガー。</li>
+<li>ルールに基づく品質評価 → <strong>Glue Data Quality</strong>(DQDL)。対話的なプロファイル・レシピ作成 → DataBrew。</li>
+<li>GlueとEMRの使い分け → サーバーレスで手軽なETLならGlue、OSSの細かな制御や既存のSparkアプリならEMR。</li>
+</ul>
+</div>
 </section>
 
 <section class="chapter">
 <h2 id="c7">7. まとめ<a class="anchor" href="#c7" aria-label="この見出しへのリンク">#</a></h2>
 <ul>
-<li>AWS Glueは、データのカタログ化・ETL・品質評価を統合するマネージドサービス。</li>
-<li>Data Catalogがテーブル定義を保持し、クローラーがスキーマを検出する。</li>
-<li>ジョブ・トリガー・ワークフローでバッチやストリーミングの処理を構成できる。</li>
+<li>AWS Glueは、データのカタログ化・ETL・オーケストレーション・品質評価を統合するサーバーレスのデータ統合サービス。</li>
+<li>Data Catalogがテーブル定義を保持し、クローラーがスキーマを検出する。AthenaやRedshift Spectrum、EMRと共有できる。</li>
+<li>ジョブはDPU単位の処理能力で動き、ワーカータイプ・自動スケーリング・Flexで規模とコストを調整する。</li>
+<li>ジョブのブックマークは、前回以降の新しいデータだけを処理する増分処理の仕組み(既定は無効)。</li>
+<li>トリガー・ワークフローで、ジョブやクローラーの順序と起動条件を管理する。</li>
 </ul>
 </section>
 <section class="chapter graph-chapter">
 <h2>このページのつながり</h2>
 <details class="graph">
-<summary>つながり図を開く(リンク先 8件・リンク元 13件)</summary>
+<summary>つながり図を開く(リンク先 17件・リンク元 8件)</summary>
 <figure class="figure">
 <div class="fig-scroll">
-<svg viewBox="0 0 784 426" style="max-width:784px;min-width:600px" role="img" aria-label="AWS Glueとリンクでつながるページの図"><defs><marker id="gr-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
-<path class="gr-line" d="M230,45 C265.0,45 265.0,225 300,225" marker-end="url(#gr-arrow)"/>
-<a href="../services/dms.html"><title>サービス:AWS Database Migration Service</title><rect x="0" y="34" width="230" height="22" rx="11" class="gr-services"/><text x="10" y="50" class="gr-t">AWS Database Migration Se…</text></a>
-<path class="gr-line" d="M230,75 C265.0,75 265.0,225 300,225" marker-end="url(#gr-arrow)"/>
-<a href="../services/databrew.html"><title>サービス:AWS Glue DataBrew</title><rect x="0" y="64" width="230" height="22" rx="11" class="gr-services"/><text x="10" y="80" class="gr-t">AWS Glue DataBrew</text></a>
-<path class="gr-line" d="M230,105 C265.0,105 265.0,225 300,225" marker-end="url(#gr-arrow)"/>
-<a href="../services/transfer-family.html"><title>サービス:AWS Transfer Family</title><rect x="0" y="94" width="230" height="22" rx="11" class="gr-services"/><text x="10" y="110" class="gr-t">AWS Transfer Family</text></a>
-<path class="gr-line" d="M230,135 C265.0,135 265.0,225 300,225" marker-end="url(#gr-arrow)"/>
-<a href="../services/appflow.html"><title>サービス:Amazon AppFlow</title><rect x="0" y="124" width="230" height="22" rx="11" class="gr-services"/><text x="10" y="140" class="gr-t">Amazon AppFlow</text></a>
-<path class="gr-line" d="M230,165 C265.0,165 265.0,225 300,225" marker-end="url(#gr-arrow)"/>
-<a href="../services/emr.html"><title>サービス:Amazon EMR</title><rect x="0" y="154" width="230" height="22" rx="11" class="gr-services"/><text x="10" y="170" class="gr-t">Amazon EMR</text></a>
-<path class="gr-line" d="M230,195 C265.0,195 265.0,225 300,225" marker-end="url(#gr-arrow)"/>
-<a href="../services/managed-flink.html"><title>サービス:Amazon Managed Service for Apache Flink</title><rect x="0" y="184" width="230" height="22" rx="11" class="gr-services"/><text x="10" y="200" class="gr-t">Amazon Managed Service fo…</text></a>
-<path class="gr-line" d="M230,225 C265.0,225 265.0,225 300,225" marker-end="url(#gr-arrow)"/>
-<a href="../services/quick.html"><title>サービス:Amazon Quick</title><rect x="0" y="214" width="230" height="22" rx="11" class="gr-services"/><text x="10" y="230" class="gr-t">Amazon Quick</text></a>
-<path class="gr-line" d="M230,255 C265.0,255 265.0,225 300,225" marker-end="url(#gr-arrow)"/>
-<a href="../services/sagemaker-ai.html"><title>サービス:Amazon SageMaker AI</title><rect x="0" y="244" width="230" height="22" rx="11" class="gr-services"/><text x="10" y="260" class="gr-t">Amazon SageMaker AI</text></a>
-<path class="gr-line" d="M230,285 C265.0,285 265.0,225 300,225" marker-end="url(#gr-arrow)"/>
-<a href="../services/sagemaker-unified-studio.html"><title>サービス:Amazon SageMaker Unified Studio</title><rect x="0" y="274" width="230" height="22" rx="11" class="gr-services"/><text x="10" y="290" class="gr-t">Amazon SageMaker Unified …</text></a>
-<path class="gr-line" d="M230,315 C265.0,315 265.0,225 300,225" marker-end="url(#gr-arrow)"/>
-<a href="../terms/open-table-formats.html"><title>用語:オープンテーブル形式</title><rect x="0" y="304" width="230" height="22" rx="11" class="gr-terms"/><text x="10" y="320" class="gr-t">オープンテーブル形式</text></a>
-<path class="gr-line" d="M230,345 C265.0,345 265.0,225 300,225" marker-end="url(#gr-arrow)"/>
-<a href="../terms/data-governance.html"><title>用語:データガバナンス</title><rect x="0" y="334" width="230" height="22" rx="11" class="gr-terms"/><text x="10" y="350" class="gr-t">データガバナンス</text></a>
-<path class="gr-line" d="M230,375 C265.0,375 265.0,225 300,225" marker-end="url(#gr-arrow)"/>
-<a href="../terms/data-store-selection.html"><title>用語:データストアの選び方</title><rect x="0" y="364" width="230" height="22" rx="11" class="gr-terms"/><text x="10" y="380" class="gr-t">データストアの選び方</text></a>
-<path class="gr-line" d="M230,405 C265.0,405 265.0,225 300,225" marker-end="url(#gr-arrow)"/>
-<a href="../terms/data-engineering-basics.html"><title>用語:データパイプラインの基礎</title><rect x="0" y="394" width="230" height="22" rx="11" class="gr-terms"/><text x="10" y="410" class="gr-t">データパイプラインの基礎</text></a>
-<path class="gr-line" d="M480,225 C515.0,225 515.0,120 550,120" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
-<a href="../services/lake-formation.html"><title>サービス:AWS Lake Formation</title><rect x="550" y="109" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="124" class="gr-t">AWS Lake Formation</text></a>
-<path class="gr-line" d="M480,225 C515.0,225 515.0,150 550,150" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
-<a href="../services/athena.html"><title>サービス:Amazon Athena</title><rect x="550" y="139" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="154" class="gr-t">Amazon Athena</text></a>
-<path class="gr-line" d="M480,225 C515.0,225 515.0,180 550,180" marker-end="url(#gr-arrow)"/>
-<a href="../services/kinesis.html"><title>サービス:Amazon Kinesis</title><rect x="550" y="169" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="184" class="gr-t">Amazon Kinesis</text></a>
-<path class="gr-line" d="M480,225 C515.0,225 515.0,210 550,210" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
-<a href="../services/msk.html"><title>サービス:Amazon MSK</title><rect x="550" y="199" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="214" class="gr-t">Amazon MSK</text></a>
-<path class="gr-line" d="M480,225 C515.0,225 515.0,240 550,240" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
-<a href="../services/mwaa.html"><title>サービス:Amazon MWAA</title><rect x="550" y="229" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="244" class="gr-t">Amazon MWAA</text></a>
-<path class="gr-line" d="M480,225 C515.0,225 515.0,270 550,270" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
-<a href="../services/redshift.html"><title>サービス:Amazon Redshift</title><rect x="550" y="259" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="274" class="gr-t">Amazon Redshift</text></a>
-<path class="gr-line" d="M480,225 C515.0,225 515.0,300 550,300" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
-<a href="../services/s3.html"><title>サービス:Amazon S3</title><rect x="550" y="289" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="304" class="gr-t">Amazon S3</text></a>
-<path class="gr-line" d="M480,225 C515.0,225 515.0,330 550,330" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
-<a href="../terms/data-quality.html"><title>用語:データ品質</title><rect x="550" y="319" width="230" height="22" rx="11" class="gr-terms"/><text x="560" y="334" class="gr-t">データ品質</text></a>
-<rect x="300" y="205" width="180" height="40" rx="12" class="gr-me"/><text x="390" y="230" text-anchor="middle" class="gr-tb">AWS Glue</text>
-<text x="115" y="14" text-anchor="middle" class="gr-h">リンク元(13)</text>
-<text x="665" y="14" text-anchor="middle" class="gr-h">リンク先(8)</text>
+<svg viewBox="0 0 784 546" style="max-width:784px;min-width:600px" role="img" aria-label="AWS Glueとリンクでつながるページの図"><defs><marker id="gr-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
+<path class="gr-line" d="M230,180 C265.0,180 265.0,285 300,285" marker-end="url(#gr-arrow)"/>
+<a href="../services/dms.html"><title>サービス:AWS Database Migration Service</title><rect x="0" y="169" width="230" height="22" rx="11" class="gr-services"/><text x="10" y="184" class="gr-t">AWS Database Migration Se…</text></a>
+<path class="gr-line" d="M230,210 C265.0,210 265.0,285 300,285" marker-end="url(#gr-arrow)"/>
+<a href="../services/transfer-family.html"><title>サービス:AWS Transfer Family</title><rect x="0" y="199" width="230" height="22" rx="11" class="gr-services"/><text x="10" y="214" class="gr-t">AWS Transfer Family</text></a>
+<path class="gr-line" d="M230,240 C265.0,240 265.0,285 300,285" marker-end="url(#gr-arrow)"/>
+<a href="../services/appflow.html"><title>サービス:Amazon AppFlow</title><rect x="0" y="229" width="230" height="22" rx="11" class="gr-services"/><text x="10" y="244" class="gr-t">Amazon AppFlow</text></a>
+<path class="gr-line" d="M230,270 C265.0,270 265.0,285 300,285" marker-end="url(#gr-arrow)"/>
+<a href="../services/managed-flink.html"><title>サービス:Amazon Managed Service for Apache Flink</title><rect x="0" y="259" width="230" height="22" rx="11" class="gr-services"/><text x="10" y="274" class="gr-t">Amazon Managed Service fo…</text></a>
+<path class="gr-line" d="M230,300 C265.0,300 265.0,285 300,285" marker-end="url(#gr-arrow)"/>
+<a href="../services/quick.html"><title>サービス:Amazon Quick</title><rect x="0" y="289" width="230" height="22" rx="11" class="gr-services"/><text x="10" y="304" class="gr-t">Amazon Quick</text></a>
+<path class="gr-line" d="M230,330 C265.0,330 265.0,285 300,285" marker-end="url(#gr-arrow)"/>
+<a href="../services/sagemaker-ai.html"><title>サービス:Amazon SageMaker AI</title><rect x="0" y="319" width="230" height="22" rx="11" class="gr-services"/><text x="10" y="334" class="gr-t">Amazon SageMaker AI</text></a>
+<path class="gr-line" d="M230,360 C265.0,360 265.0,285 300,285" marker-end="url(#gr-arrow)"/>
+<a href="../services/sagemaker-unified-studio.html"><title>サービス:Amazon SageMaker Unified Studio</title><rect x="0" y="349" width="230" height="22" rx="11" class="gr-services"/><text x="10" y="364" class="gr-t">Amazon SageMaker Unified …</text></a>
+<path class="gr-line" d="M230,390 C265.0,390 265.0,285 300,285" marker-end="url(#gr-arrow)"/>
+<a href="../terms/data-store-selection.html"><title>用語:データストアの選び方</title><rect x="0" y="379" width="230" height="22" rx="11" class="gr-terms"/><text x="10" y="394" class="gr-t">データストアの選び方</text></a>
+<path class="gr-line" d="M480,285 C515.0,285 515.0,45 550,45" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
+<a href="../services/databrew.html"><title>サービス:AWS Glue DataBrew</title><rect x="550" y="34" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="50" class="gr-t">AWS Glue DataBrew</text></a>
+<path class="gr-line" d="M480,285 C515.0,285 515.0,75 550,75" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
+<a href="../services/lake-formation.html"><title>サービス:AWS Lake Formation</title><rect x="550" y="64" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="80" class="gr-t">AWS Lake Formation</text></a>
+<path class="gr-line" d="M480,285 C515.0,285 515.0,105 550,105" marker-end="url(#gr-arrow)"/>
+<a href="../services/lambda.html"><title>サービス:AWS Lambda</title><rect x="550" y="94" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="110" class="gr-t">AWS Lambda</text></a>
+<path class="gr-line" d="M480,285 C515.0,285 515.0,135 550,135" marker-end="url(#gr-arrow)"/>
+<a href="../services/step-functions.html"><title>サービス:AWS Step Functions</title><rect x="550" y="124" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="140" class="gr-t">AWS Step Functions</text></a>
+<path class="gr-line" d="M480,285 C515.0,285 515.0,165 550,165" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
+<a href="../services/athena.html"><title>サービス:Amazon Athena</title><rect x="550" y="154" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="170" class="gr-t">Amazon Athena</text></a>
+<path class="gr-line" d="M480,285 C515.0,285 515.0,195 550,195" marker-end="url(#gr-arrow)"/>
+<a href="../services/cloudwatch.html"><title>サービス:Amazon CloudWatch</title><rect x="550" y="184" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="200" class="gr-t">Amazon CloudWatch</text></a>
+<path class="gr-line" d="M480,285 C515.0,285 515.0,225 550,225" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
+<a href="../services/emr.html"><title>サービス:Amazon EMR</title><rect x="550" y="214" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="230" class="gr-t">Amazon EMR</text></a>
+<path class="gr-line" d="M480,285 C515.0,285 515.0,255 550,255" marker-end="url(#gr-arrow)"/>
+<a href="../services/eventbridge.html"><title>サービス:Amazon EventBridge</title><rect x="550" y="244" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="260" class="gr-t">Amazon EventBridge</text></a>
+<path class="gr-line" d="M480,285 C515.0,285 515.0,285 550,285" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
+<a href="../services/kinesis.html"><title>サービス:Amazon Kinesis</title><rect x="550" y="274" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="290" class="gr-t">Amazon Kinesis</text></a>
+<path class="gr-line" d="M480,285 C515.0,285 515.0,315 550,315" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
+<a href="../services/msk.html"><title>サービス:Amazon MSK</title><rect x="550" y="304" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="320" class="gr-t">Amazon MSK</text></a>
+<path class="gr-line" d="M480,285 C515.0,285 515.0,345 550,345" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
+<a href="../services/mwaa.html"><title>サービス:Amazon MWAA</title><rect x="550" y="334" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="350" class="gr-t">Amazon MWAA</text></a>
+<path class="gr-line" d="M480,285 C515.0,285 515.0,375 550,375" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
+<a href="../services/redshift.html"><title>サービス:Amazon Redshift</title><rect x="550" y="364" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="380" class="gr-t">Amazon Redshift</text></a>
+<path class="gr-line" d="M480,285 C515.0,285 515.0,405 550,405" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
+<a href="../services/s3.html"><title>サービス:Amazon S3</title><rect x="550" y="394" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="410" class="gr-t">Amazon S3</text></a>
+<path class="gr-line" d="M480,285 C515.0,285 515.0,435 550,435" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
+<a href="../terms/open-table-formats.html"><title>用語:オープンテーブル形式</title><rect x="550" y="424" width="230" height="22" rx="11" class="gr-terms"/><text x="560" y="440" class="gr-t">オープンテーブル形式</text></a>
+<path class="gr-line" d="M480,285 C515.0,285 515.0,465 550,465" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
+<a href="../terms/data-governance.html"><title>用語:データガバナンス</title><rect x="550" y="454" width="230" height="22" rx="11" class="gr-terms"/><text x="560" y="470" class="gr-t">データガバナンス</text></a>
+<path class="gr-line" d="M480,285 C515.0,285 515.0,495 550,495" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
+<a href="../terms/data-engineering-basics.html"><title>用語:データパイプラインの基礎</title><rect x="550" y="484" width="230" height="22" rx="11" class="gr-terms"/><text x="560" y="500" class="gr-t">データパイプラインの基礎</text></a>
+<path class="gr-line" d="M480,285 C515.0,285 515.0,525 550,525" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
+<a href="../terms/data-quality.html"><title>用語:データ品質</title><rect x="550" y="514" width="230" height="22" rx="11" class="gr-terms"/><text x="560" y="530" class="gr-t">データ品質</text></a>
+<rect x="300" y="265" width="180" height="40" rx="12" class="gr-me"/><text x="390" y="290" text-anchor="middle" class="gr-tb">AWS Glue</text>
+<text x="115" y="14" text-anchor="middle" class="gr-h">リンク元(8)</text>
+<text x="665" y="14" text-anchor="middle" class="gr-h">リンク先(17)</text>
 </svg>
 </div>
 <figcaption>左はこのページへリンクしているページ、右はこのページからリンクしているページ(両向きの矢印は互いにリンク)。名前を押すとそのページへ移動します。<span class="gr-key gr-key-services">サービス</span><span class="gr-key gr-key-terms">用語</span><span class="gr-key gr-key-usecases">運用シナリオ</span></figcaption>

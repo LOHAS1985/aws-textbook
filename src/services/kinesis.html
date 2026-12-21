@@ -1,15 +1,17 @@
 <!-- title: Amazon Kinesis -->
 <!-- category: 分析 -->
 <!-- lead: ストリーミングデータを収集・処理・配信するサービス群 -->
+<!-- verified: 2026-12-21 -->
 <section class="chapter">
 <h2>1. サービス概要</h2>
-<p><strong>Amazon Kinesis</strong>は、<strong>ストリーミングデータ(絶え間なく発生し続けるデータ)を扱うサービス群</strong>です。</p>
-<ul>
-<li>データストリームの受け取りとリアルタイム処理:<strong>Kinesis Data Streams</strong></li>
-<li>S3などのデータストアへのデータの配送:<strong>Amazon Data Firehose</strong>(旧称 Kinesis Data Firehose)</li>
-<li>動画ストリームの取り込み・保存:<strong>Kinesis Video Streams</strong></li>
-</ul>
-<p>ストリームデータの分析・変換には、かつて「Kinesis Data Analytics」と呼ばれていた <strong><a href="managed-flink.html">Amazon Managed Service for Apache Flink</a></strong> を使います。Kafka互換のストリーム基盤は <a href="msk.html">Amazon MSK</a> を参照してください。</p>
+<p><strong>Amazon Kinesis</strong>は、<strong>ストリーミングデータ(絶え間なく発生し続けるデータ)を扱うサービス群</strong>です。目的の違う3つのサービスがあり、試験では「どれを選ぶか」が問われます。</p>
+<div class="table-wrap"><table>
+<tr><th>サービス</th><th>役割</th><th>処理を書くか</th></tr>
+<tr><td><strong>Kinesis Data Streams</strong></td><td>ストリームの受け取り・一時保存・リアルタイム処理</td><td>自分でコンシューマー(Lambda・KCLアプリなど)を作る</td></tr>
+<tr><td><a href="data-firehose.html"><strong>Amazon Data Firehose</strong></a>(旧称 Kinesis Data Firehose)</td><td>S3・Redshift・OpenSearchなどの保存先への配送</td><td>ほぼ書かない(変換はLambdaや設定で行う)</td></tr>
+<tr><td><strong>Kinesis Video Streams</strong></td><td>カメラなどの動画ストリームの取り込み・保存・再生</td><td>用途に応じて</td></tr>
+</table></div>
+<p>ストリームの継続的な分析・変換には、かつて「Kinesis Data Analytics」と呼ばれていた <a href="managed-flink.html">Amazon Managed Service for Apache Flink</a> を使います。Kafka互換のストリーム基盤が必要なら <a href="msk.html">Amazon MSK</a> を選びます。このページでは、試験での出題が多い<strong>Kinesis Data Streams</strong>を中心に説明します。</p>
 <figure class="figure" data-diagram>
 grid 160 85
 node prod 0 1 blue "データ送信元" "IoT・ログ・クリック"
@@ -27,24 +29,14 @@ edge fh dst
 
 <section class="chapter">
 <h2>2. 主な機能・特徴</h2>
-<h3>用語</h3>
-<p><strong>シャード</strong>:データを処理するレーンのようなもの(1本あたりの性能は固定)。シャードを増減することでスケーリングします。</p>
-
-<h3 class="em">Kinesis Data Streams(リアルタイムのストリーム処理)</h3>
-<p>ストリームデータを処理するアプリを独自に構築します。必要なキャパシティを設定してストリームを作成するだけで使えます。</p>
+<h3>シャード・レコード・パーティションキー</h3>
+<p><strong>シャード</strong>は、データを処理するレーンにあたる容量の単位です。ストリームはシャードの集まりで、ストリーム全体の容量はシャードの容量の合計になります。プロビジョンドモードの1シャードの性能は次のとおりです。</p>
 <div class="table-wrap"><table>
-<tr><th>項目</th><th>プロビジョンド</th><th>オンデマンド</th></tr>
-<tr><td>スケーリングの主体</td><td>ユーザーが管理</td><td>AWSが自動管理</td></tr>
-<tr><td>シャード管理</td><td>手動で指定</td><td>自動で増減</td></tr>
-<tr><td>初期設定</td><td>シャード数を決める必要あり</td><td>設定不要</td></tr>
-<tr><td>スループット上限</td><td>シャード数に依存</td><td>トラフィックに応じて自動拡張</td></tr>
-<tr><td>コストモデル</td><td>シャード時間課金+PUTペイロード</td><td>使用量ベース</td></tr>
-<tr><td>高負荷・安定した負荷</td><td>コスト効率が良い</td><td>割高になりやすい</td></tr>
-<tr><td>ホットシャード対策</td><td>必須</td><td>依然として必要(重要)</td></tr>
-<tr><td>シャードの見え方</td><td>明示的に見える</td><td>論理的に非表示</td></tr>
-<tr><td>典型的なユースケース</td><td>安定した大量のストリーム</td><td>不規則・予測できないトラフィック</td></tr>
+<tr><th>方向</th><th>1シャードあたりの上限</th></tr>
+<tr><td>書き込み</td><td>1MB/秒、または1,000レコード/秒</td></tr>
+<tr><td>読み取り(GetRecords)</td><td>2MB/秒、1秒に5回のGetRecords。<strong>同じシャードを読むコンシューマーで共有</strong></td></tr>
 </table></div>
-
+<p>1件のデータを<strong>レコード</strong>と呼び、シーケンス番号・パーティションキー・データ本体(データblob)で構成されます。データ本体の大きさは既定で最大1MBで、設定でストリームの上限を10MiBまで引き上げられます。<strong>パーティションキー</strong>(最大256文字のUnicode文字列)をMD5でハッシュした値で、レコードの送り先のシャードが決まります。書き込むときは必ずパーティションキーを指定します。</p>
 <figure class="figure" data-diagram>
 grid 170 70
 node pk1 0 0 blue "pk=user-A"
@@ -57,59 +49,144 @@ edge pk2 s1
 edge pk3 s2
 <figcaption>図2 シャードとパーティションキー。レコードはパーティションキーでシャードに振り分けられる。シャード1本の性能は固定なので、キーが偏ると特定のシャードに負荷が集中する(ホットシャード)。シャードを増やすとスループットが上がる。</figcaption>
 </figure>
-<h3 class="em">Amazon Data Firehose(データの配送・変換・保存)</h3>
+<p>同じパーティションキーのレコードは同じシャードに入り、そのシャード内では順序が保たれます。ストリーム全体の順序は保証されないため、順序が必要な単位(ユーザーIDなど)をキーにします。</p>
+
+<h3 class="em">容量モード:プロビジョンドとオンデマンド</h3>
+<div class="table-wrap"><table>
+<tr><th>項目</th><th>プロビジョンド</th><th>オンデマンド</th></tr>
+<tr><td>シャード管理</td><td>シャード数を自分で指定し、増減も自分で行う(UpdateShardCount、シャードの分割・結合)</td><td>AWSが自動で増減する。容量の設計が不要</td></tr>
+<tr><td>スループット</td><td>シャード数の合計。上限なし(アカウントのシャードクォータの範囲内)</td><td>新規ストリームは書き込み4MB/秒・読み取り8MB/秒から開始し、直近30日のピークの最大2倍まで自動で追従する</td></tr>
+<tr><td>課金</td><td>シャード時間+PUTペイロード</td><td>書き込み・読み取りしたデータ量</td></tr>
+<tr><td>向いている負荷</td><td>予測しやすく安定した大量のストリーム。シャードを細かく制御したいとき</td><td>不規則・予測できないトラフィック。容量設計を省きたいとき</td></tr>
+<tr><td>ホットシャード対策</td><td>必須(偏ったシャードを手動で分割)</td><td>必要。1つのキーが1シャードの上限(1MB/秒・1,000レコード/秒)を超える偏りには対応できない</td></tr>
+</table></div>
 <ul>
-<li>ストリームデータを <strong>S3、Redshift、OpenSearch Service</strong> などへ配信する。</li>
-<li><strong>Lambdaを呼び出してレコードを変換</strong>できる。</li>
+<li>オンデマンドは、直近のピークの2倍を超える急増が15分以内に起きると、約15分間スロットリングが起こり得る。書き込み側は再試行する。シャードあたりの入力が500KB/秒を超えると、15分以内に分割される。</li>
+<li>1つのストリームについて、プロビジョンドとオンデマンドの切り替えは24時間に2回までできる。切り替えでアプリケーションは止まらない。</li>
+<li>オンデマンドには、アカウント単位の<strong>On-demand Advantage</strong>という設定がある。ウォームスループットの指定、登録コンシューマーの上限引き上げ(50)、ストリームごとの固定料金なしの料金体系が特徴で、全オンデマンドストリームで書き込み・読み取りとも25MiB/秒以上の利用を約束する(最低利用量)。</li>
 </ul>
-<p>Data Streamsは自分でコンシューマー(Lambda・アプリなど)を作ってリアルタイムに処理するサービス、Firehoseはコードをほぼ書かずに保存先へ届けるフルマネージドな配送サービスです。Firehoseはバッファリングしてまとめて配信するため、ほぼリアルタイム(数十秒〜数分の遅延)になります。</p>
+
+<h3>保持期間と再読み込み</h3>
+<p>レコードは既定で<strong>24時間</strong>保持され、最大8,760時間(365日)まで延ばせます。24時間を超える保持には追加料金がかかります。保持期間内であれば、同じレコードを何度でも読み直せます(Data Firehoseとの大きな違い)。保持期間を<strong>短くすると、新しい期間より古いレコードはほぼ即座に読めなくなる</strong>ため注意します。</p>
+
+<h3 class="em">コンシューマー:共有スループットと拡張ファンアウト</h3>
+<div class="table-wrap"><table>
+<tr><th>項目</th><th>共有スループット(標準)</th><th>拡張ファンアウト(EFO)</th></tr>
+<tr><td>読み取り方式</td><td>GetRecordsでポーリング</td><td>SubscribeToShardでKinesisがHTTP/2でプッシュ(接続は最長5分で更新)</td></tr>
+<tr><td>スループット</td><td>1シャード2MB/秒を全コンシューマーで共有</td><td>登録したコンシューマーごとに1シャード最大2MB/秒を専用で確保</td></tr>
+<tr><td>登録数の上限</td><td>-</td><td>1ストリームに20(On-demand Advantageは50)</td></tr>
+<tr><td>追加料金</td><td>なし</td><td>あり(読み取ったデータ量など。On-demand Advantageでは割増なし)</td></tr>
+<tr><td>向いているとき</td><td>コンシューマーが1〜2つ</td><td>コンシューマーが多い、低遅延が必要、他アプリに影響させたくない</td></tr>
+</table></div>
+<figure class="figure" data-diagram>
+grid 170 80
+node st 0 0.5 accent "Data Streams" "1シャード"
+node c1 1.7 0 box "共有スループット" "2MB/秒を分け合う"
+node c2 1.7 1 ok "拡張ファンアウト" "各コンシューマー2MB/秒"
+edge st c1 "ポーリング"
+edge st c2 "プッシュ"
+<figcaption>図3 コンシューマーの読み取り方式。共有スループットでは1シャードの読み取り帯域を取り合うが、拡張ファンアウトでは登録したコンシューマーごとに専用の帯域が使える。</figcaption>
+</figure>
+<h4>主なコンシューマー</h4>
+<ul>
+<li><strong>Lambda</strong>:イベントソースマッピングがシャードをポーリングし、バッチ単位で関数を呼ぶ(既定では1シャードにつき1バッチずつ、順番に処理する)。<code>ParallelizationFactor</code>(1〜10)で1シャードを並列処理でき、バッチウィンドウ(最大5分)でまとめて呼べる。関数がエラーを返すと、そのシャードの後続の処理が止まる。少なくとも1回の配信なので、<strong>冪等</strong>に作る。</li>
+<li><strong>Kinesis Client Library(KCL)</strong>:シャードごとにレコードプロセッサーを動かし、リース(担当シャードの割り当て)とチェックポイント(処理済み位置)をDynamoDBのテーブルに保存する。アプリのインスタンスを増減すると担当が自動で再配分される。</li>
+<li><strong>Amazon Data Firehose</strong>・<a href="managed-flink.html">Managed Service for Apache Flink</a>:コードを書かずに配送する、または継続的に集計・変換する。</li>
+<li>Kinesis Producer Library(KPL)やKinesis Agentは、書き込み側(プロデューサー)のライブラリ・エージェント。KPLはレコードをまとめて(集約して)送り、スループットを上げる。</li>
+</ul>
+
+<h3>監視とセキュリティ</h3>
+<ul>
+<li>CloudWatchのストリーム単位のメトリクスは無料で自動送信される。シャード単位の拡張メトリクスは、有効化が必要で追加料金がかかる。</li>
+<li><code>GetRecords.IteratorAgeMilliseconds</code>:コンシューマーがどれだけ遅れているかを示す。保持期間の50%を超えるとレコード期限切れでデータを失うおそれがあるため、Maximum統計でアラームを設定する。</li>
+<li><code>WriteProvisionedThroughputExceeded</code>・<code>ReadProvisionedThroughputExceeded</code>:書き込み・読み取りがシャードの上限でスロットリングされた回数。偏りやシャード不足の手がかりになる。</li>
+<li>保管中のデータは、AWS KMSのキーによるサーバー側の暗号化を有効にできる。プロデューサー・コンシューマーにはKMSキーへの権限も必要になる。</li>
+</ul>
+
+<h3>近いサービスとの比較</h3>
+<div class="table-wrap"><table>
+<tr><th>観点</th><th>Data Streams</th><th><a href="data-firehose.html">Data Firehose</a></th><th><a href="msk.html">MSK</a></th><th><a href="sqs.html">SQS</a></th></tr>
+<tr><td>目的</td><td>リアルタイム処理の基盤</td><td>保存先への配送</td><td>Kafka互換の基盤</td><td>メッセージのキュー</td></tr>
+<tr><td>遅延</td><td>ミリ秒〜</td><td>バッファ分の遅れ(ほぼリアルタイム)</td><td>ミリ秒〜</td><td>ポーリング次第</td></tr>
+<tr><td>再読み込み</td><td>保持期間内なら可</td><td>不可</td><td>保持期間内なら可</td><td>不可(処理後は削除)</td></tr>
+<tr><td>複数コンシューマー</td><td>可(EFOで専用帯域)</td><td>配送先ごと</td><td>可(コンシューマーグループ)</td><td>1メッセージは基本1つのコンシューマー</td></tr>
+<tr><td>運用</td><td>シャード管理(オンデマンドで不要)</td><td>管理不要</td><td>クラスター構成が必要(Serverlessもあり)</td><td>管理不要</td></tr>
+</table></div>
 </section>
 
 <section class="chapter">
 <h2>3. ユースケース</h2>
 <ul>
 <li>IoTデバイスやアプリのクリックストリームのリアルタイム処理(Data Streams+Lambda)</li>
-<li>大量のログをS3やOpenSearchへ自動で配信・蓄積(Firehose)</li>
-<li>リアルタイムのダッシュボード・異常検知</li>
+<li>大量のログをS3やOpenSearchへ自動で配信・蓄積(Data Firehose)。Data StreamsからFirehoseへつなぐ構成もある</li>
+<li>複数のコンシューマー(集計・異常検知・アーカイブ)が同じストリームを独立に読む(拡張ファンアウト)</li>
+<li>リアルタイムのダッシュボード・異常検知(Managed Service for Apache Flinkと組み合わせる)</li>
+<li>障害時に保持期間内のデータを読み直して再処理する</li>
 </ul>
 </section>
 
 <section class="chapter">
 <h2>4. 料金の考え方</h2>
-<p>Data Streamsは、<strong>プロビジョンドならシャード時間+PUTペイロード</strong>、<strong>オンデマンドなら使用量ベース</strong>で課金されます。安定した高負荷ならプロビジョンド、不規則な負荷ならオンデマンドが向いています。</p>
-<p>Firehoseは取り込んだデータ量に応じて課金されます。</p>
+<p>Data Streamsは、<strong>プロビジョンドならシャード時間+PUTペイロード</strong>、<strong>オンデマンドなら書き込み・読み取ったデータ量</strong>(と、ストリームごとの料金)で課金されます。24時間を超える保持、拡張ファンアウトの読み取り、シャード単位の拡張メトリクス、KMSによる暗号化は追加の料金要因です。安定した高負荷ならプロビジョンド、不規則な負荷ならオンデマンドが向いています。</p>
+<p>Data Firehoseは取り込んだデータ量に応じて課金されます。金額は変わるため、<a href="https://aws.amazon.com/jp/kinesis/data-streams/pricing/">料金ページ</a>で確認します。</p>
 </section>
 
 <section class="chapter">
 <h2>5. 関連サービス</h2>
 <ul>
 <li><a href="lambda.html">AWS Lambda</a>:Data Streamsのコンシューマー、Firehoseでの変換</li>
-<li><a href="s3.html">Amazon S3</a>/<a href="opensearch.html">Amazon OpenSearch Service</a>:Firehoseの配信先</li>
-<li><a href="athena.html">Amazon Athena</a>:S3に蓄積したデータの分析</li>
-<li><a href="eventbridge.html">Amazon EventBridge</a>:Pipesのソースとして利用</li>
-<li><a href="dynamodb.html">Amazon DynamoDB</a>:DynamoDB Streamsとの違いに注意</li>
 <li><a href="data-firehose.html">Amazon Data Firehose</a>:保存先への配送(詳しい説明)</li>
-<li><a href="msk.html">Amazon MSK</a>:Apache Kafka互換のストリーム基盤</li>
 <li><a href="managed-flink.html">Amazon Managed Service for Apache Flink</a>:ストリーミングデータの継続処理</li>
-<li>関連する用語:<a href="../terms/data-engineering-basics.html">データパイプラインの基礎</a></li>
+<li><a href="msk.html">Amazon MSK</a>:Apache Kafka互換のストリーム基盤</li>
+<li><a href="s3.html">Amazon S3</a>/<a href="opensearch.html">Amazon OpenSearch Service</a>:Firehoseの配信先</li>
+<li><a href="glue.html">AWS Glue</a>:ストリーミングETLのソースとして読み取る</li>
+<li><a href="athena.html">Amazon Athena</a>:S3に蓄積したデータの分析</li>
+<li><a href="cloudwatch.html">Amazon CloudWatch</a>:IteratorAgeなどのメトリクスとアラーム</li>
+<li><a href="kms.html">AWS KMS</a>:ストリームの暗号化</li>
+<li><a href="eventbridge.html">Amazon EventBridge</a>:Pipesのソースとして利用</li>
+<li><a href="dynamodb.html">Amazon DynamoDB</a>:DynamoDB Streamsとの違い、KCLのリース管理</li>
+<li>関連する用語:<a href="../terms/data-engineering-basics.html">データパイプラインの基礎</a>、<a href="../terms/throttling-retry.html">スロットリングと再試行</a>、<a href="../terms/messaging-comparison.html">メッセージングサービスの選び方</a></li>
 </ul>
 </section>
 
 <section class="chapter">
 <h2>6. 試験・実務でのポイント</h2>
-<div class="point"><ul>
-<li>独自処理でリアルタイム → <strong>Data Streams</strong>。S3などへそのまま配信 → <strong>Firehose</strong>。</li>
-<li>スループット不足 → <strong>シャードを増やす</strong>(プロビジョンド)か<strong>オンデマンド</strong>に。</li>
-<li>特定のシャードに偏る(ホットシャード)→ <strong>パーティションキー</strong>を分散させる。</li>
-<li>Firehoseでのデータ変換 → <strong>Lambda</strong>。</li>
+<div class="point">
+<h4>サービスの選び方</h4>
+<ul>
+<li>独自処理でリアルタイム、データの再読み込み、複数のコンシューマー → <strong class="em">Data Streams</strong>。</li>
+<li>S3・Redshift・OpenSearchへコードを書かずに配信 → <strong class="em">Data Firehose</strong>。再読み込みはできない。</li>
+<li>Kafkaのクライアントやエコシステムをそのまま使う → MSK。</li>
+<li>メッセージを1回処理して削除、順序や再読み込みが不要 → SQS。</li>
+</ul>
+<h4>スループットとスケーリング</h4>
+<ul>
+<li>スループット不足 → プロビジョンドは<strong>シャードを増やす</strong>、容量設計をしたくない・負荷が読めない → <strong>オンデマンド</strong>。</li>
+<li>特定のシャードだけ<code>ProvisionedThroughputExceeded</code>(ホットシャード)→ <strong>パーティションキー</strong>を分散させる。プロビジョンドでは偏ったシャードを分割する。</li>
+<li>1シャードの上限は書き込み1MB/秒・1,000レコード/秒、読み取り2MB/秒。上限を超えたら再試行(エクスポネンシャルバックオフ)する。</li>
+<li>コンシューマーを増やすと読み取りが足りない → <strong>拡張ファンアウト</strong>で専用の帯域を確保する。</li>
+</ul>
+<h4>コンシューマーの遅れと耐障害性</h4>
+<ul>
+<li>コンシューマーが遅れている → <code>IteratorAgeMilliseconds</code>を監視する。Lambdaなら<code>ParallelizationFactor</code>の引き上げやシャード追加で並列度を上げる。</li>
+<li>保持期間(既定24時間)を超えるとデータが消える。復旧に時間がかかりそうなら保持期間を延ばす(最大365日、24時間超は追加料金)。</li>
+<li>Lambdaは少なくとも1回の配信で、エラーが続くとそのシャードが止まる。関数は冪等にし、失敗レコードの扱いを決めておく。</li>
+</ul>
+<h4>Firehoseと周辺</h4>
+<ul>
+<li>FirehoseでS3に届くのが遅い・ファイルが細かすぎる → バッファのサイズ・時間を調整する。変換にはLambda、Athenaを速く安くするにはParquetへの形式の変換。</li>
+<li>暗号化はKMSによるサーバー側の暗号化。プロデューサー・コンシューマーにKMSキーの権限が要る。</li>
 <li>SQS・SNS・EventBridge・Kinesisの使い分け → <a href="../terms/messaging-comparison.html">メッセージングサービスの選び方</a>。</li>
-</ul></div>
+</ul>
+</div>
 </section>
 
 <section class="chapter">
 <h2>7. まとめ</h2>
 <ul>
-<li>Kinesisはストリーミングデータのサービス群。シャードでスケールする。</li>
-<li>Data Streamsはリアルタイム処理、Firehoseは配送・変換・保存。</li>
+<li>Kinesisはストリーミングデータのサービス群。Data Streamsはリアルタイム処理の基盤、Firehoseは配送・変換・保存、Video Streamsは動画。</li>
+<li>Data Streamsはシャードでスケールし、パーティションキーの偏り(ホットシャード)に注意する。プロビジョンドは手動、オンデマンドは自動でシャードを増減する。</li>
+<li>保持期間は既定24時間で最大365日。期間内なら再読み込みでき、複数のコンシューマーが独立に読める。拡張ファンアウトで専用の読み取り帯域を使える。</li>
+<li>遅れは IteratorAge、スロットリングは ProvisionedThroughputExceeded のメトリクスで見つける。</li>
 </ul>
 </section>

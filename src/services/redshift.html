@@ -1,27 +1,83 @@
 <!-- title: Amazon Redshift -->
 <!-- category: 分析 -->
 <!-- lead: 大規模な分析クエリを実行するマネージドデータウェアハウス -->
-<!-- verified: 2026-11-07 -->
+<!-- verified: 2026-12-21 -->
 <section class="chapter">
 <h2>1. サービス概要</h2>
-<p><strong>Amazon Redshift</strong>は、大量の構造化データをSQLで集計・分析するデータウェアハウスです。列指向の保存と並列処理で分析クエリを実行し、S3のデータレイクやBIツールとも連携します。</p>
+<p><strong>Amazon Redshift</strong>は、大量の構造化データをSQLで集計・分析するデータウェアハウスです。<strong>列指向</strong>の保存、圧縮、<strong>MPP(超並列処理)</strong>により分析クエリを高速に実行し、S3のデータレイクやBIツールとも連携します。トランザクション処理(OLTP)用のデータベースではなく、集計・分析(OLAP)向けです。</p>
+<p>提供形態は、ノードを選んで作る<strong>プロビジョンドクラスター</strong>と、容量管理が不要な<strong>Redshift Serverless</strong>の2つです。この2つの違いと、テーブル設計・データのロード・S3との連携・同時実行の制御が、試験の中心です。</p>
+<div class="table-wrap"><table>
+<tr><th>観点</th><th>主な機能</th></tr>
+<tr><td>構成</td><td><a href="#f-arch">クラスターとServerless</a>、リーダーノードとコンピュートノード</td></tr>
+<tr><td>テーブル設計</td><td><a href="#f-design">分散方式・ソートキー</a>・圧縮・自動テーブル最適化</td></tr>
+<tr><td>データの出入り</td><td><a href="#f-load">COPY / UNLOAD</a>・ストリーミング取り込み・ゼロETL</td></tr>
+<tr><td>データレイク連携</td><td><a href="#f-spectrum">Spectrum</a>・フェデレーテッドクエリ</td></tr>
+<tr><td>共有</td><td><a href="#f-share">データ共有</a></td></tr>
+<tr><td>同時実行</td><td><a href="#f-wlm">WLM</a>・同時実行スケーリング・SQA</td></tr>
+<tr><td>運用</td><td><a href="#f-ops">スナップショット・サイズ変更・セキュリティ</a></td></tr>
+</table></div>
 </section>
 
 <section class="chapter">
 <h2>2. 主な機能・特徴</h2>
-<h3>プロビジョンドとServerless</h3>
+<div class="feature" id="f-arch"><h4>クラスターとServerless</h4>
+<p>プロビジョンドクラスターは<strong>リーダーノード</strong>1つと、1つ以上の<strong>コンピュートノード</strong>で構成されます。リーダーノードがクライアントからのクエリを受け取り、実行計画を作って、コンピュートノードへ並列実行を指示します。複数ノードのクラスターではリーダーノードの料金は発生せず、コンピュートノードの分だけ課金されます。各コンピュートノードは<strong>スライス</strong>に分割され、スライス単位でデータが並列に処理されます。</p>
+<div class="table-wrap"><table>
+<tr><th>項目</th><th>プロビジョンド</th><th>Serverless</th></tr>
+<tr><td>容量の管理</td><td>ノードタイプとノード数を選ぶ。変更は<strong>サイズ変更</strong>(伸縮性のあるサイズ変更など)で行う</td><td>ベース容量(RPU)を設定し、負荷に応じて自動で拡張・縮小する。ネームスペースとワークグループで構成する</td></tr>
+<tr><td>課金</td><td>ノードの稼働時間(秒単位)。一時停止中はコンピュートの課金が止まる(バックアップの料金のみ)</td><td>使った処理能力(RPU時間)を秒単位で課金。最低60秒。使わない間は課金されない</td></tr>
+<tr><td>向いているとき</td><td>継続的で予測しやすい処理。リザーブドノードで割引を取りたい</td><td>断続的・変動が大きい処理。管理負荷を下げたい</td></tr>
+<tr><td>主な設定</td><td>ノードタイプ(RA3・RG)、ノード数、Multi-AZ、パラメータグループ、WLM</td><td>ベース容量(4〜512RPU。一部リージョンは1,024まで。既定は128)、最大容量、価格性能の目標</td></tr>
+</table></div>
 <ul>
-<li><strong>プロビジョンド</strong>:クラスターのノード構成を選び、継続的なワークロードの容量を管理する。</li>
-<li><strong>Redshift Serverless</strong>:データウェアハウスの容量を個別に管理せず、ワークロードに応じて処理能力を利用する。</li>
+<li><strong>RA3</strong>(とGravitonを使うRG)ノードは、<strong>Redshiftマネージドストレージ</strong>を使い、コンピュートとストレージを別々に拡張・課金できる。ローカルSSDに入らないデータは自動でS3に置かれ、料金は同じ。ノード数は処理性能で決め、ストレージは使った分だけ支払う。</li>
+<li>2ノード以上のクラスターでは、各ノードのデータが別のノードのディスクにミラーされる。単一ノードのクラスターは本番に推奨されない。</li>
+<li>Serverlessの1RPUはメモリ16GB。ベース容量4RPUは32TB未満のウェアハウス向けで、128TBを超えるデータには最低32RPUが必要。Serverlessの価格性能の目標(コスト優先・バランス・性能優先)で、AIによる自動スケーリングの方針を選べる(既定はバランス)。</li>
+<li>プロビジョンドクラスターは一時停止・再開でき、開発・テスト環境のコストを抑えられる。リザーブドノードは停止中も課金される。</li>
 </ul>
-<p>どちらもSQLで分析できます。継続的で予測しやすい処理か、変動が大きく管理負荷を下げたい処理かで選びます。</p>
+</div>
 
-<h3>データの取り込みと連携</h3>
+<div class="feature" id="f-design"><h4>テーブル設計:分散方式とソートキー</h4>
+<p>テーブルの行は、<strong>分散方式</strong>に従ってコンピュートノードのスライスに配置されます。目標は、ノード間で処理量を均等にすること(偏り=スキューを避ける)と、クエリ中のデータ移動(再分散)を減らすことです。</p>
+<div class="table-wrap"><table>
+<tr><th>分散方式</th><th>配置</th><th>向いているとき</th></tr>
+<tr><td><strong>AUTO</strong>(既定)</td><td>テーブルの大きさに応じてRedshiftが自動で選ぶ(小さいうちはALL、大きくなるとKEYやEVEN)</td><td>迷ったらこれ</td></tr>
+<tr><td><strong>EVEN</strong></td><td>ラウンドロビンで均等に配置</td><td>結合しないテーブル。KEYかALLか決めにくいとき</td></tr>
+<tr><td><strong>KEY</strong></td><td>指定した列の値が同じ行を同じスライスに置く</td><td>大きなテーブル同士を結合キーで結合する(同じ場所に置いて再分散を避ける)</td></tr>
+<tr><td><strong>ALL</strong></td><td>全ノードにテーブル全体のコピーを置く</td><td>更新が少なく、結合に使う比較的小さなディメンションテーブル。ストレージはノード数倍、ロード・更新が遅くなる</td></tr>
+</table></div>
 <ul>
-<li><code>COPY</code>でS3などからデータをロードし、<code>UNLOAD</code>でクエリ結果をS3へ出力する。</li>
-<li><strong>Redshift Spectrum</strong>で、S3上のデータをクラスターのテーブルにロードせずにクエリする。外部テーブルの定義にGlue Data Catalogを利用できる。</li>
-<li>フェデレーテッドクエリでRDSやAuroraなどの外部データソースを参照する。</li>
-<li>データ共有で別のRedshiftデータウェアハウスへデータを共有し、複製を抑えた分析を行う。</li>
+<li><strong>ソートキー</strong>:行をディスク上で並べる列。範囲指定や日付での絞り込みでスキャンするブロックを減らせる(ゾーンマップ)。複合ソートキーとインターリーブソートキーがある。<code>AUTO</code>なら自動で選ばれる。</li>
+<li>列の圧縮エンコードはCOPY時に自動で選ばれ、ストレージとI/Oを減らす。自動テーブル最適化(AUTO)で、分散キーやソートキーを実際のクエリに合わせて自動で調整する。</li>
+<li>Redshiftにはパーティションの概念がなく、分散方式がクラスター内の配置を決める。S3のデータにはパーティションを使う(Spectrum)。</li>
+<li>行の削除・更新で残った不要な領域の回収と再ソートは<code>VACUUM</code>、統計情報の更新は<code>ANALYZE</code>。どちらも自動で実行されるが、大量のロードのあとなどに明示的に実行することがある。</li>
+<li>主キー・外部キー・一意制約は<strong>強制されず</strong>、実行計画の最適化の手がかりとして使われる。重複の排除はロード側で行う。</li>
+</ul>
+</div>
+
+<div class="feature" id="f-load"><h4>COPYとUNLOAD、取り込み</h4>
+<p><code>COPY</code>は、S3・DynamoDB・EMRなどから並列にデータをロードする、推奨のロード方法です。1行ずつの<code>INSERT</code>は遅いので使いません。<code>UNLOAD</code>は、クエリの結果をS3へ並列に書き出します(Parquetなどの形式も可)。どちらもIAMロールでS3へアクセスします。</p>
+<ul>
+<li>1つの<code>COPY</code>で複数のファイルを読むと、全スライスが並列に動く。分割できない圧縮ファイル(gzip圧縮のCSVやJSONなど)は、<strong>1MB〜1GB(圧縮後)でほぼ同じ大きさの複数ファイルに分割</strong>し、<strong>ファイル数をスライス数の倍数</strong>にする。非圧縮のCSV・Parquet・ORCは、128MB以上であれば自動で分割される。</li>
+<li>ロードするファイルのリストを明示するには<strong>マニフェストファイル</strong>を使う(プレフィックスの一致ではなく、確実に対象を指定できる)。</li>
+<li>ソートキーの順にロードすると、ロード後の<code>VACUUM</code>が不要または少なくて済む。ステージングテーブルにロードしてから、MERGEや<code>INSERT</code>/<code>DELETE</code>で本テーブルへ反映する(アップサート)。</li>
+<li>S3からの継続的な取り込みは、COPYジョブ(自動コピー)でS3に新しいファイルが届いたら自動ロードできる。</li>
+<li><strong>ストリーミング取り込み</strong>:Kinesis Data StreamsやMSKのストリームを、S3を経由せずにマテリアライズドビューへ直接取り込む。</li>
+<li><strong>ゼロETL統合</strong>:Aurora・RDS・DynamoDBなどのデータを、パイプラインを作らずにほぼリアルタイムでRedshiftへ複製する。</li>
+<li><strong>Redshift Data API</strong>:接続の管理なしに、HTTPのAPIでSQLを非同期に実行する(Lambdaなどから使いやすい)。</li>
+<li>マテリアライズドビューで、集計結果を事前に計算して保持し、クエリを高速化する(増分更新・自動更新に対応)。</li>
+</ul>
+</div>
+
+<div class="feature" id="f-spectrum"><h4>Redshift Spectrumとフェデレーテッドクエリ</h4>
+<p><strong>Redshift Spectrum</strong>は、S3上のファイルを、Redshiftのテーブルにロードせずに直接クエリする機能です。S3の外部テーブルを外部カタログ(<a href="glue.html">Glue Data Catalog</a>・Athenaのカタログ・Hiveメタストア)に登録し、外部スキーマ経由で参照します。</p>
+<ul>
+<li>RA3クラスターでは、Spectrumの専用サーバー群(クラスターの外)が、フィルターや集計などの重い処理を担う。クラスターの容量を使わずに、S3の大きなデータをスキャンできる。RGノードとServerlessは、データレイクのクエリエンジンが内蔵されている。</li>
+<li>外部テーブルは更新(UPDATE・DELETE)できない。読み取り専用。</li>
+<li>列指向形式(Parquet・ORC)で圧縮し、<strong>パーティションで絞り込む</strong>と、スキャン量が減って安く速くなる。課金はスキャンしたデータ量(TB単位)。</li>
+<li>S3の同じデータを複数のクラスターから参照でき、データのコピーが不要。頻繁に使うデータはRedshiftにロードし、あまり使わない履歴データはS3に置いてSpectrumで参照する、という分担がよく使われる。</li>
+<li>Lake Formationと連携して、Spectrumからの外部テーブルへのアクセスを制御できる。</li>
+<li><strong>フェデレーテッドクエリ</strong>:RDS・AuroraのPostgreSQL・MySQLなどの運用データベースに、ロードせずに直接クエリする。</li>
 </ul>
 <figure class="figure" data-diagram>
 grid 170 80
@@ -36,9 +92,39 @@ edge lake wh "Spectrum"
 edge wh share "共有"
 <figcaption>図1 Amazon Redshiftの分析。S3からロードするほか、SpectrumでS3上のデータを直接参照し、クエリ結果をBIや別のRedshiftへ共有できる。</figcaption>
 </figure>
+</div>
 
-<h3>テーブル設計と同時実行</h3>
-<p>クエリのアクセスパターンに応じて、列のデータ型、ソートキー、分散方法を設計します。列指向形式や圧縮はスキャン量を抑えます。テーブルや行のロック、トランザクションの競合が発生した場合は、長時間トランザクションや同時更新を調査します。分析性能はクエリプラン、スキャン量、分散キーのデータ偏りも確認します。</p>
+<div class="feature" id="f-share"><h4>データ共有</h4>
+<p><strong>データ共有</strong>は、Redshiftのライブデータを、<strong>コピーや移動をせずに</strong>別のクラスターやServerlessのワークグループ、別のAWSアカウント、別のリージョンへ共有する機能です。提供側(プロデューサー)で更新されたデータは、コミットされるとすぐに利用側(コンシューマー)から見え、トランザクションの一貫性も保たれます。</p>
+<ul>
+<li>共有できる単位は、データベース・スキーマ・テーブル・ビュー(マテリアライズドビューを含む)・SQLのUDF・ストアドプロシージャ。</li>
+<li>提供クラスターと利用クラスターは別の計算資源で動くため、ワークロードを分離できる。例えば、ETL用クラスターが書き込み、複数のBI用クラスターが共有データを読む。部門ごとの課金も分けられる。</li>
+<li>プロビジョンドとServerlessの間でも共有できる。読み取りに加えて、書き込み(INSERT・UPDATEなど)を共有できる範囲もある。</li>
+<li>AWS Data Exchangeでデータセットを公開し、他の利用者に購読してもらうこともできる。</li>
+</ul>
+</div>
+
+<div class="feature" id="f-wlm"><h4>同時実行の制御:WLM・同時実行スケーリング・SQA</h4>
+<p><strong>WLM(ワークロード管理)</strong>は、複数のユーザー・クエリの同時実行をキューで管理し、長いクエリが短いクエリを待たせないようにします。</p>
+<ul>
+<li><strong>自動WLM</strong>(推奨):同時実行数とクエリごとのメモリをRedshiftが自動で決める。キューは最大8つで、キューごとにクエリの優先度(Highest〜Lowest)を付けられる。</li>
+<li><strong>手動WLM</strong>:キューごとの同時実行数とメモリを自分で設定する。ユーザーグループやクエリグループでキューを振り分ける。キューあたりの最大スロット数は50。自動WLMと手動WLMの切り替えにはクラスターの再起動が必要。</li>
+<li><strong>クエリモニタリングルール(QMR)</strong>:実行時間・スキャン行数などのしきい値を超えたクエリに対して、ログ記録・優先度変更・中止などの処理をする。暴走クエリを止めるのに使う。</li>
+<li><strong>ショートクエリアクセラレーション(SQA)</strong>:短いクエリを専用の領域で先に実行し、長いクエリの待ち行列に並ばせない。</li>
+<li><strong>同時実行スケーリング</strong>:同時実行が増えて待ちが出るときに、追加のクラスター容量を自動で加えて、読み取りと一般的な書き込み(COPY・INSERT・CTASなど)を処理する。キューで有効にする。使ったのは使用中の秒数だけ課金され、メインクラスターは1日1時間ぶんの無料クレジットを蓄積する(最大30時間まで)。一時テーブルやPythonのUDFなど、対象にならないクエリもある。Serverlessには別料金の同時実行スケーリングはない。</li>
+</ul>
+</div>
+
+<div class="feature" id="f-ops"><h4>バックアップ・可用性・セキュリティ</h4>
+<ul>
+<li><strong>スナップショット</strong>:S3に保存される増分バックアップ。自動スナップショットは既定で約8時間ごと、または1ノードあたり5GBの変更ごとに取得され、既定の保持期間は1日(RA3・RGは1〜35日で設定)。手動スナップショットは削除するまで残る。復元すると新しいクラスターが作られ、データの読み込みを待たずにクエリを始められる。リージョン間でのコピーも設定できる。Serverlessでは、自動のリカバリポイントと手動のスナップショットがある。</li>
+<li><strong>Multi-AZ</strong>:複数のアベイラビリティーゾーンでコンピュートを動かし、AZ障害に備える(RA3の機能。料金はコンピュートが倍)。</li>
+<li><strong>サイズ変更</strong>:伸縮性のあるサイズ変更(数分で、ノード数の増減など)と、従来のサイズ変更(ノードタイプの変更など)。クエリが止まる時間が違う。</li>
+<li><strong>暗号化</strong>:保管中のデータはKMS(またはHSM)で暗号化でき、通信はSSL/TLSで暗号化する。<strong>拡張VPCルーティング</strong>を有効にすると、COPY・UNLOADなどのS3との通信がVPC経由になり、VPCエンドポイントやフローログで制御・監視できる。</li>
+<li><strong>アクセス制御</strong>:IAM・データベースのユーザーとロール。列レベル・行レベルのセキュリティ、動的データマスキングにも対応。監査ログはS3またはCloudWatch Logsへ出力できる。</li>
+<li><strong>運用</strong>:Query Editor v2でブラウザからSQLを実行する。Redshift MLで、SQLでSageMakerのモデルを作成・利用できる。</li>
+</ul>
+</div>
 </section>
 
 <section class="chapter">
@@ -46,44 +132,86 @@ edge wh share "共有"
 <ul>
 <li>業務システムやS3のデータを統合した大規模なSQL分析。</li>
 <li>BIダッシュボード向けの集計テーブルやマテリアライズドビュー。</li>
-<li>S3データレイクとデータウェアハウスを組み合わせた分析。</li>
-<li>別のRedshift利用者への管理されたデータ共有。</li>
+<li>S3データレイクとデータウェアハウスを組み合わせた分析(新しいデータはRedshift、履歴データはS3+Spectrum)。</li>
+<li>ETL用クラスターとBI用クラスターを分け、データ共有でワークロードを分離する。</li>
+<li>Kinesis・MSKのストリームや、AuroraのゼロETL統合による、ほぼリアルタイムの分析。</li>
 </ul>
 </section>
 
 <section class="chapter">
 <h2>4. 料金の考え方</h2>
-<p>プロビジョンドでは主に利用するノードの容量と稼働時間、Serverlessでは処理容量の利用量などが課金要因です。ストレージ、バックアップ、データ転送、Spectrumのスキャンなども確認します。アイドル時間が長いか、負荷が一定か変動するかを踏まえて方式を選びます。</p>
+<ul>
+<li><strong>プロビジョンド</strong>:ノードタイプとノード数に応じた稼働時間(秒単位)。一時停止中はコンピュートが課金されず、バックアップ用のストレージ料金だけがかかる。1年または3年のリザーブドノードで割引を受けられる(停止中も課金)。Multi-AZのコンピュートは単一AZの2倍。</li>
+<li><strong>マネージドストレージ(RA3・RG)</strong>:保存したデータ量(GB・月)。ローカルSSDでもS3でも単価は同じ。</li>
+<li><strong>Serverless</strong>:使ったRPU時間を秒単位で課金(最低60秒、起動時間は課金されない)。ベース容量と最大容量・最大RPU時間で上限を設定できる。リザーブ(Serverless Reservations)で割引もある。</li>
+<li><strong>Spectrum</strong>:スキャンしたデータ量(TB単位。1クエリあたり最低10MB)。列指向形式とパーティションでスキャン量を減らす。</li>
+<li><strong>同時実行スケーリング</strong>:1日1時間の無料クレジットを超えた分を秒単位で課金。</li>
+<li>バックアップのストレージ(保持期間・手動スナップショット)、データ転送、リージョン間のスナップショットのコピーも確認する。</li>
+</ul>
+<p>料金ページの例(米国東部(バージニア北部))では、マネージドストレージが1GB・月あたり0.024ドル、Serverlessが1RPU時間あたり0.375ドル、Spectrumが1TBスキャンあたり5ドルです。単価はリージョンで異なるため、<a href="https://aws.amazon.com/jp/redshift/pricing/">料金ページ</a>で確認します。</p>
 </section>
 
 <section class="chapter">
 <h2>5. 関連サービス</h2>
 <ul>
-<li><a href="s3.html">Amazon S3</a>:ロード元、UNLOAD先、Spectrumのデータレイク</li>
-<li><a href="glue.html">AWS Glue</a>:カタログとETL</li>
+<li><a href="s3.html">Amazon S3</a>:ロード元、UNLOAD先、Spectrumのデータレイク、スナップショットの保存先</li>
+<li><a href="glue.html">AWS Glue</a>:Data Catalog(外部テーブル)とETL。GlueジョブからRedshiftへ書き込む</li>
 <li><a href="lake-formation.html">AWS Lake Formation</a>:データレイクのアクセス制御</li>
-<li><a href="athena.html">Amazon Athena</a>:サーバーレスSQLでのデータレイク分析</li>
+<li><a href="athena.html">Amazon Athena</a>:サーバーレスSQLでのデータレイク分析(Redshiftは継続的・大規模なDWH向け)</li>
 <li><a href="quick.html">Amazon Quick</a>:Quick SightのBIダッシュボード</li>
+<li><a href="kinesis.html">Amazon Kinesis</a>/<a href="data-firehose.html">Data Firehose</a>/<a href="msk.html">Amazon MSK</a>:ストリーミング取り込み(FirehoseはS3経由でCOPY)</li>
+<li><a href="aurora.html">Amazon Aurora</a>/<a href="rds.html">Amazon RDS</a>/<a href="dynamodb.html">Amazon DynamoDB</a>:ゼロETL統合・フェデレーテッドクエリのソース</li>
+<li><a href="dms.html">AWS DMS</a>:データベースからRedshiftへの移行・継続的レプリケーション</li>
 <li><a href="appflow.html">Amazon AppFlow</a>:SaaSデータの取り込み</li>
+<li><a href="data-exchange.html">AWS Data Exchange</a>:データ共有でのデータセットの公開・購読</li>
+<li><a href="kms.html">AWS KMS</a>:クラスターの暗号化</li>
+<li><a href="cloudwatch.html">Amazon CloudWatch</a>:ディスク使用率などのメトリクスとアラーム</li>
+<li>関連する用語:<a href="../terms/data-store-selection.html">データストアの選び方</a>、<a href="../terms/data-engineering-basics.html">データパイプラインの基礎</a>、<a href="../terms/vpc-endpoint.html">VPCエンドポイント</a></li>
 </ul>
 </section>
 
 <section class="chapter">
 <h2>6. 試験・実務でのポイント</h2>
-<div class="point"><ul>
-<li>大規模な分析用SQLデータウェアハウス → <strong class="em">Amazon Redshift</strong>。</li>
-<li>データをS3からロードする → <code>COPY</code>。クエリ結果をS3へ出力する → <code>UNLOAD</code>。</li>
-<li>S3のデータをロードせずに分析 → <strong>Redshift Spectrum</strong>。</li>
-<li>負荷変動が大きく容量管理を減らしたい → Serverless。一定負荷で容量を管理したい → プロビジョンドを比較する。</li>
-<li>他のデータウェアハウスへ読み取り用データを渡す → データ共有。データベース間の移送方法と区別する。</li>
-</ul></div>
+<div class="point">
+<h4>サービスの選び方・構成</h4>
+<ul>
+<li>大規模な分析用SQLデータウェアハウス → <strong class="em">Amazon Redshift</strong>。たまに実行するアドホックなクエリでサーバー管理を避ける → Athena。</li>
+<li>負荷変動が大きく容量管理を減らしたい → <strong>Serverless</strong>。一定負荷で容量を管理したい・リザーブドで安くしたい → プロビジョンド。</li>
+<li>ストレージだけ増えてコンピュートは足りている → コンピュートとストレージを別々に拡張できる<strong>RA3</strong>。</li>
+<li>AZ障害に備える → Multi-AZ(RA3)。誤削除・障害からの復旧 → スナップショットから復元。別リージョンへのDRはスナップショットのコピー。</li>
+</ul>
+<h4>ロードとS3の連携</h4>
+<ul>
+<li>データをS3からロードする → <code>COPY</code>(<code>INSERT</code>の繰り返しはしない)。クエリ結果をS3へ出力する → <code>UNLOAD</code>。</li>
+<li>COPYが遅い → 分割できない大きな1ファイルを、スライス数の倍数の複数ファイルに分割して1つのCOPYで読む。ロード対象を固定する → マニフェスト。</li>
+<li>S3のデータをロードせずに分析 → <strong class="em">Redshift Spectrum</strong>。スキャン量を減らす → Parquet・ORCとパーティション。</li>
+<li>COPY・UNLOADのS3通信をインターネットに出したくない → 拡張VPCルーティング+VPCエンドポイント。</li>
+<li>運用データベースにロードせず直接クエリ → フェデレーテッドクエリ。パイプラインなしでAuroraなどを複製 → ゼロETL。</li>
+</ul>
+<h4>テーブル設計とパフォーマンス</h4>
+<ul>
+<li>結合の多い大きなテーブル → <strong>KEY分散</strong>(結合キー)。小さく更新の少ないディメンション → ALL。結合しない・不明 → EVEN。迷ったら AUTO。</li>
+<li>特定のノードにデータが偏って遅い → 分散キーの見直し(データスキュー)。</li>
+<li>日付などの範囲検索を速く → ソートキー。削除・更新が多いテーブルの領域回収は<code>VACUUM</code>、統計の更新は<code>ANALYZE</code>。</li>
+<li>主キー・一意制約は強制されない。重複はロード前後で自分で排除する。</li>
+</ul>
+<h4>同時実行・共有</h4>
+<ul>
+<li>短いクエリが長いクエリに待たされる → WLMのキュー分け(自動WLM)・SQA。同時利用者が急増して待ちが出る → <strong>同時実行スケーリング</strong>。</li>
+<li>暴走する長いクエリを止める → クエリモニタリングルール。</li>
+<li>他のRedshiftやアカウントへ、コピーせずにライブデータを共有 → <strong class="em">データ共有</strong>。データベース間の移送(DMS)や、スナップショットの共有とは区別する。</li>
+<li>テーブルやロックの競合・長時間トランザクション → 同時更新や未コミットのトランザクションを調べる。</li>
+</ul>
+</div>
 </section>
 
 <section class="chapter">
 <h2>7. まとめ</h2>
 <ul>
-<li>Redshiftは、SQLによる大規模分析向けのデータウェアハウス。</li>
-<li>COPY/UNLOAD、Spectrum、フェデレーテッドクエリ、データ共有で複数のデータソースと連携する。</li>
-<li>ノード容量・クエリ・ストレージなど、方式別の料金要因を比較する。</li>
+<li>Redshiftは、列指向・MPPのSQLデータウェアハウス。プロビジョンド(ノードを選ぶ)とServerless(自動で容量調整)がある。</li>
+<li>テーブル設計(分散方式・ソートキー)とロード(複数ファイルのCOPY)が性能を左右する。</li>
+<li>SpectrumでS3を直接クエリし、フェデレーテッドクエリ・データ共有・ゼロETLで他のデータソースと連携する。</li>
+<li>WLM・SQA・同時実行スケーリングで同時実行を制御し、スナップショット・Multi-AZで可用性を確保する。</li>
+<li>料金は、ノード時間(またはRPU時間)、マネージドストレージ、Spectrumのスキャン量、同時実行スケーリングなどを比較する。</li>
 </ul>
 </section>

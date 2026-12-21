@@ -19345,24 +19345,15 @@ def lambda_handler(event, context):
 </div>
 <section class="chapter">
 <h2 id="glue-c1">1. サービス概要<a class="anchor" href="#glue-c1" aria-label="この見出しへのリンク">#</a></h2>
-<p><strong>AWS Glue</strong>は、複数のデータソースを発見・接続し、データカタログに登録して、分析用に抽出・変換・ロード(ETL)するマネージドサービスです。サーバーを管理せずに、バッチとストリーミングのデータ統合を行えます。</p>
-</section>
-
-<section class="chapter">
-<h2 id="glue-c2">2. 主な機能・特徴<a class="anchor" href="#glue-c2" aria-label="この見出しへのリンク">#</a></h2>
-<h3 id="glue-c2-1">AWS Glue Data Catalog<a class="anchor" href="#glue-c2-1" aria-label="この見出しへのリンク">#</a></h3>
-<p>データベース、テーブル、列、形式、S3上の場所などのメタデータを一元管理します。<strong>データそのものを保存する場所ではなく、データをどう読むかを記録するカタログ</strong>です。Athena、Redshift Spectrum、EMRなどが同じテーブル定義を参照できます。</p>
-
-<h3 id="glue-c2-2">クローラーと接続<a class="anchor" href="#glue-c2-2" aria-label="この見出しへのリンク">#</a></h3>
-<p><strong>クローラー</strong>はS3やJDBC接続先などのデータを調べ、形式やスキーマを推測してData Catalogにテーブルを作成・更新します。スキーマ変更の検出にも使えます。既知のスキーマを厳密に管理したいときは、クローラー任せにせずテーブル定義を明示します。</p>
-
-<h3 id="glue-c2-3">ETLジョブ<a class="anchor" href="#glue-c2-3" aria-label="この見出しへのリンク">#</a></h3>
-<ul>
-<li>AWS Glue Studioのビジュアルエディター、ノートブック、スクリプトでジョブを作成する。</li>
-<li>Apache SparkまたはRayを実行エンジンとして、データの結合・整形・形式変換などを行う。</li>
-<li>ジョブブックマークで処理済みデータを追跡し、再実行時に新しいデータだけを処理できる。ソースや変換の種類によって対応範囲が異なる。</li>
-<li>トリガーやワークフローでジョブ・クローラーの順序や依存関係を管理する。</li>
-</ul>
+<p><strong>AWS Glue</strong>は、複数のデータソースを発見・接続し、データカタログに登録して、分析用に抽出・変換・ロード(ETL)するサーバーレスのデータ統合サービスです。サーバーを管理せずに、バッチとストリーミングのデータ統合を行えます。</p>
+<p>機能は大きく次の4つに分かれます。試験では、それぞれ「どの機能で何を解決するか」が問われます。</p>
+<div class="table-wrap"><table>
+<tr><th>分類</th><th>機能</th><th>役割</th></tr>
+<tr><td>カタログ</td><td><a href="#glue-f-catalog">Data Catalog</a>・<a href="#glue-f-crawler">クローラー</a>・分類子</td><td>データの場所・形式・スキーマ(メタデータ)を一元管理し、自動で検出する</td></tr>
+<tr><td>ETL</td><td><a href="#glue-f-job">ジョブ</a>・Glue Studio・<a href="#glue-f-bookmark">ジョブのブックマーク</a></td><td>データを抽出・変換・ロードする。Spark(Python/Scala)・Python shell・ストリーミング</td></tr>
+<tr><td>オーケストレーション</td><td><a href="#glue-f-workflow">トリガー・ワークフロー</a></td><td>ジョブとクローラーの順序・依存関係・起動条件を管理する</td></tr>
+<tr><td>データ品質・準備</td><td><a href="#glue-f-quality">Data Quality</a>・<a href="#p-databrew">DataBrew</a></td><td>ルールで品質を評価する、コードなしでデータを整える</td></tr>
+</table></div>
 <figure class="figure">
 <div class="fig-scroll">
 <svg viewBox="0 0 684 218" style="max-width:684px;min-width:547px" role="img" aria-label="図1 AWS Glueによるデータ統合。クローラーがスキーマをカタログ化し、ジョブがデータを変換して保存先へ出力する。"><defs><marker id="glue-dgservices-glue-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
@@ -19401,27 +19392,214 @@ def lambda_handler(event, context):
 <figcaption>図1 AWS Glueによるデータ統合。クローラーがスキーマをカタログ化し、ジョブがデータを変換して保存先へ出力する。</figcaption>
 </figure>
 <p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span><span class="fig-item"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true" focusable="false" style="vertical-align:-1px"><line x1="1" y1="5" x2="21" y2="5" class="dg-line dg-dash"/></svg> 点線の矢印(使われない・切り替え前・補足)</span></p>
+</section>
 
-<h3 id="glue-c2-4">データ品質と準備<a class="anchor" href="#glue-c2-4" aria-label="この見出しへのリンク">#</a></h3>
-<p><strong>AWS Glue Data Quality</strong>では、ルールを定義して欠損・重複・値の範囲などを評価し、結果を確認できます。AWS Glue DataBrewはビジュアル操作でデータのプロファイル確認や変換レシピ作成を行うデータ準備機能です。詳細は<a href="../terms/data-quality.html">データ品質</a>を参照してください。</p>
+<section class="chapter">
+<h2 id="glue-c2">2. 主な機能・特徴<a class="anchor" href="#glue-c2" aria-label="この見出しへのリンク">#</a></h2>
+<div class="feature" id="glue-f-catalog"><h4>Data Catalog</h4>
+<p>データベース、テーブル、列、形式、S3上の場所、パーティションなどのメタデータを一元管理する、永続的な技術メタデータのストアです。<strong>データそのものを保存する場所ではなく、データをどう読むかを記録するカタログ</strong>です。Athena、Redshift Spectrum、EMR、Glueジョブなどが同じテーブル定義を参照できます。</p>
+<dl>
+<dt>Hiveメタストアとして使う</dt><dd>EMRやGlueのSparkから、Apache Hiveメタストアの代わりにData Catalogを使える(ジョブでは<code>--enable-glue-datacatalog</code>)。</dd>
+<dt>パーティション</dt><dd>S3のプレフィックス(<code>year=2026/month=12/</code>など)をパーティションとして登録する。クエリはパーティションで絞り込むとスキャン量が減る。パーティションが多いテーブルには、パーティションインデックスで絞り込みを速くできる。</dd>
+<dt>アクセス制御</dt><dd>IAMに加えて、<a href="#p-lake-formation">Lake Formation</a>でデータベース・テーブル・列・行の権限を管理できる。</dd>
+<dt>Hudi・Delta・Iceberg</dt><dd>オープンテーブル形式のテーブルも扱える。ジョブでは<code>--datalake-formats</code>で使う形式を指定する。詳しくは<a href="../terms/open-table-formats.html">オープンテーブル形式</a>。</dd>
+</dl>
+</div>
 
-<h3 id="glue-c2-5">ストリーミングETL<a class="anchor" href="#glue-c2-5" aria-label="この見出しへのリンク">#</a></h3>
-<p>Kinesis Data StreamsやAmazon MSKなどのストリームを継続的に読み取り、変換して保存先へ書き込めます。リアルタイム処理にはチェックポイントや重複処理への考慮が必要です。</p>
+<div class="feature" id="glue-f-crawler"><h4>クローラーと分類子</h4>
+<p>クローラーはデータストアを調べ、形式やスキーマを推測してData Catalogにテーブルを作成・更新します。S3のほか、JDBC接続先(RDS・Redshiftなど)、DynamoDBなどを対象にできます。</p>
+<dl>
+<dt>分類子</dt><dd>データの形式(CSV・JSON・Parquetなど)を判別してスキーマを作る。組み込みの分類子で判別できない形式には、カスタム分類子を定義する。</dd>
+<dt>スキーマ変更ポリシー</dt><dd>既定ではデータに合わせてテーブル定義を更新する。変更を防ぎたいときは、<strong>新しい列のみ追加</strong>、または<strong>変更を無視</strong>(テーブルを更新しない)を選ぶ。加工済みのテーブル定義が元データのスキーマで上書きされるのを防げる。</dd>
+<dt>増分クロール</dt><dd>新しいパーティションだけを追加するクロール(増分クロール)で、実行時間を短くできる。S3のイベント通知を使い、変更のあったフォルダだけを調べて速くする設定もある。</dd>
+<dt>S3パスごとの単一スキーマ</dt><dd>互換性のあるデータを、S3のパスごとに1つのスキーマ(テーブル)としてまとめる設定がある。</dd>
+<dt>実行</dt><dd>オンデマンド、またはcron形式のスケジュールで実行する。S3にデータが届いたら起動するなら、EventBridgeやワークフローのトリガーを使う。</dd>
+</dl>
+<p>スキーマを厳密に管理したいときは、クローラー任せにせずテーブル定義を明示します。クローラーの実行にもDPUの料金がかかります。</p>
+</div>
+
+<div class="feature" id="glue-f-job"><h4>ETLジョブ</h4>
+<p>ジョブは、変換のスクリプトと実行環境の設定の組です。次の種類があります。</p>
+<div class="table-wrap"><table>
+<tr><th>種類</th><th>用途</th><th>メモ</th></tr>
+<tr><td>Spark(<code>glueetl</code>)</td><td>大規模なバッチETL</td><td>Python(PySpark)またはScala。最小2DPU</td></tr>
+<tr><td>Spark Streaming(<code>gluestreaming</code>)</td><td>Kinesis・Kafka(MSK)などを継続して読み、変換して書き込む</td><td>マイクロバッチで処理する。最小2DPU(既定2)。低流量には<code>G.025X</code>ワーカー</td></tr>
+<tr><td>Python shell(<code>pythonshell</code>)</td><td>小さな処理・軽量なスクリプト</td><td>0.0625DPU(既定)または1DPU。分散処理ではない</td></tr>
+<tr><td>Ray</td><td>PythonのML・データ処理の分散</td><td>Rayを実行エンジンとして使う</td></tr>
+</table></div>
+<ul>
+<li><strong>DynamicFrame</strong>:Glue独自のデータ構造で、列ごとにデータ型が揺れるデータ(同じ列に数値と文字列が混在)も扱える。<code>resolveChoice</code>で型を解決し、<code>ApplyMapping</code>で列名・型を変える。SparkのDataFrameと相互に変換できる。</li>
+<li>AWS Glue Studio:ビジュアルエディター(ノードをつないでETLを組み立てる)、ノートブック、スクリプトエディターでジョブを作成する。</li>
+<li>インタラクティブセッション:ノートブックから、必要なときだけ対話的にSparkを実行する。</li>
+<li>VPC内のデータベースなどへは、接続(ネットワーク接続)を設定したジョブで接続する。</li>
+</ul>
+<h5>ワーカータイプとDPU</h5>
+<p>処理能力はDPU(1DPUは4 vCPU・16GBメモリ)で表します。ワーカータイプとワーカー数でジョブの規模を決めます(Glue 2.0以降は最大容量ではなく、ワーカータイプと数を指定する)。</p>
+<div class="table-wrap"><table class="stack">
+<tr><th>ワーカー</th><th>DPU</th><th>vCPU・メモリ</th><th>向いている処理</th></tr>
+<tr><td data-label="ワーカー">G.025X</td><td data-label="DPU">0.25</td><td data-label="vCPU・メモリ">2・4GB</td><td data-label="向いている処理">低流量のストリーミング</td></tr>
+<tr><td data-label="ワーカー">G.1X</td><td data-label="DPU">1</td><td data-label="vCPU・メモリ">4・16GB</td><td data-label="向いている処理">変換・結合・クエリなど多くのジョブ</td></tr>
+<tr><td data-label="ワーカー">G.2X</td><td data-label="DPU">2</td><td data-label="vCPU・メモリ">8・32GB</td><td data-label="向いている処理">同上(大きめ)</td></tr>
+<tr><td data-label="ワーカー">G.4X / G.8X</td><td data-label="DPU">4 / 8</td><td data-label="vCPU・メモリ">16・64GB / 32・128GB</td><td data-label="向いている処理">負荷の高い変換・集計・結合</td></tr>
+<tr><td data-label="ワーカー">G.12X / G.16X</td><td data-label="DPU">12 / 16</td><td data-label="vCPU・メモリ">48・192GB / 64・256GB</td><td data-label="向いている処理">非常に大きなワークロード</td></tr>
+<tr><td data-label="ワーカー">R.1X〜R.8X</td><td data-label="DPU">1〜8</td><td data-label="vCPU・メモリ">メモリ最適化</td><td data-label="向いている処理">メモリ不足(OOM)が起きるメモリ集約の処理</td></tr>
+</table></div>
+<ul>
+<li>自動スケーリング(<code>--enable-auto-scaling</code>)を有効にすると、ワーカー数が処理に合わせて増減し、ワーカー単位の課金になる。ワーカー数は上限として指定する。</li>
+<li>Flex実行クラスは、開始時刻に余裕のある処理(テスト・単発のロードなど)を割安で実行する。Glue 3.0以降のG.1X・G.2Xで使える。</li>
+<li>再試行は0〜10回、タイムアウトは最大7日(未指定時はGlue 4.0以前が2,880分、5.0以降が480分)。タイムアウトに達したジョブは再試行されない。</li>
+<li>S3の入出力が多いジョブには、小さなファイルを束ねて読む(<code>groupFiles</code>)・パーティションの絞り込み(プッシュダウン述語)で、処理時間とメモリ使用量を減らす。</li>
+</ul>
+</div>
+
+<div class="feature" id="glue-f-bookmark"><h4>ジョブのブックマーク</h4>
+<p>前回までに処理したデータを記録し、次の実行で新しいデータだけを処理する機能です。定期バッチで同じデータの二重処理を防ぎます。</p>
+<div class="table-wrap"><table>
+<tr><th>オプション</th><th>動作</th></tr>
+<tr><td>Enable(<code>job-bookmark-enable</code>)</td><td>処理済みの状態を記録し、新しいデータだけを処理する</td></tr>
+<tr><td>Disable(<code>job-bookmark-disable</code>)</td><td>ブックマークを使わず、毎回すべてを処理する。<strong>既定はこの設定</strong></td></tr>
+<tr><td>Pause(<code>job-bookmark-pause</code>)</td><td>前回成功した実行以降(または指定範囲)を処理するが、ブックマークの状態は更新しない</td></tr>
+</table></div>
+<ul>
+<li>状態は<code>transformation_ctx</code>(ソース・変換・シンクに付ける識別名)ごとに保存され、スクリプトで<code>job.init()</code>で読み込み、<code>job.commit()</code>で保存される。<code>job.commit()</code>を呼ばないと状態が進まない。</li>
+<li><strong>S3</strong>では、オブジェクトの最終更新時刻で新しいファイルを判断する。更新されたファイルは再処理される。対応形式はJSON・CSV・Avro・XML・Parquet・ORC。</li>
+<li><strong>JDBC</strong>では、ブックマークキーの列の値で判断する。既定は主キーで、連続して増加(または減少)し、欠番がないこと。大文字・小文字を区別する列名は使えない。</li>
+<li>ブックマークはソースだけを追跡する。リセットや巻き戻しをしても出力先のファイルは削除されないため、再処理では出力先を分けるなど重複に注意する。</li>
+<li>ブックマークはジョブごとに管理され、ジョブを削除すると消える。全データを処理し直すには、ブックマークをリセットする(<code>aws glue reset-job-bookmark</code>)。</li>
+<li>ソースのパスを変えても<code>transformation_ctx</code>を同じにすると、古い状態が使われ、新しいパスのファイルが処理済みとみなされてスキップされる。<code>job.commit()</code>の呼び忘れや、連続していないJDBCキーでも意図どおりに動かない。</li>
+</ul>
+<figure class="figure">
+<div class="fig-scroll">
+<svg viewBox="0 0 718 210" style="max-width:718px;min-width:574px" role="img" aria-label="図2 ジョブのブックマーク。ジョブは前回のコミット時点の状態を読み込み、それ以降に追加・更新されたデータだけを処理して、実行の最後に状態を保存する。"><defs><marker id="glue-dgservices-glue-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
+<g data-node="src">
+<rect x="34" y="78" width="150" height="52" rx="8" class="dg-blue"/>
+<text x="109" y="100" text-anchor="middle" class="dg-t">S3の入力</text>
+<text x="109" y="118" text-anchor="middle" class="dg-s">1回目に処理済み</text>
+</g>
+<g data-node="job">
+<rect x="289" y="78" width="150" height="52" rx="8" class="dg-accent"/>
+<text x="364" y="100" text-anchor="middle" class="dg-tb">Glueジョブ</text>
+<text x="364" y="118" text-anchor="middle" class="dg-s">ブックマーク有効</text>
+</g>
+<g data-node="bm">
+<rect x="544" y="38" width="150" height="52" rx="8" class="dg-box"/>
+<text x="619" y="60" text-anchor="middle" class="dg-t">ブックマーク</text>
+<text x="619" y="78" text-anchor="middle" class="dg-s">処理済みの状態</text>
+</g>
+<g data-node="out">
+<rect x="544" y="134" width="150" height="52" rx="8" class="dg-ok"/>
+<text x="619" y="156" text-anchor="middle" class="dg-t">出力</text>
+<text x="619" y="174" text-anchor="middle" class="dg-s">新しいデータのみ</text>
+</g>
+<path d="M184.0,104.0 L289.0,104.0" class="dg-line" marker-end="url(#glue-dgservices-glue-2)"/>
+<path d="M439.0,92.2 L544.0,75.8" class="dg-line" marker-end="url(#glue-dgservices-glue-2)"/>
+<text x="492" y="88" text-anchor="middle" class="dg-s dg-halo">commit</text>
+<path d="M544.0,75.8 L439.0,92.2" class="dg-line dg-dash" marker-end="url(#glue-dgservices-glue-2)"/>
+<path d="M439.0,120.5 L544.0,143.5" class="dg-line" marker-end="url(#glue-dgservices-glue-2)"/>
+</svg>
+</div>
+<figcaption>図2 ジョブのブックマーク。ジョブは前回のコミット時点の状態を読み込み、それ以降に追加・更新されたデータだけを処理して、実行の最後に状態を保存する。</figcaption>
+</figure>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span><span class="fig-item"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true" focusable="false" style="vertical-align:-1px"><line x1="1" y1="5" x2="21" y2="5" class="dg-line dg-dash"/></svg> 点線の矢印(使われない・切り替え前・補足)</span></p>
+</div>
+
+<div class="feature" id="glue-f-workflow"><h4>トリガーとワークフロー</h4>
+<p><strong>トリガー</strong>はジョブやクローラーを起動する仕組みで、スケジュール・オンデマンド・条件(ほかのジョブやクローラーの成功・失敗)のものがあります。<strong>ワークフロー</strong>は、複数のクローラー・ジョブ・トリガーをまとめて、実行の進み具合をグラフで管理・可視化します。</p>
+<ul>
+<li>ワークフローの開始トリガーは、スケジュール、オンデマンド、<strong>EventBridgeイベント</strong>の3種類。S3へのオブジェクト追加などのイベントで起動できる。バッチ条件(件数・最大900秒の待ち時間)でまとめて起動することもできる。</li>
+<li>ワークフローの実行プロパティ(名前と値)で、ワークフロー内のジョブ間で状態を共有できる。</li>
+<li>ワークフローに含めるジョブ・クローラー・トリガーの合計は100以下にする。</li>
+<li>ブループリントから、よくある構成のワークフローを作れる。</li>
+<li>より複雑な分岐・エラー処理・他サービスとの連携には、<a href="#p-step-functions">Step Functions</a>や<a href="#p-mwaa">Amazon MWAA</a>を使う。</li>
+</ul>
+<figure class="figure">
+<div class="fig-scroll">
+<svg viewBox="0 0 773 194" style="max-width:773px;min-width:618px" role="img" aria-label="図3 Glueのワークフロー。開始トリガーでクローラーを実行し、その成功をきっかけに複数のジョブを動かし、すべて成功したら次の処理を起動する。"><defs><marker id="glue-dgservices-glue-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
+<g data-node="tg">
+<rect x="34" y="78" width="130" height="52" rx="8" class="dg-blue"/>
+<text x="99" y="100" text-anchor="middle" class="dg-t">開始トリガー</text>
+<text x="99" y="118" text-anchor="middle" class="dg-s">定期・イベント</text>
+</g>
+<g data-node="cr">
+<rect x="229" y="78" width="130" height="52" rx="8" class="dg-accent"/>
+<text x="294" y="100" text-anchor="middle" class="dg-tb">クローラー</text>
+<text x="294" y="118" text-anchor="middle" class="dg-s">新データを登録</text>
+</g>
+<g data-node="j1">
+<rect x="424" y="38" width="130" height="52" rx="8" class="dg-box"/>
+<text x="489" y="60" text-anchor="middle" class="dg-t">ジョブ1</text>
+<text x="489" y="78" text-anchor="middle" class="dg-s">変換</text>
+</g>
+<g data-node="j2">
+<rect x="424" y="118" width="130" height="52" rx="8" class="dg-box"/>
+<text x="489" y="140" text-anchor="middle" class="dg-t">ジョブ2</text>
+<text x="489" y="158" text-anchor="middle" class="dg-s">変換</text>
+</g>
+<g data-node="ok">
+<rect x="619" y="78" width="130" height="52" rx="8" class="dg-ok"/>
+<text x="684" y="100" text-anchor="middle" class="dg-t">成功トリガー</text>
+<text x="684" y="118" text-anchor="middle" class="dg-s">品質チェックへ</text>
+</g>
+<path d="M164.0,104.0 L229.0,104.0" class="dg-line" marker-end="url(#glue-dgservices-glue-3)"/>
+<path d="M359.0,90.7 L424.0,77.3" class="dg-line" marker-end="url(#glue-dgservices-glue-3)"/>
+<path d="M359.0,117.3 L424.0,130.7" class="dg-line" marker-end="url(#glue-dgservices-glue-3)"/>
+<path d="M554.0,77.3 L619.0,90.7" class="dg-line" marker-end="url(#glue-dgservices-glue-3)"/>
+<path d="M554.0,130.7 L619.0,117.3" class="dg-line" marker-end="url(#glue-dgservices-glue-3)"/>
+</svg>
+</div>
+<figcaption>図3 Glueのワークフロー。開始トリガーでクローラーを実行し、その成功をきっかけに複数のジョブを動かし、すべて成功したら次の処理を起動する。</figcaption>
+</figure>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
+</div>
+
+<div class="feature" id="glue-f-quality"><h4>Data QualityとDataBrew</h4>
+<p><strong>AWS Glue Data Quality</strong>は、ルールを定義して欠損・重複・値の範囲・件数などを評価し、データ品質スコア(成功したルールの割合)を出す機能です。ルールは<strong>DQDL</strong>(Data Quality Definition Language)で書き、オープンソースのDeeQuをベースにしています。</p>
+<dl>
+<dt>2つの使い方</dt><dd>Data Catalogのテーブルに対して評価する(保存されたデータを継続的に監視する)方法と、ETLジョブの中で評価する(データレイクへ書く前に不良データを見つけて取り除く)方法がある。不良データのレコードを特定できるのはETLジョブ側。</dd>
+<dt>ルールの推奨・異常検知</dt><dd>データをもとにルールを自動で推奨する。機械学習で、過去の統計と比べた異常も検出できる。</dd>
+<dt>結果の通知・保存</dt><dd>結果はEventBridgeとCloudWatchに連携でき、S3にも書き出せる。</dd>
+</dl>
+<p><a href="#p-databrew">AWS Glue DataBrew</a>は、ビジュアル操作でデータのプロファイル確認や変換(レシピ)を行う、コードなしのデータ準備です。詳細は<a href="../terms/data-quality.html">データ品質</a>も参照してください。</p>
+</div>
+
+<h3 id="glue-c2-1">監視とセキュリティ<a class="anchor" href="#glue-c2-1" aria-label="この見出しへのリンク">#</a></h3>
+<ul>
+<li>ジョブのメトリクス(<code>--enable-metrics</code>)、継続的なログ(<code>--enable-continuous-cloudwatch-log</code>)、Spark UI(<code>--enable-spark-ui</code>)で、実行を監視・調査する。ジョブのログとメトリクスはCloudWatchで確認する。</li>
+<li>セキュリティ構成で、S3の出力・CloudWatch Logs・ジョブのブックマークを暗号化する(KMS)。Data Catalogのメタデータの暗号化も設定できる。</li>
+<li>ジョブには、データソース・保存先・カタログを読み書きするためのIAMロールを付ける。ロールにはS3への権限が必要になる。</li>
+<li><code>--TempDir</code>はRedshiftとの読み書きなどで使うS3の一時領域。</li>
+</ul>
+
+<h3 id="glue-c2-2">近いサービスとの使い分け<a class="anchor" href="#glue-c2-2" aria-label="この見出しへのリンク">#</a></h3>
+<div class="table-wrap"><table class="stack">
+<tr><th>観点</th><th>Glue</th><th><a href="#p-emr">EMR</a></th><th><a href="#p-athena">Athena</a></th><th><a href="#p-lambda">Lambda</a></th></tr>
+<tr><td data-label="観点">主な用途</td><td data-label="Glue">サーバーレスなETL・カタログ</td><td data-label="EMR">Spark・Hadoopなどのクラスター処理</td><td data-label="Athena">S3へのSQL(アドホック分析・簡易な変換)</td><td data-label="Lambda">小さな変換・イベント駆動</td></tr>
+<tr><td data-label="観点">運用</td><td data-label="Glue">サーバーレス</td><td data-label="EMR">クラスター(Serverlessもあり)を設計</td><td data-label="Athena">サーバーレス</td><td data-label="Lambda">サーバーレス(実行時間に上限あり)</td></tr>
+<tr><td data-label="観点">向く場面</td><td data-label="Glue">定期・大規模なETL、カタログ作成</td><td data-label="EMR">OSSの細かな制御、既存のSparkアプリ</td><td data-label="Athena">SQLで十分な集計・CTAS</td><td data-label="Lambda">小さなファイル・軽い処理</td></tr>
+</table></div>
 </section>
 
 <section class="chapter">
 <h2 id="glue-c3">3. ユースケース<a class="anchor" href="#glue-c3" aria-label="この見出しへのリンク">#</a></h2>
 <ul>
-<li>複数形式のデータをS3に集め、Parquetに変換して分析しやすくする。</li>
-<li>データカタログとクローラーで、Athenaから検索できるテーブルを作る。</li>
-<li>データ品質ルールをETLパイプラインに組み込み、不正なデータを検出する。</li>
-<li>ストリーミングデータを変換してデータレイクへ取り込む。</li>
+<li>複数形式のデータをS3に集め、Parquetに変換して分析しやすくする(Athenaのスキャン量を減らす)。</li>
+<li>クローラーでData Catalogにテーブルを作り、Athena・Redshift Spectrumから検索できるようにする。</li>
+<li>ジョブのブックマークで、毎日追加されるファイルだけを増分で取り込む。</li>
+<li>データ品質ルールをETLパイプラインに組み込み、不正なデータを検出して隔離する。</li>
+<li>KinesisやMSKのストリームを変換してデータレイクへ取り込む(ストリーミングETL)。</li>
+<li>RDSなどのデータベースからRedshiftへ、変換しながらロードする。</li>
 </ul>
 </section>
 
 <section class="chapter">
 <h2 id="glue-c4">4. 料金の考え方<a class="anchor" href="#glue-c4" aria-label="この見出しへのリンク">#</a></h2>
-<p>ジョブやクローラーの実行に使う処理能力と実行時間などに応じて課金されます。実行エンジンや機能によって料金体系が異なるため、ジョブの規模・頻度・ワーカー設定を見直します。S3、CloudWatch Logs、データ転送などの利用料は別途発生します。</p>
+<ul>
+<li><strong>ETLジョブ・インタラクティブセッション</strong>:使ったDPUの時間(DPU-hour)に対して、秒単位で課金される(Glue 2.0以降は最低1分)。SparkジョブとSpark Streamingジョブは最小2DPUで、既定はSparkが10DPU、ストリーミングが2DPU。Python shellは0.0625DPUまたは1DPU(既定は0.0625)。料金ページの例では1DPU-hourあたり0.44ドルで、Flexは例で0.29ドル(リージョンで異なる)。</li>
+<li><strong>クローラー</strong>:実行したDPUの時間で課金される。頻度を必要以上に上げない。</li>
+<li><strong>Data Catalog</strong>:最初の100万オブジェクト(メタデータ)の保存と、最初の100万リクエスト(月)は無料。超えた分が課金される。</li>
+<li><strong>Data Quality</strong>:DPU-hourで課金される。DataBrewは別の料金体系(インタラクティブセッション、ジョブのノード時間)。</li>
+</ul>
+<p>実行時間に課金されるため、タイムアウトを適切に設定し、ジョブの規模(ワーカー数・タイプ)・頻度を見直します。S3、CloudWatch Logs、データ転送などの利用料は別途発生します。</p>
 </section>
 
 <section class="chapter">
@@ -19430,29 +19608,53 @@ def lambda_handler(event, context):
 <li><a href="#p-s3">Amazon S3</a>:データレイクの保存先</li>
 <li><a href="#p-athena">Amazon Athena</a>:Data Catalogを参照してS3をSQL分析</li>
 <li><a href="#p-lake-formation">AWS Lake Formation</a>:Data Catalogとデータレイクのアクセス制御</li>
-<li><a href="#p-redshift">Amazon Redshift</a>:データウェアハウスへのロード・分析</li>
-<li><a href="#p-kinesis">Amazon Kinesis</a>/<a href="#p-msk">Amazon MSK</a>:ストリーミングデータの取り込み</li>
-<li><a href="#p-mwaa">Amazon MWAA</a>:複数ジョブを含むパイプラインのオーケストレーション</li>
+<li><a href="#p-redshift">Amazon Redshift</a>:データウェアハウスへのロード・分析、Spectrumのカタログ</li>
+<li><a href="#p-emr">Amazon EMR</a>:Sparkを細かく制御して実行。Data CatalogをHiveメタストアに使える</li>
+<li><a href="#p-databrew">AWS Glue DataBrew</a>:コードなしのデータ準備</li>
+<li><a href="#p-kinesis">Amazon Kinesis</a>/<a href="#p-msk">Amazon MSK</a>:ストリーミングETLのソース</li>
+<li><a href="#p-mwaa">Amazon MWAA</a>/<a href="#p-step-functions">AWS Step Functions</a>:複数ジョブを含むパイプラインのオーケストレーション</li>
+<li><a href="#p-eventbridge">Amazon EventBridge</a>:ワークフローやジョブの起動、Data Qualityの結果通知</li>
+<li><a href="#p-cloudwatch">Amazon CloudWatch</a>:ジョブのメトリクス・ログ・アラーム</li>
+<li>関連する用語:<a href="../terms/data-quality.html">データ品質</a>、<a href="../terms/data-governance.html">データガバナンス</a>、<a href="../terms/open-table-formats.html">オープンテーブル形式</a>、<a href="../terms/data-engineering-basics.html">データパイプラインの基礎</a></li>
 </ul>
 </section>
 
 <section class="chapter">
 <h2 id="glue-c6">6. 試験・実務でのポイント<a class="anchor" href="#glue-c6" aria-label="この見出しへのリンク">#</a></h2>
-<div class="point"><ul>
-<li>データの場所・形式・スキーマを共有するメタデータの保管先 → <strong>AWS Glue Data Catalog</strong>。</li>
-<li>S3上のデータを調べてスキーマを推測し、カタログ登録 → <strong>クローラー</strong>。</li>
+<div class="point">
+<h4>カタログとクローラー</h4>
+<ul>
+<li>データの場所・形式・スキーマを共有するメタデータの保管先 → <strong class="em">Glue Data Catalog</strong>。データそのものはS3やデータベースにある。</li>
+<li>S3上のデータを調べてスキーマを推測し、カタログ登録 → <strong class="em">クローラー</strong>。</li>
+<li>クローラーが加工済みのスキーマを上書きするのを防ぎたい → スキーマ変更ポリシーを「新しい列のみ追加」「変更を無視」にする。</li>
+<li>Athenaでパーティションが認識されない → クローラーの再実行、またはパーティションの追加(<code>MSCK REPAIR TABLE</code>・<code>ALTER TABLE ADD PARTITION</code>)。</li>
+</ul>
+<h4>ETLジョブ</h4>
+<ul>
 <li>大規模なデータ変換 → GlueのSparkジョブ。画面上で変換処理を作る → Glue Studio。</li>
-<li>ルールに基づく品質評価 → Glue Data Quality。対話的なプロファイル・レシピ作成 → Glue DataBrew。</li>
-<li>データカタログはメタデータであり、実データはS3やデータベースに存在する。</li>
-</ul></div>
+<li>日次で追加されるファイルだけを処理したい → <strong class="em">ジョブのブックマーク</strong>(既定は無効)。<code>transformation_ctx</code>と<code>job.commit()</code>が必要。</li>
+<li>全データを処理し直したい → ブックマークをリセットする。出力先の重複に注意する。</li>
+<li>メモリ不足(OOM) → 大きなワーカータイプ・メモリ最適化のR系を検討する。小さなファイルが大量 → ファイルのグループ化。</li>
+<li>開始時刻に余裕のある処理を安く → Flex実行クラス。負荷が変動する → 自動スケーリング。</li>
+<li>小さな単純処理に大きなSparkクラスターは過剰 → Python shell(0.0625DPU)やLambdaを検討する。</li>
+</ul>
+<h4>オーケストレーションと品質</h4>
+<ul>
+<li>ジョブ・クローラーの順序や依存関係を管理 → トリガー・ワークフロー。S3へのファイル到着で起動 → EventBridgeイベントの開始トリガー。</li>
+<li>ルールに基づく品質評価 → <strong>Glue Data Quality</strong>(DQDL)。対話的なプロファイル・レシピ作成 → DataBrew。</li>
+<li>GlueとEMRの使い分け → サーバーレスで手軽なETLならGlue、OSSの細かな制御や既存のSparkアプリならEMR。</li>
+</ul>
+</div>
 </section>
 
 <section class="chapter">
 <h2 id="glue-c7">7. まとめ<a class="anchor" href="#glue-c7" aria-label="この見出しへのリンク">#</a></h2>
 <ul>
-<li>AWS Glueは、データのカタログ化・ETL・品質評価を統合するマネージドサービス。</li>
-<li>Data Catalogがテーブル定義を保持し、クローラーがスキーマを検出する。</li>
-<li>ジョブ・トリガー・ワークフローでバッチやストリーミングの処理を構成できる。</li>
+<li>AWS Glueは、データのカタログ化・ETL・オーケストレーション・品質評価を統合するサーバーレスのデータ統合サービス。</li>
+<li>Data Catalogがテーブル定義を保持し、クローラーがスキーマを検出する。AthenaやRedshift Spectrum、EMRと共有できる。</li>
+<li>ジョブはDPU単位の処理能力で動き、ワーカータイプ・自動スケーリング・Flexで規模とコストを調整する。</li>
+<li>ジョブのブックマークは、前回以降の新しいデータだけを処理する増分処理の仕組み(既定は無効)。</li>
+<li>トリガー・ワークフローで、ジョブやクローラーの順序と起動条件を管理する。</li>
 </ul>
 </section>
 </article>
@@ -19681,24 +19883,80 @@ def lambda_handler(event, context):
 </div>
 <section class="chapter">
 <h2 id="redshift-c1">1. サービス概要<a class="anchor" href="#redshift-c1" aria-label="この見出しへのリンク">#</a></h2>
-<p><strong>Amazon Redshift</strong>は、大量の構造化データをSQLで集計・分析するデータウェアハウスです。列指向の保存と並列処理で分析クエリを実行し、S3のデータレイクやBIツールとも連携します。</p>
+<p><strong>Amazon Redshift</strong>は、大量の構造化データをSQLで集計・分析するデータウェアハウスです。<strong>列指向</strong>の保存、圧縮、<strong>MPP(超並列処理)</strong>により分析クエリを高速に実行し、S3のデータレイクやBIツールとも連携します。トランザクション処理(OLTP)用のデータベースではなく、集計・分析(OLAP)向けです。</p>
+<p>提供形態は、ノードを選んで作る<strong>プロビジョンドクラスター</strong>と、容量管理が不要な<strong>Redshift Serverless</strong>の2つです。この2つの違いと、テーブル設計・データのロード・S3との連携・同時実行の制御が、試験の中心です。</p>
+<div class="table-wrap"><table>
+<tr><th>観点</th><th>主な機能</th></tr>
+<tr><td>構成</td><td><a href="#redshift-f-arch">クラスターとServerless</a>、リーダーノードとコンピュートノード</td></tr>
+<tr><td>テーブル設計</td><td><a href="#redshift-f-design">分散方式・ソートキー</a>・圧縮・自動テーブル最適化</td></tr>
+<tr><td>データの出入り</td><td><a href="#redshift-f-load">COPY / UNLOAD</a>・ストリーミング取り込み・ゼロETL</td></tr>
+<tr><td>データレイク連携</td><td><a href="#redshift-f-spectrum">Spectrum</a>・フェデレーテッドクエリ</td></tr>
+<tr><td>共有</td><td><a href="#redshift-f-share">データ共有</a></td></tr>
+<tr><td>同時実行</td><td><a href="#redshift-f-wlm">WLM</a>・同時実行スケーリング・SQA</td></tr>
+<tr><td>運用</td><td><a href="#redshift-f-ops">スナップショット・サイズ変更・セキュリティ</a></td></tr>
+</table></div>
 </section>
 
 <section class="chapter">
 <h2 id="redshift-c2">2. 主な機能・特徴<a class="anchor" href="#redshift-c2" aria-label="この見出しへのリンク">#</a></h2>
-<h3 id="redshift-c2-1">プロビジョンドとServerless<a class="anchor" href="#redshift-c2-1" aria-label="この見出しへのリンク">#</a></h3>
+<div class="feature" id="redshift-f-arch"><h4>クラスターとServerless</h4>
+<p>プロビジョンドクラスターは<strong>リーダーノード</strong>1つと、1つ以上の<strong>コンピュートノード</strong>で構成されます。リーダーノードがクライアントからのクエリを受け取り、実行計画を作って、コンピュートノードへ並列実行を指示します。複数ノードのクラスターではリーダーノードの料金は発生せず、コンピュートノードの分だけ課金されます。各コンピュートノードは<strong>スライス</strong>に分割され、スライス単位でデータが並列に処理されます。</p>
+<div class="table-wrap"><table>
+<tr><th>項目</th><th>プロビジョンド</th><th>Serverless</th></tr>
+<tr><td>容量の管理</td><td>ノードタイプとノード数を選ぶ。変更は<strong>サイズ変更</strong>(伸縮性のあるサイズ変更など)で行う</td><td>ベース容量(RPU)を設定し、負荷に応じて自動で拡張・縮小する。ネームスペースとワークグループで構成する</td></tr>
+<tr><td>課金</td><td>ノードの稼働時間(秒単位)。一時停止中はコンピュートの課金が止まる(バックアップの料金のみ)</td><td>使った処理能力(RPU時間)を秒単位で課金。最低60秒。使わない間は課金されない</td></tr>
+<tr><td>向いているとき</td><td>継続的で予測しやすい処理。リザーブドノードで割引を取りたい</td><td>断続的・変動が大きい処理。管理負荷を下げたい</td></tr>
+<tr><td>主な設定</td><td>ノードタイプ(RA3・RG)、ノード数、Multi-AZ、パラメータグループ、WLM</td><td>ベース容量(4〜512RPU。一部リージョンは1,024まで。既定は128)、最大容量、価格性能の目標</td></tr>
+</table></div>
 <ul>
-<li><strong>プロビジョンド</strong>:クラスターのノード構成を選び、継続的なワークロードの容量を管理する。</li>
-<li><strong>Redshift Serverless</strong>:データウェアハウスの容量を個別に管理せず、ワークロードに応じて処理能力を利用する。</li>
+<li><strong>RA3</strong>(とGravitonを使うRG)ノードは、<strong>Redshiftマネージドストレージ</strong>を使い、コンピュートとストレージを別々に拡張・課金できる。ローカルSSDに入らないデータは自動でS3に置かれ、料金は同じ。ノード数は処理性能で決め、ストレージは使った分だけ支払う。</li>
+<li>2ノード以上のクラスターでは、各ノードのデータが別のノードのディスクにミラーされる。単一ノードのクラスターは本番に推奨されない。</li>
+<li>Serverlessの1RPUはメモリ16GB。ベース容量4RPUは32TB未満のウェアハウス向けで、128TBを超えるデータには最低32RPUが必要。Serverlessの価格性能の目標(コスト優先・バランス・性能優先)で、AIによる自動スケーリングの方針を選べる(既定はバランス)。</li>
+<li>プロビジョンドクラスターは一時停止・再開でき、開発・テスト環境のコストを抑えられる。リザーブドノードは停止中も課金される。</li>
 </ul>
-<p>どちらもSQLで分析できます。継続的で予測しやすい処理か、変動が大きく管理負荷を下げたい処理かで選びます。</p>
+</div>
 
-<h3 id="redshift-c2-2">データの取り込みと連携<a class="anchor" href="#redshift-c2-2" aria-label="この見出しへのリンク">#</a></h3>
+<div class="feature" id="redshift-f-design"><h4>テーブル設計:分散方式とソートキー</h4>
+<p>テーブルの行は、<strong>分散方式</strong>に従ってコンピュートノードのスライスに配置されます。目標は、ノード間で処理量を均等にすること(偏り=スキューを避ける)と、クエリ中のデータ移動(再分散)を減らすことです。</p>
+<div class="table-wrap"><table>
+<tr><th>分散方式</th><th>配置</th><th>向いているとき</th></tr>
+<tr><td><strong>AUTO</strong>(既定)</td><td>テーブルの大きさに応じてRedshiftが自動で選ぶ(小さいうちはALL、大きくなるとKEYやEVEN)</td><td>迷ったらこれ</td></tr>
+<tr><td><strong>EVEN</strong></td><td>ラウンドロビンで均等に配置</td><td>結合しないテーブル。KEYかALLか決めにくいとき</td></tr>
+<tr><td><strong>KEY</strong></td><td>指定した列の値が同じ行を同じスライスに置く</td><td>大きなテーブル同士を結合キーで結合する(同じ場所に置いて再分散を避ける)</td></tr>
+<tr><td><strong>ALL</strong></td><td>全ノードにテーブル全体のコピーを置く</td><td>更新が少なく、結合に使う比較的小さなディメンションテーブル。ストレージはノード数倍、ロード・更新が遅くなる</td></tr>
+</table></div>
 <ul>
-<li><code>COPY</code>でS3などからデータをロードし、<code>UNLOAD</code>でクエリ結果をS3へ出力する。</li>
-<li><strong>Redshift Spectrum</strong>で、S3上のデータをクラスターのテーブルにロードせずにクエリする。外部テーブルの定義にGlue Data Catalogを利用できる。</li>
-<li>フェデレーテッドクエリでRDSやAuroraなどの外部データソースを参照する。</li>
-<li>データ共有で別のRedshiftデータウェアハウスへデータを共有し、複製を抑えた分析を行う。</li>
+<li><strong>ソートキー</strong>:行をディスク上で並べる列。範囲指定や日付での絞り込みでスキャンするブロックを減らせる(ゾーンマップ)。複合ソートキーとインターリーブソートキーがある。<code>AUTO</code>なら自動で選ばれる。</li>
+<li>列の圧縮エンコードはCOPY時に自動で選ばれ、ストレージとI/Oを減らす。自動テーブル最適化(AUTO)で、分散キーやソートキーを実際のクエリに合わせて自動で調整する。</li>
+<li>Redshiftにはパーティションの概念がなく、分散方式がクラスター内の配置を決める。S3のデータにはパーティションを使う(Spectrum)。</li>
+<li>行の削除・更新で残った不要な領域の回収と再ソートは<code>VACUUM</code>、統計情報の更新は<code>ANALYZE</code>。どちらも自動で実行されるが、大量のロードのあとなどに明示的に実行することがある。</li>
+<li>主キー・外部キー・一意制約は<strong>強制されず</strong>、実行計画の最適化の手がかりとして使われる。重複の排除はロード側で行う。</li>
+</ul>
+</div>
+
+<div class="feature" id="redshift-f-load"><h4>COPYとUNLOAD、取り込み</h4>
+<p><code>COPY</code>は、S3・DynamoDB・EMRなどから並列にデータをロードする、推奨のロード方法です。1行ずつの<code>INSERT</code>は遅いので使いません。<code>UNLOAD</code>は、クエリの結果をS3へ並列に書き出します(Parquetなどの形式も可)。どちらもIAMロールでS3へアクセスします。</p>
+<ul>
+<li>1つの<code>COPY</code>で複数のファイルを読むと、全スライスが並列に動く。分割できない圧縮ファイル(gzip圧縮のCSVやJSONなど)は、<strong>1MB〜1GB(圧縮後)でほぼ同じ大きさの複数ファイルに分割</strong>し、<strong>ファイル数をスライス数の倍数</strong>にする。非圧縮のCSV・Parquet・ORCは、128MB以上であれば自動で分割される。</li>
+<li>ロードするファイルのリストを明示するには<strong>マニフェストファイル</strong>を使う(プレフィックスの一致ではなく、確実に対象を指定できる)。</li>
+<li>ソートキーの順にロードすると、ロード後の<code>VACUUM</code>が不要または少なくて済む。ステージングテーブルにロードしてから、MERGEや<code>INSERT</code>/<code>DELETE</code>で本テーブルへ反映する(アップサート)。</li>
+<li>S3からの継続的な取り込みは、COPYジョブ(自動コピー)でS3に新しいファイルが届いたら自動ロードできる。</li>
+<li><strong>ストリーミング取り込み</strong>:Kinesis Data StreamsやMSKのストリームを、S3を経由せずにマテリアライズドビューへ直接取り込む。</li>
+<li><strong>ゼロETL統合</strong>:Aurora・RDS・DynamoDBなどのデータを、パイプラインを作らずにほぼリアルタイムでRedshiftへ複製する。</li>
+<li><strong>Redshift Data API</strong>:接続の管理なしに、HTTPのAPIでSQLを非同期に実行する(Lambdaなどから使いやすい)。</li>
+<li>マテリアライズドビューで、集計結果を事前に計算して保持し、クエリを高速化する(増分更新・自動更新に対応)。</li>
+</ul>
+</div>
+
+<div class="feature" id="redshift-f-spectrum"><h4>Redshift Spectrumとフェデレーテッドクエリ</h4>
+<p><strong>Redshift Spectrum</strong>は、S3上のファイルを、Redshiftのテーブルにロードせずに直接クエリする機能です。S3の外部テーブルを外部カタログ(<a href="#p-glue">Glue Data Catalog</a>・Athenaのカタログ・Hiveメタストア)に登録し、外部スキーマ経由で参照します。</p>
+<ul>
+<li>RA3クラスターでは、Spectrumの専用サーバー群(クラスターの外)が、フィルターや集計などの重い処理を担う。クラスターの容量を使わずに、S3の大きなデータをスキャンできる。RGノードとServerlessは、データレイクのクエリエンジンが内蔵されている。</li>
+<li>外部テーブルは更新(UPDATE・DELETE)できない。読み取り専用。</li>
+<li>列指向形式(Parquet・ORC)で圧縮し、<strong>パーティションで絞り込む</strong>と、スキャン量が減って安く速くなる。課金はスキャンしたデータ量(TB単位)。</li>
+<li>S3の同じデータを複数のクラスターから参照でき、データのコピーが不要。頻繁に使うデータはRedshiftにロードし、あまり使わない履歴データはS3に置いてSpectrumで参照する、という分担がよく使われる。</li>
+<li>Lake Formationと連携して、Spectrumからの外部テーブルへのアクセスを制御できる。</li>
+<li><strong>フェデレーテッドクエリ</strong>:RDS・AuroraのPostgreSQL・MySQLなどの運用データベースに、ロードせずに直接クエリする。</li>
 </ul>
 <figure class="figure">
 <div class="fig-scroll">
@@ -19740,9 +19998,39 @@ def lambda_handler(event, context):
 <figcaption>図1 Amazon Redshiftの分析。S3からロードするほか、SpectrumでS3上のデータを直接参照し、クエリ結果をBIや別のRedshiftへ共有できる。</figcaption>
 </figure>
 <p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
+</div>
 
-<h3 id="redshift-c2-3">テーブル設計と同時実行<a class="anchor" href="#redshift-c2-3" aria-label="この見出しへのリンク">#</a></h3>
-<p>クエリのアクセスパターンに応じて、列のデータ型、ソートキー、分散方法を設計します。列指向形式や圧縮はスキャン量を抑えます。テーブルや行のロック、トランザクションの競合が発生した場合は、長時間トランザクションや同時更新を調査します。分析性能はクエリプラン、スキャン量、分散キーのデータ偏りも確認します。</p>
+<div class="feature" id="redshift-f-share"><h4>データ共有</h4>
+<p><strong>データ共有</strong>は、Redshiftのライブデータを、<strong>コピーや移動をせずに</strong>別のクラスターやServerlessのワークグループ、別のAWSアカウント、別のリージョンへ共有する機能です。提供側(プロデューサー)で更新されたデータは、コミットされるとすぐに利用側(コンシューマー)から見え、トランザクションの一貫性も保たれます。</p>
+<ul>
+<li>共有できる単位は、データベース・スキーマ・テーブル・ビュー(マテリアライズドビューを含む)・SQLのUDF・ストアドプロシージャ。</li>
+<li>提供クラスターと利用クラスターは別の計算資源で動くため、ワークロードを分離できる。例えば、ETL用クラスターが書き込み、複数のBI用クラスターが共有データを読む。部門ごとの課金も分けられる。</li>
+<li>プロビジョンドとServerlessの間でも共有できる。読み取りに加えて、書き込み(INSERT・UPDATEなど)を共有できる範囲もある。</li>
+<li>AWS Data Exchangeでデータセットを公開し、他の利用者に購読してもらうこともできる。</li>
+</ul>
+</div>
+
+<div class="feature" id="redshift-f-wlm"><h4>同時実行の制御:WLM・同時実行スケーリング・SQA</h4>
+<p><strong>WLM(ワークロード管理)</strong>は、複数のユーザー・クエリの同時実行をキューで管理し、長いクエリが短いクエリを待たせないようにします。</p>
+<ul>
+<li><strong>自動WLM</strong>(推奨):同時実行数とクエリごとのメモリをRedshiftが自動で決める。キューは最大8つで、キューごとにクエリの優先度(Highest〜Lowest)を付けられる。</li>
+<li><strong>手動WLM</strong>:キューごとの同時実行数とメモリを自分で設定する。ユーザーグループやクエリグループでキューを振り分ける。キューあたりの最大スロット数は50。自動WLMと手動WLMの切り替えにはクラスターの再起動が必要。</li>
+<li><strong>クエリモニタリングルール(QMR)</strong>:実行時間・スキャン行数などのしきい値を超えたクエリに対して、ログ記録・優先度変更・中止などの処理をする。暴走クエリを止めるのに使う。</li>
+<li><strong>ショートクエリアクセラレーション(SQA)</strong>:短いクエリを専用の領域で先に実行し、長いクエリの待ち行列に並ばせない。</li>
+<li><strong>同時実行スケーリング</strong>:同時実行が増えて待ちが出るときに、追加のクラスター容量を自動で加えて、読み取りと一般的な書き込み(COPY・INSERT・CTASなど)を処理する。キューで有効にする。使ったのは使用中の秒数だけ課金され、メインクラスターは1日1時間ぶんの無料クレジットを蓄積する(最大30時間まで)。一時テーブルやPythonのUDFなど、対象にならないクエリもある。Serverlessには別料金の同時実行スケーリングはない。</li>
+</ul>
+</div>
+
+<div class="feature" id="redshift-f-ops"><h4>バックアップ・可用性・セキュリティ</h4>
+<ul>
+<li><strong>スナップショット</strong>:S3に保存される増分バックアップ。自動スナップショットは既定で約8時間ごと、または1ノードあたり5GBの変更ごとに取得され、既定の保持期間は1日(RA3・RGは1〜35日で設定)。手動スナップショットは削除するまで残る。復元すると新しいクラスターが作られ、データの読み込みを待たずにクエリを始められる。リージョン間でのコピーも設定できる。Serverlessでは、自動のリカバリポイントと手動のスナップショットがある。</li>
+<li><strong>Multi-AZ</strong>:複数のアベイラビリティーゾーンでコンピュートを動かし、AZ障害に備える(RA3の機能。料金はコンピュートが倍)。</li>
+<li><strong>サイズ変更</strong>:伸縮性のあるサイズ変更(数分で、ノード数の増減など)と、従来のサイズ変更(ノードタイプの変更など)。クエリが止まる時間が違う。</li>
+<li><strong>暗号化</strong>:保管中のデータはKMS(またはHSM)で暗号化でき、通信はSSL/TLSで暗号化する。<strong>拡張VPCルーティング</strong>を有効にすると、COPY・UNLOADなどのS3との通信がVPC経由になり、VPCエンドポイントやフローログで制御・監視できる。</li>
+<li><strong>アクセス制御</strong>:IAM・データベースのユーザーとロール。列レベル・行レベルのセキュリティ、動的データマスキングにも対応。監査ログはS3またはCloudWatch Logsへ出力できる。</li>
+<li><strong>運用</strong>:Query Editor v2でブラウザからSQLを実行する。Redshift MLで、SQLでSageMakerのモデルを作成・利用できる。</li>
+</ul>
+</div>
 </section>
 
 <section class="chapter">
@@ -19750,45 +20038,87 @@ def lambda_handler(event, context):
 <ul>
 <li>業務システムやS3のデータを統合した大規模なSQL分析。</li>
 <li>BIダッシュボード向けの集計テーブルやマテリアライズドビュー。</li>
-<li>S3データレイクとデータウェアハウスを組み合わせた分析。</li>
-<li>別のRedshift利用者への管理されたデータ共有。</li>
+<li>S3データレイクとデータウェアハウスを組み合わせた分析(新しいデータはRedshift、履歴データはS3+Spectrum)。</li>
+<li>ETL用クラスターとBI用クラスターを分け、データ共有でワークロードを分離する。</li>
+<li>Kinesis・MSKのストリームや、AuroraのゼロETL統合による、ほぼリアルタイムの分析。</li>
 </ul>
 </section>
 
 <section class="chapter">
 <h2 id="redshift-c4">4. 料金の考え方<a class="anchor" href="#redshift-c4" aria-label="この見出しへのリンク">#</a></h2>
-<p>プロビジョンドでは主に利用するノードの容量と稼働時間、Serverlessでは処理容量の利用量などが課金要因です。ストレージ、バックアップ、データ転送、Spectrumのスキャンなども確認します。アイドル時間が長いか、負荷が一定か変動するかを踏まえて方式を選びます。</p>
+<ul>
+<li><strong>プロビジョンド</strong>:ノードタイプとノード数に応じた稼働時間(秒単位)。一時停止中はコンピュートが課金されず、バックアップ用のストレージ料金だけがかかる。1年または3年のリザーブドノードで割引を受けられる(停止中も課金)。Multi-AZのコンピュートは単一AZの2倍。</li>
+<li><strong>マネージドストレージ(RA3・RG)</strong>:保存したデータ量(GB・月)。ローカルSSDでもS3でも単価は同じ。</li>
+<li><strong>Serverless</strong>:使ったRPU時間を秒単位で課金(最低60秒、起動時間は課金されない)。ベース容量と最大容量・最大RPU時間で上限を設定できる。リザーブ(Serverless Reservations)で割引もある。</li>
+<li><strong>Spectrum</strong>:スキャンしたデータ量(TB単位。1クエリあたり最低10MB)。列指向形式とパーティションでスキャン量を減らす。</li>
+<li><strong>同時実行スケーリング</strong>:1日1時間の無料クレジットを超えた分を秒単位で課金。</li>
+<li>バックアップのストレージ(保持期間・手動スナップショット)、データ転送、リージョン間のスナップショットのコピーも確認する。</li>
+</ul>
+<p>料金ページの例(米国東部(バージニア北部))では、マネージドストレージが1GB・月あたり0.024ドル、Serverlessが1RPU時間あたり0.375ドル、Spectrumが1TBスキャンあたり5ドルです。単価はリージョンで異なるため、<a href="https://aws.amazon.com/jp/redshift/pricing/">料金ページ</a>で確認します。</p>
 </section>
 
 <section class="chapter">
 <h2 id="redshift-c5">5. 関連サービス<a class="anchor" href="#redshift-c5" aria-label="この見出しへのリンク">#</a></h2>
 <ul>
-<li><a href="#p-s3">Amazon S3</a>:ロード元、UNLOAD先、Spectrumのデータレイク</li>
-<li><a href="#p-glue">AWS Glue</a>:カタログとETL</li>
+<li><a href="#p-s3">Amazon S3</a>:ロード元、UNLOAD先、Spectrumのデータレイク、スナップショットの保存先</li>
+<li><a href="#p-glue">AWS Glue</a>:Data Catalog(外部テーブル)とETL。GlueジョブからRedshiftへ書き込む</li>
 <li><a href="#p-lake-formation">AWS Lake Formation</a>:データレイクのアクセス制御</li>
-<li><a href="#p-athena">Amazon Athena</a>:サーバーレスSQLでのデータレイク分析</li>
+<li><a href="#p-athena">Amazon Athena</a>:サーバーレスSQLでのデータレイク分析(Redshiftは継続的・大規模なDWH向け)</li>
 <li><a href="#p-quick">Amazon Quick</a>:Quick SightのBIダッシュボード</li>
+<li><a href="#p-kinesis">Amazon Kinesis</a>/<a href="#p-data-firehose">Data Firehose</a>/<a href="#p-msk">Amazon MSK</a>:ストリーミング取り込み(FirehoseはS3経由でCOPY)</li>
+<li><a href="#p-aurora">Amazon Aurora</a>/<a href="#p-rds">Amazon RDS</a>/<a href="#p-dynamodb">Amazon DynamoDB</a>:ゼロETL統合・フェデレーテッドクエリのソース</li>
+<li><a href="#p-dms">AWS DMS</a>:データベースからRedshiftへの移行・継続的レプリケーション</li>
 <li><a href="#p-appflow">Amazon AppFlow</a>:SaaSデータの取り込み</li>
+<li><a href="#p-data-exchange">AWS Data Exchange</a>:データ共有でのデータセットの公開・購読</li>
+<li><a href="#p-kms">AWS KMS</a>:クラスターの暗号化</li>
+<li><a href="#p-cloudwatch">Amazon CloudWatch</a>:ディスク使用率などのメトリクスとアラーム</li>
+<li>関連する用語:<a href="../terms/data-store-selection.html">データストアの選び方</a>、<a href="../terms/data-engineering-basics.html">データパイプラインの基礎</a>、<a href="../terms/vpc-endpoint.html">VPCエンドポイント</a></li>
 </ul>
 </section>
 
 <section class="chapter">
 <h2 id="redshift-c6">6. 試験・実務でのポイント<a class="anchor" href="#redshift-c6" aria-label="この見出しへのリンク">#</a></h2>
-<div class="point"><ul>
-<li>大規模な分析用SQLデータウェアハウス → <strong class="em">Amazon Redshift</strong>。</li>
-<li>データをS3からロードする → <code>COPY</code>。クエリ結果をS3へ出力する → <code>UNLOAD</code>。</li>
-<li>S3のデータをロードせずに分析 → <strong>Redshift Spectrum</strong>。</li>
-<li>負荷変動が大きく容量管理を減らしたい → Serverless。一定負荷で容量を管理したい → プロビジョンドを比較する。</li>
-<li>他のデータウェアハウスへ読み取り用データを渡す → データ共有。データベース間の移送方法と区別する。</li>
-</ul></div>
+<div class="point">
+<h4>サービスの選び方・構成</h4>
+<ul>
+<li>大規模な分析用SQLデータウェアハウス → <strong class="em">Amazon Redshift</strong>。たまに実行するアドホックなクエリでサーバー管理を避ける → Athena。</li>
+<li>負荷変動が大きく容量管理を減らしたい → <strong>Serverless</strong>。一定負荷で容量を管理したい・リザーブドで安くしたい → プロビジョンド。</li>
+<li>ストレージだけ増えてコンピュートは足りている → コンピュートとストレージを別々に拡張できる<strong>RA3</strong>。</li>
+<li>AZ障害に備える → Multi-AZ(RA3)。誤削除・障害からの復旧 → スナップショットから復元。別リージョンへのDRはスナップショットのコピー。</li>
+</ul>
+<h4>ロードとS3の連携</h4>
+<ul>
+<li>データをS3からロードする → <code>COPY</code>(<code>INSERT</code>の繰り返しはしない)。クエリ結果をS3へ出力する → <code>UNLOAD</code>。</li>
+<li>COPYが遅い → 分割できない大きな1ファイルを、スライス数の倍数の複数ファイルに分割して1つのCOPYで読む。ロード対象を固定する → マニフェスト。</li>
+<li>S3のデータをロードせずに分析 → <strong class="em">Redshift Spectrum</strong>。スキャン量を減らす → Parquet・ORCとパーティション。</li>
+<li>COPY・UNLOADのS3通信をインターネットに出したくない → 拡張VPCルーティング+VPCエンドポイント。</li>
+<li>運用データベースにロードせず直接クエリ → フェデレーテッドクエリ。パイプラインなしでAuroraなどを複製 → ゼロETL。</li>
+</ul>
+<h4>テーブル設計とパフォーマンス</h4>
+<ul>
+<li>結合の多い大きなテーブル → <strong>KEY分散</strong>(結合キー)。小さく更新の少ないディメンション → ALL。結合しない・不明 → EVEN。迷ったら AUTO。</li>
+<li>特定のノードにデータが偏って遅い → 分散キーの見直し(データスキュー)。</li>
+<li>日付などの範囲検索を速く → ソートキー。削除・更新が多いテーブルの領域回収は<code>VACUUM</code>、統計の更新は<code>ANALYZE</code>。</li>
+<li>主キー・一意制約は強制されない。重複はロード前後で自分で排除する。</li>
+</ul>
+<h4>同時実行・共有</h4>
+<ul>
+<li>短いクエリが長いクエリに待たされる → WLMのキュー分け(自動WLM)・SQA。同時利用者が急増して待ちが出る → <strong>同時実行スケーリング</strong>。</li>
+<li>暴走する長いクエリを止める → クエリモニタリングルール。</li>
+<li>他のRedshiftやアカウントへ、コピーせずにライブデータを共有 → <strong class="em">データ共有</strong>。データベース間の移送(DMS)や、スナップショットの共有とは区別する。</li>
+<li>テーブルやロックの競合・長時間トランザクション → 同時更新や未コミットのトランザクションを調べる。</li>
+</ul>
+</div>
 </section>
 
 <section class="chapter">
 <h2 id="redshift-c7">7. まとめ<a class="anchor" href="#redshift-c7" aria-label="この見出しへのリンク">#</a></h2>
 <ul>
-<li>Redshiftは、SQLによる大規模分析向けのデータウェアハウス。</li>
-<li>COPY/UNLOAD、Spectrum、フェデレーテッドクエリ、データ共有で複数のデータソースと連携する。</li>
-<li>ノード容量・クエリ・ストレージなど、方式別の料金要因を比較する。</li>
+<li>Redshiftは、列指向・MPPのSQLデータウェアハウス。プロビジョンド(ノードを選ぶ)とServerless(自動で容量調整)がある。</li>
+<li>テーブル設計(分散方式・ソートキー)とロード(複数ファイルのCOPY)が性能を左右する。</li>
+<li>SpectrumでS3を直接クエリし、フェデレーテッドクエリ・データ共有・ゼロETLで他のデータソースと連携する。</li>
+<li>WLM・SQA・同時実行スケーリングで同時実行を制御し、スナップショット・Multi-AZで可用性を確保する。</li>
+<li>料金は、ノード時間(またはRPU時間)、マネージドストレージ、Spectrumのスキャン量、同時実行スケーリングなどを比較する。</li>
 </ul>
 </section>
 </article>
@@ -20439,13 +20769,14 @@ def lambda_handler(event, context):
 </div>
 <section class="chapter">
 <h2 id="kinesis-c1">1. サービス概要<a class="anchor" href="#kinesis-c1" aria-label="この見出しへのリンク">#</a></h2>
-<p><strong>Amazon Kinesis</strong>は、<strong>ストリーミングデータ(絶え間なく発生し続けるデータ)を扱うサービス群</strong>です。</p>
-<ul>
-<li>データストリームの受け取りとリアルタイム処理:<strong>Kinesis Data Streams</strong></li>
-<li>S3などのデータストアへのデータの配送:<strong>Amazon Data Firehose</strong>(旧称 Kinesis Data Firehose)</li>
-<li>動画ストリームの取り込み・保存:<strong>Kinesis Video Streams</strong></li>
-</ul>
-<p>ストリームデータの分析・変換には、かつて「Kinesis Data Analytics」と呼ばれていた <strong><a href="#p-managed-flink">Amazon Managed Service for Apache Flink</a></strong> を使います。Kafka互換のストリーム基盤は <a href="#p-msk">Amazon MSK</a> を参照してください。</p>
+<p><strong>Amazon Kinesis</strong>は、<strong>ストリーミングデータ(絶え間なく発生し続けるデータ)を扱うサービス群</strong>です。目的の違う3つのサービスがあり、試験では「どれを選ぶか」が問われます。</p>
+<div class="table-wrap"><table>
+<tr><th>サービス</th><th>役割</th><th>処理を書くか</th></tr>
+<tr><td><strong>Kinesis Data Streams</strong></td><td>ストリームの受け取り・一時保存・リアルタイム処理</td><td>自分でコンシューマー(Lambda・KCLアプリなど)を作る</td></tr>
+<tr><td><a href="#p-data-firehose"><strong>Amazon Data Firehose</strong></a>(旧称 Kinesis Data Firehose)</td><td>S3・Redshift・OpenSearchなどの保存先への配送</td><td>ほぼ書かない(変換はLambdaや設定で行う)</td></tr>
+<tr><td><strong>Kinesis Video Streams</strong></td><td>カメラなどの動画ストリームの取り込み・保存・再生</td><td>用途に応じて</td></tr>
+</table></div>
+<p>ストリームの継続的な分析・変換には、かつて「Kinesis Data Analytics」と呼ばれていた <a href="#p-managed-flink">Amazon Managed Service for Apache Flink</a> を使います。Kafka互換のストリーム基盤が必要なら <a href="#p-msk">Amazon MSK</a> を選びます。このページでは、試験での出題が多い<strong>Kinesis Data Streams</strong>を中心に説明します。</p>
 <figure class="figure">
 <div class="fig-scroll">
 <svg viewBox="0 0 614 252" style="max-width:614px;min-width:520px" role="img" aria-label="図1 Kinesisの主なサービス。Data Streamsはシャードで並列に受け取り、Lambdaなど自作の処理でリアルタイムに処理する。Data Firehoseはコードをほぼ書かずに、S3やOpenSearchなどへ配送・保存する。"><defs><marker id="kinesis-dgservices-kinesis-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
@@ -20487,24 +20818,14 @@ def lambda_handler(event, context):
 
 <section class="chapter">
 <h2 id="kinesis-c2">2. 主な機能・特徴<a class="anchor" href="#kinesis-c2" aria-label="この見出しへのリンク">#</a></h2>
-<h3 id="kinesis-c2-1">用語<a class="anchor" href="#kinesis-c2-1" aria-label="この見出しへのリンク">#</a></h3>
-<p><strong>シャード</strong>:データを処理するレーンのようなもの(1本あたりの性能は固定)。シャードを増減することでスケーリングします。</p>
-
-<h3 class="em" id="kinesis-c2-2">Kinesis Data Streams(リアルタイムのストリーム処理)<a class="anchor" href="#kinesis-c2-2" aria-label="この見出しへのリンク">#</a></h3>
-<p>ストリームデータを処理するアプリを独自に構築します。必要なキャパシティを設定してストリームを作成するだけで使えます。</p>
+<h3 id="kinesis-c2-1">シャード・レコード・パーティションキー<a class="anchor" href="#kinesis-c2-1" aria-label="この見出しへのリンク">#</a></h3>
+<p><strong>シャード</strong>は、データを処理するレーンにあたる容量の単位です。ストリームはシャードの集まりで、ストリーム全体の容量はシャードの容量の合計になります。プロビジョンドモードの1シャードの性能は次のとおりです。</p>
 <div class="table-wrap"><table>
-<tr><th>項目</th><th>プロビジョンド</th><th>オンデマンド</th></tr>
-<tr><td>スケーリングの主体</td><td>ユーザーが管理</td><td>AWSが自動管理</td></tr>
-<tr><td>シャード管理</td><td>手動で指定</td><td>自動で増減</td></tr>
-<tr><td>初期設定</td><td>シャード数を決める必要あり</td><td>設定不要</td></tr>
-<tr><td>スループット上限</td><td>シャード数に依存</td><td>トラフィックに応じて自動拡張</td></tr>
-<tr><td>コストモデル</td><td>シャード時間課金+PUTペイロード</td><td>使用量ベース</td></tr>
-<tr><td>高負荷・安定した負荷</td><td>コスト効率が良い</td><td>割高になりやすい</td></tr>
-<tr><td>ホットシャード対策</td><td>必須</td><td>依然として必要(重要)</td></tr>
-<tr><td>シャードの見え方</td><td>明示的に見える</td><td>論理的に非表示</td></tr>
-<tr><td>典型的なユースケース</td><td>安定した大量のストリーム</td><td>不規則・予測できないトラフィック</td></tr>
+<tr><th>方向</th><th>1シャードあたりの上限</th></tr>
+<tr><td>書き込み</td><td>1MB/秒、または1,000レコード/秒</td></tr>
+<tr><td>読み取り(GetRecords)</td><td>2MB/秒、1秒に5回のGetRecords。<strong>同じシャードを読むコンシューマーで共有</strong></td></tr>
 </table></div>
-
+<p>1件のデータを<strong>レコード</strong>と呼び、シーケンス番号・パーティションキー・データ本体(データblob)で構成されます。データ本体の大きさは既定で最大1MBで、設定でストリームの上限を10MiBまで引き上げられます。<strong>パーティションキー</strong>(最大256文字のUnicode文字列)をMD5でハッシュした値で、レコードの送り先のシャードが決まります。書き込むときは必ずパーティションキーを指定します。</p>
 <figure class="figure">
 <div class="fig-scroll">
 <svg viewBox="0 0 463 243" style="max-width:463px;min-width:463px" role="img" aria-label="図2 シャードとパーティションキー。レコードはパーティションキーでシャードに振り分けられる。シャード1本の性能は固定なので、キーが偏ると特定のシャードに負荷が集中する(ホットシャード)。シャードを増やすとスループットが上がる。"><defs><marker id="kinesis-dgservices-kinesis-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
@@ -20537,60 +20858,163 @@ def lambda_handler(event, context):
 <figcaption>図2 シャードとパーティションキー。レコードはパーティションキーでシャードに振り分けられる。シャード1本の性能は固定なので、キーが偏ると特定のシャードに負荷が集中する(ホットシャード)。シャードを増やすとスループットが上がる。</figcaption>
 </figure>
 <p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ng"/></svg> 失敗・非推奨・障害</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
-<h3 class="em" id="kinesis-c2-3">Amazon Data Firehose(データの配送・変換・保存)<a class="anchor" href="#kinesis-c2-3" aria-label="この見出しへのリンク">#</a></h3>
+<p>同じパーティションキーのレコードは同じシャードに入り、そのシャード内では順序が保たれます。ストリーム全体の順序は保証されないため、順序が必要な単位(ユーザーIDなど)をキーにします。</p>
+
+<h3 class="em" id="kinesis-c2-2">容量モード:プロビジョンドとオンデマンド<a class="anchor" href="#kinesis-c2-2" aria-label="この見出しへのリンク">#</a></h3>
+<div class="table-wrap"><table>
+<tr><th>項目</th><th>プロビジョンド</th><th>オンデマンド</th></tr>
+<tr><td>シャード管理</td><td>シャード数を自分で指定し、増減も自分で行う(UpdateShardCount、シャードの分割・結合)</td><td>AWSが自動で増減する。容量の設計が不要</td></tr>
+<tr><td>スループット</td><td>シャード数の合計。上限なし(アカウントのシャードクォータの範囲内)</td><td>新規ストリームは書き込み4MB/秒・読み取り8MB/秒から開始し、直近30日のピークの最大2倍まで自動で追従する</td></tr>
+<tr><td>課金</td><td>シャード時間+PUTペイロード</td><td>書き込み・読み取りしたデータ量</td></tr>
+<tr><td>向いている負荷</td><td>予測しやすく安定した大量のストリーム。シャードを細かく制御したいとき</td><td>不規則・予測できないトラフィック。容量設計を省きたいとき</td></tr>
+<tr><td>ホットシャード対策</td><td>必須(偏ったシャードを手動で分割)</td><td>必要。1つのキーが1シャードの上限(1MB/秒・1,000レコード/秒)を超える偏りには対応できない</td></tr>
+</table></div>
 <ul>
-<li>ストリームデータを <strong>S3、Redshift、OpenSearch Service</strong> などへ配信する。</li>
-<li><strong>Lambdaを呼び出してレコードを変換</strong>できる。</li>
+<li>オンデマンドは、直近のピークの2倍を超える急増が15分以内に起きると、約15分間スロットリングが起こり得る。書き込み側は再試行する。シャードあたりの入力が500KB/秒を超えると、15分以内に分割される。</li>
+<li>1つのストリームについて、プロビジョンドとオンデマンドの切り替えは24時間に2回までできる。切り替えでアプリケーションは止まらない。</li>
+<li>オンデマンドには、アカウント単位の<strong>On-demand Advantage</strong>という設定がある。ウォームスループットの指定、登録コンシューマーの上限引き上げ(50)、ストリームごとの固定料金なしの料金体系が特徴で、全オンデマンドストリームで書き込み・読み取りとも25MiB/秒以上の利用を約束する(最低利用量)。</li>
 </ul>
-<p>Data Streamsは自分でコンシューマー(Lambda・アプリなど)を作ってリアルタイムに処理するサービス、Firehoseはコードをほぼ書かずに保存先へ届けるフルマネージドな配送サービスです。Firehoseはバッファリングしてまとめて配信するため、ほぼリアルタイム(数十秒〜数分の遅延)になります。</p>
+
+<h3 id="kinesis-c2-3">保持期間と再読み込み<a class="anchor" href="#kinesis-c2-3" aria-label="この見出しへのリンク">#</a></h3>
+<p>レコードは既定で<strong>24時間</strong>保持され、最大8,760時間(365日)まで延ばせます。24時間を超える保持には追加料金がかかります。保持期間内であれば、同じレコードを何度でも読み直せます(Data Firehoseとの大きな違い)。保持期間を<strong>短くすると、新しい期間より古いレコードはほぼ即座に読めなくなる</strong>ため注意します。</p>
+
+<h3 class="em" id="kinesis-c2-4">コンシューマー:共有スループットと拡張ファンアウト<a class="anchor" href="#kinesis-c2-4" aria-label="この見出しへのリンク">#</a></h3>
+<div class="table-wrap"><table>
+<tr><th>項目</th><th>共有スループット(標準)</th><th>拡張ファンアウト(EFO)</th></tr>
+<tr><td>読み取り方式</td><td>GetRecordsでポーリング</td><td>SubscribeToShardでKinesisがHTTP/2でプッシュ(接続は最長5分で更新)</td></tr>
+<tr><td>スループット</td><td>1シャード2MB/秒を全コンシューマーで共有</td><td>登録したコンシューマーごとに1シャード最大2MB/秒を専用で確保</td></tr>
+<tr><td>登録数の上限</td><td>-</td><td>1ストリームに20(On-demand Advantageは50)</td></tr>
+<tr><td>追加料金</td><td>なし</td><td>あり(読み取ったデータ量など。On-demand Advantageでは割増なし)</td></tr>
+<tr><td>向いているとき</td><td>コンシューマーが1〜2つ</td><td>コンシューマーが多い、低遅延が必要、他アプリに影響させたくない</td></tr>
+</table></div>
+<figure class="figure">
+<div class="fig-scroll">
+<svg viewBox="0 0 497 194" style="max-width:497px;min-width:497px" role="img" aria-label="図3 コンシューマーの読み取り方式。共有スループットでは1シャードの読み取り帯域を取り合うが、拡張ファンアウトでは登録したコンシューマーごとに専用の帯域が使える。"><defs><marker id="kinesis-dgservices-kinesis-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
+<g data-node="st">
+<rect x="34" y="78" width="150" height="52" rx="8" class="dg-accent"/>
+<text x="109" y="100" text-anchor="middle" class="dg-tb">Data Streams</text>
+<text x="109" y="118" text-anchor="middle" class="dg-s">1シャード</text>
+</g>
+<g data-node="c1">
+<rect x="323" y="38" width="150" height="52" rx="8" class="dg-box"/>
+<text x="398" y="60" text-anchor="middle" class="dg-t">共有スループット</text>
+<text x="398" y="78" text-anchor="middle" class="dg-s">2MB/秒を分け合う</text>
+</g>
+<g data-node="c2">
+<rect x="323" y="118" width="150" height="52" rx="8" class="dg-ok"/>
+<text x="398" y="140" text-anchor="middle" class="dg-t">拡張ファンアウト</text>
+<text x="398" y="158" text-anchor="middle" class="dg-s">各コンシューマー2MB/秒</text>
+</g>
+<path d="M184.0,93.6 L323.0,74.4" class="dg-line" marker-end="url(#kinesis-dgservices-kinesis-3)"/>
+<text x="254" y="88" text-anchor="middle" class="dg-s dg-halo">ポーリング</text>
+<path d="M184.0,114.4 L323.0,133.6" class="dg-line" marker-end="url(#kinesis-dgservices-kinesis-3)"/>
+<text x="254" y="128" text-anchor="middle" class="dg-s dg-halo">プッシュ</text>
+</svg>
+</div>
+<figcaption>図3 コンシューマーの読み取り方式。共有スループットでは1シャードの読み取り帯域を取り合うが、拡張ファンアウトでは登録したコンシューマーごとに専用の帯域が使える。</figcaption>
+</figure>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
+<h4>主なコンシューマー</h4>
+<ul>
+<li><strong>Lambda</strong>:イベントソースマッピングがシャードをポーリングし、バッチ単位で関数を呼ぶ(既定では1シャードにつき1バッチずつ、順番に処理する)。<code>ParallelizationFactor</code>(1〜10)で1シャードを並列処理でき、バッチウィンドウ(最大5分)でまとめて呼べる。関数がエラーを返すと、そのシャードの後続の処理が止まる。少なくとも1回の配信なので、<strong>冪等</strong>に作る。</li>
+<li><strong>Kinesis Client Library(KCL)</strong>:シャードごとにレコードプロセッサーを動かし、リース(担当シャードの割り当て)とチェックポイント(処理済み位置)をDynamoDBのテーブルに保存する。アプリのインスタンスを増減すると担当が自動で再配分される。</li>
+<li><strong>Amazon Data Firehose</strong>・<a href="#p-managed-flink">Managed Service for Apache Flink</a>:コードを書かずに配送する、または継続的に集計・変換する。</li>
+<li>Kinesis Producer Library(KPL)やKinesis Agentは、書き込み側(プロデューサー)のライブラリ・エージェント。KPLはレコードをまとめて(集約して)送り、スループットを上げる。</li>
+</ul>
+
+<h3 id="kinesis-c2-5">監視とセキュリティ<a class="anchor" href="#kinesis-c2-5" aria-label="この見出しへのリンク">#</a></h3>
+<ul>
+<li>CloudWatchのストリーム単位のメトリクスは無料で自動送信される。シャード単位の拡張メトリクスは、有効化が必要で追加料金がかかる。</li>
+<li><code>GetRecords.IteratorAgeMilliseconds</code>:コンシューマーがどれだけ遅れているかを示す。保持期間の50%を超えるとレコード期限切れでデータを失うおそれがあるため、Maximum統計でアラームを設定する。</li>
+<li><code>WriteProvisionedThroughputExceeded</code>・<code>ReadProvisionedThroughputExceeded</code>:書き込み・読み取りがシャードの上限でスロットリングされた回数。偏りやシャード不足の手がかりになる。</li>
+<li>保管中のデータは、AWS KMSのキーによるサーバー側の暗号化を有効にできる。プロデューサー・コンシューマーにはKMSキーへの権限も必要になる。</li>
+</ul>
+
+<h3 id="kinesis-c2-6">近いサービスとの比較<a class="anchor" href="#kinesis-c2-6" aria-label="この見出しへのリンク">#</a></h3>
+<div class="table-wrap"><table class="stack">
+<tr><th>観点</th><th>Data Streams</th><th><a href="#p-data-firehose">Data Firehose</a></th><th><a href="#p-msk">MSK</a></th><th><a href="#p-sqs">SQS</a></th></tr>
+<tr><td data-label="観点">目的</td><td data-label="Data Streams">リアルタイム処理の基盤</td><td data-label="Data Firehose">保存先への配送</td><td data-label="MSK">Kafka互換の基盤</td><td data-label="SQS">メッセージのキュー</td></tr>
+<tr><td data-label="観点">遅延</td><td data-label="Data Streams">ミリ秒〜</td><td data-label="Data Firehose">バッファ分の遅れ(ほぼリアルタイム)</td><td data-label="MSK">ミリ秒〜</td><td data-label="SQS">ポーリング次第</td></tr>
+<tr><td data-label="観点">再読み込み</td><td data-label="Data Streams">保持期間内なら可</td><td data-label="Data Firehose">不可</td><td data-label="MSK">保持期間内なら可</td><td data-label="SQS">不可(処理後は削除)</td></tr>
+<tr><td data-label="観点">複数コンシューマー</td><td data-label="Data Streams">可(EFOで専用帯域)</td><td data-label="Data Firehose">配送先ごと</td><td data-label="MSK">可(コンシューマーグループ)</td><td data-label="SQS">1メッセージは基本1つのコンシューマー</td></tr>
+<tr><td data-label="観点">運用</td><td data-label="Data Streams">シャード管理(オンデマンドで不要)</td><td data-label="Data Firehose">管理不要</td><td data-label="MSK">クラスター構成が必要(Serverlessもあり)</td><td data-label="SQS">管理不要</td></tr>
+</table></div>
 </section>
 
 <section class="chapter">
 <h2 id="kinesis-c3">3. ユースケース<a class="anchor" href="#kinesis-c3" aria-label="この見出しへのリンク">#</a></h2>
 <ul>
 <li>IoTデバイスやアプリのクリックストリームのリアルタイム処理(Data Streams+Lambda)</li>
-<li>大量のログをS3やOpenSearchへ自動で配信・蓄積(Firehose)</li>
-<li>リアルタイムのダッシュボード・異常検知</li>
+<li>大量のログをS3やOpenSearchへ自動で配信・蓄積(Data Firehose)。Data StreamsからFirehoseへつなぐ構成もある</li>
+<li>複数のコンシューマー(集計・異常検知・アーカイブ)が同じストリームを独立に読む(拡張ファンアウト)</li>
+<li>リアルタイムのダッシュボード・異常検知(Managed Service for Apache Flinkと組み合わせる)</li>
+<li>障害時に保持期間内のデータを読み直して再処理する</li>
 </ul>
 </section>
 
 <section class="chapter">
 <h2 id="kinesis-c4">4. 料金の考え方<a class="anchor" href="#kinesis-c4" aria-label="この見出しへのリンク">#</a></h2>
-<p>Data Streamsは、<strong>プロビジョンドならシャード時間+PUTペイロード</strong>、<strong>オンデマンドなら使用量ベース</strong>で課金されます。安定した高負荷ならプロビジョンド、不規則な負荷ならオンデマンドが向いています。</p>
-<p>Firehoseは取り込んだデータ量に応じて課金されます。</p>
+<p>Data Streamsは、<strong>プロビジョンドならシャード時間+PUTペイロード</strong>、<strong>オンデマンドなら書き込み・読み取ったデータ量</strong>(と、ストリームごとの料金)で課金されます。24時間を超える保持、拡張ファンアウトの読み取り、シャード単位の拡張メトリクス、KMSによる暗号化は追加の料金要因です。安定した高負荷ならプロビジョンド、不規則な負荷ならオンデマンドが向いています。</p>
+<p>Data Firehoseは取り込んだデータ量に応じて課金されます。金額は変わるため、<a href="https://aws.amazon.com/jp/kinesis/data-streams/pricing/">料金ページ</a>で確認します。</p>
 </section>
 
 <section class="chapter">
 <h2 id="kinesis-c5">5. 関連サービス<a class="anchor" href="#kinesis-c5" aria-label="この見出しへのリンク">#</a></h2>
 <ul>
 <li><a href="#p-lambda">AWS Lambda</a>:Data Streamsのコンシューマー、Firehoseでの変換</li>
-<li><a href="#p-s3">Amazon S3</a>/<a href="#p-opensearch">Amazon OpenSearch Service</a>:Firehoseの配信先</li>
-<li><a href="#p-athena">Amazon Athena</a>:S3に蓄積したデータの分析</li>
-<li><a href="#p-eventbridge">Amazon EventBridge</a>:Pipesのソースとして利用</li>
-<li><a href="#p-dynamodb">Amazon DynamoDB</a>:DynamoDB Streamsとの違いに注意</li>
 <li><a href="#p-data-firehose">Amazon Data Firehose</a>:保存先への配送(詳しい説明)</li>
-<li><a href="#p-msk">Amazon MSK</a>:Apache Kafka互換のストリーム基盤</li>
 <li><a href="#p-managed-flink">Amazon Managed Service for Apache Flink</a>:ストリーミングデータの継続処理</li>
-<li>関連する用語:<a href="../terms/data-engineering-basics.html">データパイプラインの基礎</a></li>
+<li><a href="#p-msk">Amazon MSK</a>:Apache Kafka互換のストリーム基盤</li>
+<li><a href="#p-s3">Amazon S3</a>/<a href="#p-opensearch">Amazon OpenSearch Service</a>:Firehoseの配信先</li>
+<li><a href="#p-glue">AWS Glue</a>:ストリーミングETLのソースとして読み取る</li>
+<li><a href="#p-athena">Amazon Athena</a>:S3に蓄積したデータの分析</li>
+<li><a href="#p-cloudwatch">Amazon CloudWatch</a>:IteratorAgeなどのメトリクスとアラーム</li>
+<li><a href="#p-kms">AWS KMS</a>:ストリームの暗号化</li>
+<li><a href="#p-eventbridge">Amazon EventBridge</a>:Pipesのソースとして利用</li>
+<li><a href="#p-dynamodb">Amazon DynamoDB</a>:DynamoDB Streamsとの違い、KCLのリース管理</li>
+<li>関連する用語:<a href="../terms/data-engineering-basics.html">データパイプラインの基礎</a>、<a href="../terms/throttling-retry.html">スロットリングと再試行</a>、<a href="../terms/messaging-comparison.html">メッセージングサービスの選び方</a></li>
 </ul>
 </section>
 
 <section class="chapter">
 <h2 id="kinesis-c6">6. 試験・実務でのポイント<a class="anchor" href="#kinesis-c6" aria-label="この見出しへのリンク">#</a></h2>
-<div class="point"><ul>
-<li>独自処理でリアルタイム → <strong>Data Streams</strong>。S3などへそのまま配信 → <strong>Firehose</strong>。</li>
-<li>スループット不足 → <strong>シャードを増やす</strong>(プロビジョンド)か<strong>オンデマンド</strong>に。</li>
-<li>特定のシャードに偏る(ホットシャード)→ <strong>パーティションキー</strong>を分散させる。</li>
-<li>Firehoseでのデータ変換 → <strong>Lambda</strong>。</li>
+<div class="point">
+<h4>サービスの選び方</h4>
+<ul>
+<li>独自処理でリアルタイム、データの再読み込み、複数のコンシューマー → <strong class="em">Data Streams</strong>。</li>
+<li>S3・Redshift・OpenSearchへコードを書かずに配信 → <strong class="em">Data Firehose</strong>。再読み込みはできない。</li>
+<li>Kafkaのクライアントやエコシステムをそのまま使う → MSK。</li>
+<li>メッセージを1回処理して削除、順序や再読み込みが不要 → SQS。</li>
+</ul>
+<h4>スループットとスケーリング</h4>
+<ul>
+<li>スループット不足 → プロビジョンドは<strong>シャードを増やす</strong>、容量設計をしたくない・負荷が読めない → <strong>オンデマンド</strong>。</li>
+<li>特定のシャードだけ<code>ProvisionedThroughputExceeded</code>(ホットシャード)→ <strong>パーティションキー</strong>を分散させる。プロビジョンドでは偏ったシャードを分割する。</li>
+<li>1シャードの上限は書き込み1MB/秒・1,000レコード/秒、読み取り2MB/秒。上限を超えたら再試行(エクスポネンシャルバックオフ)する。</li>
+<li>コンシューマーを増やすと読み取りが足りない → <strong>拡張ファンアウト</strong>で専用の帯域を確保する。</li>
+</ul>
+<h4>コンシューマーの遅れと耐障害性</h4>
+<ul>
+<li>コンシューマーが遅れている → <code>IteratorAgeMilliseconds</code>を監視する。Lambdaなら<code>ParallelizationFactor</code>の引き上げやシャード追加で並列度を上げる。</li>
+<li>保持期間(既定24時間)を超えるとデータが消える。復旧に時間がかかりそうなら保持期間を延ばす(最大365日、24時間超は追加料金)。</li>
+<li>Lambdaは少なくとも1回の配信で、エラーが続くとそのシャードが止まる。関数は冪等にし、失敗レコードの扱いを決めておく。</li>
+</ul>
+<h4>Firehoseと周辺</h4>
+<ul>
+<li>FirehoseでS3に届くのが遅い・ファイルが細かすぎる → バッファのサイズ・時間を調整する。変換にはLambda、Athenaを速く安くするにはParquetへの形式の変換。</li>
+<li>暗号化はKMSによるサーバー側の暗号化。プロデューサー・コンシューマーにKMSキーの権限が要る。</li>
 <li>SQS・SNS・EventBridge・Kinesisの使い分け → <a href="../terms/messaging-comparison.html">メッセージングサービスの選び方</a>。</li>
-</ul></div>
+</ul>
+</div>
 </section>
 
 <section class="chapter">
 <h2 id="kinesis-c7">7. まとめ<a class="anchor" href="#kinesis-c7" aria-label="この見出しへのリンク">#</a></h2>
 <ul>
-<li>Kinesisはストリーミングデータのサービス群。シャードでスケールする。</li>
-<li>Data Streamsはリアルタイム処理、Firehoseは配送・変換・保存。</li>
+<li>Kinesisはストリーミングデータのサービス群。Data Streamsはリアルタイム処理の基盤、Firehoseは配送・変換・保存、Video Streamsは動画。</li>
+<li>Data Streamsはシャードでスケールし、パーティションキーの偏り(ホットシャード)に注意する。プロビジョンドは手動、オンデマンドは自動でシャードを増減する。</li>
+<li>保持期間は既定24時間で最大365日。期間内なら再読み込みでき、複数のコンシューマーが独立に読める。拡張ファンアウトで専用の読み取り帯域を使える。</li>
+<li>遅れは IteratorAge、スロットリングは ProvisionedThroughputExceeded のメトリクスで見つける。</li>
 </ul>
 </section>
 </article>
