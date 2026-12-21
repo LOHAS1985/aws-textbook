@@ -1,0 +1,25 @@
+<!-- title: Amazon WorkSpaces Applications:Windows デスクトップOS(BYOL)でも AWS PrivateLink が使える -->
+<!-- category: 2026年12月 -->
+<!-- lead: Windows 11 などのデスクトップOSを持ち込みライセンス(BYOL)で使う WorkSpaces Applications でも、PrivateLink(インターフェイス VPC エンドポイント)で配信の通信をAWSのネットワークの中に閉じられるようになりました。 -->
+<section class="chapter">
+<h2>1. 発表の内容</h2>
+<p>Amazon WorkSpaces Applications は、業務アプリケーションをAWS上で動かし、画面だけを利用者の端末へ配信(ストリーミング)するサービスです。今回、Windows 11 のような「デスクトップ向け Windows」を、自社が持つライセンスを持ち込んで使う方式(BYOL:Bring Your Own License)で使う場合にも、AWS PrivateLink に対応しました。</p>
+<p>PrivateLink は、インターネットを通らずにAWSサービスへ接続するための仕組みで、VPC の中にインターフェイス VPC エンドポイントを作って使います。これまで、デスクトップOS(BYOL)の構成では、配信の通信にインターネット経由の接続や、VPN などの込み入った構成が必要でした。これからは、VPC とWorkSpaces Applications の間の配信の通信を、エンドポイントを通してAWSのネットワークの中だけで完結できます。</p>
+<figure class="figure" data-diagram>
+grid 260 85
+node before 0 0 box "これまで" "インターネットやVPN経由"
+node user 1.6 0 blue "利用者の端末" "アプリを操作"
+node ep 3.2 0 accent "VPC エンドポイント" "PrivateLink"
+node ws 4.8 0 ok "WorkSpaces Applications" "Windows デスクトップOS"
+edge user ep "VPC 経由で接続"
+edge ep ws "AWSネットワーク内"
+edge before user "今回の発表" dash
+<figcaption>図1 配信の通信を、インターネットを通さずAWSのネットワーク内に閉じられる</figcaption>
+</figure>
+<dl>
+<dt>何がうれしいか</dt><dd>インターネットゲートウェイ・NAT・パブリックIPアドレス・複雑な VPC ピアリングが要らなくなり、構成が簡単になります。自社の Windows ライセンスを使えるので、ライセンス費用も抑えられます。</dd>
+<dt>試験・実務への影響</dt><dd>「通信をインターネットに出さずにAWSサービスを使う」要件では、VPC エンドポイント(インターフェイス型は PrivateLink を使う)が基本の答えになります。</dd>
+<dt>関連するページ</dt><dd><a href="../terms/vpc-endpoint.html">VPCエンドポイント</a>、<a href="../services/vpc.html">Amazon VPC</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/workspaces-apps-privatelink-windows-byol/">Amazon WorkSpaces Applications adds AWS PrivateLink for Windows Desktop OS</a>(2026-12-21)</dd>
+</dl>
+</section>
