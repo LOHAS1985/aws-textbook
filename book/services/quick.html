@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Amazon Quick | AWS教科書</title>
+<title>AWS Quick | AWS教科書</title>
 <meta name="description" content="データを可視化してダッシュボードや分析結果を共有するサービス">
 <script>
 // 表示設定(テーマ・文字サイズ・説明の詳しさ)を、画面が描かれる前に反映する(設定画面は js/site.js)
@@ -39,62 +39,193 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   <div class="hero-icon"><img class="svc-icon" src="../icons/services/quick.svg" alt="" width="56" height="56" loading="lazy"></div>
   <div class="hero-text">
   <a class="category" href="index.html#cat13">分析</a>
-  <h1>Amazon Quick</h1>
+  <h1>AWS Quick</h1>
   <p class="lead">データを可視化してダッシュボードや分析結果を共有するサービス</p>
   <div class="page-meta">
-  <p class="updated reading-time">読む時間の目安:約2分</p>
-  <p class="updated">最終更新:<time datetime="2026-11-07">2026-11-07</time></p>
-  <p class="updated">内容の確認:2026年11月7日</p>
+  <p class="updated reading-time">読む時間の目安:約15分</p>
+  <p class="updated">最終更新:<time datetime="2026-12-22">2026-12-22</time></p>
+  <p class="updated">内容の確認:2026年12月22日</p>
   </div>
   </div>
 </div>
+<nav class="page-toc" aria-label="ページ内目次">
+<details>
+<summary>このページの内容(16項目)</summary>
+<ol>
+<li><a href="#c1">1. サービス概要</a><ul><li><a href="#c1-1">Quick Sightの基本の用語</a></li></ul></li>
+<li><a href="#c2">2. 主な機能・特徴</a><ul><li><a href="#c2-1">データソースとデータセット</a></li><li><a href="#c2-2">SPICEと直接クエリ</a></li><li><a href="#c2-3">分析とビジュアル</a></li><li><a href="#c2-4">ダッシュボードの共有</a></li><li><a href="#c2-5">アクセス制御とネットワーク</a></li><li><a href="#c2-6">生成AIによるBI(Amazon Q in Quick)</a></li><li><a href="#c2-7">埋め込み分析(Embedded analytics)</a></li><li><a href="#c2-8">運用・開発</a></li></ul></li>
+<li><a href="#c3">3. ユースケース</a></li>
+<li><a href="#c4">4. 料金の考え方</a></li>
+<li><a href="#c5">5. 関連サービス</a></li>
+<li><a href="#c6">6. 試験・実務でのポイント</a></li>
+<li><a href="#c7">7. まとめ</a></li>
+</ol>
+</details>
+</nav>
 <section class="chapter">
 <h2 id="c1">1. サービス概要<a class="anchor" href="#c1" aria-label="この見出しへのリンク">#</a></h2>
-<p><strong>Amazon Quick</strong>は、自然言語による分析や業務自動化などを含むAIサービスです。その中の<strong>Quick Sight</strong>機能が、データソースへの接続、可視化、BIダッシュボード作成を担います。Quick Sightは以前のAmazon QuickSightを引き継ぐ機能で、既存のAPIや統合は継続して利用できます。</p>
+<p><strong>AWS Quick</strong>(旧称 Amazon Quick Suite・Amazon Quick)は、自然言語のチャットでの分析、業務の自動化、Webアプリの作成、調査などを行うAIサービスです。その中の<strong>Quick Sight</strong>機能が、データソースへの接続、可視化、BIダッシュボードの作成と共有を担います。Quick Sightは、以前の<strong>Amazon QuickSight</strong>を引き継ぐ機能で、既存のAPI・SDK・統合は、変更なしで使い続けられます。試験の資料やサービスの名称では、今も「QuickSight」が使われていることがあります。</p>
+<p>AWS Quickの主な機能は次のとおりです。このページでは、BIの機能であるQuick Sightを中心に説明します。</p>
+<div class="table-wrap"><table>
+<tr><th>機能</th><th>内容</th></tr>
+<tr><td><strong>Quick Sight</strong></td><td>データソースへの接続、可視化、ダッシュボード、埋め込み分析(BI)</td></tr>
+<tr><td>Quick Flows・Quick Automate</td><td>繰り返しの業務の自動化(誰でも使うFlows、業務プロセス全体を扱うAutomate)</td></tr>
+<tr><td>Quick Index</td><td>社内の文書やデータソースをつなぎ、AIの回答の根拠にする</td></tr>
+<tr><td>Quick Research</td><td>Webと社内データを調べて、出典つきのレポートにまとめる</td></tr>
+<tr><td>Apps in Quick</td><td>作りたいものを自然言語で伝えて、Webアプリを作る</td></tr>
+</table></div>
+<p>Quick Sightは、AWSマネジメントコンソールから作成したAWS Quickのアカウントで使えます(aws.com/quickからサインアップするFree・Plusのアカウントでは使えません)。</p>
+<h3 id="c1-1">Quick Sightの基本の用語<a class="anchor" href="#c1-1" aria-label="この見出しへのリンク">#</a></h3>
+<div class="table-wrap"><table>
+<tr><th>用語</th><th>内容</th></tr>
+<tr><td>データソース</td><td>データの接続先(データベース・データウェアハウス・S3・SaaS・ファイル)</td></tr>
+<tr><td>データセット</td><td>分析に使う、整えたデータ。<strong>SPICE</strong>に取り込むか、データソースに直接クエリする</td></tr>
+<tr><td><strong>SPICE</strong></td><td>Super-fast, Parallel, In-memory Calculation Engine。Quick Sightのインメモリの計算エンジン。取り込んだデータの分析を速くする</td></tr>
+<tr><td>分析(Analysis)</td><td>ビジュアル(グラフ・表)を作る作業の場。1つ以上のシートに、ビジュアルを並べる</td></tr>
+<tr><td>ダッシュボード</td><td>分析を公開した、読み取り専用の版。他のユーザーと共有する</td></tr>
+</table></div>
+<figure class="figure">
+<div class="fig-scroll">
+<svg viewBox="0 0 973 156" style="max-width:973px;min-width:778px" role="img" aria-label="図1 Quick Sightの流れ。データソースからデータセットを作り、分析でビジュアルを作成し、ダッシュボードとして公開して、利用者に共有する。"><defs><marker id="dgservices-quick-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
+<g data-node="src">
+<rect x="34" y="80" width="150" height="52" rx="8" class="dg-blue"/>
+<text x="109" y="102" text-anchor="middle" class="dg-t">データソース</text>
+<text x="109" y="120" text-anchor="middle" class="dg-s">Athena・S3など</text>
+</g>
+<g data-node="ds">
+<rect x="289" y="80" width="150" height="52" rx="8" class="dg-box"/>
+<text x="364" y="102" text-anchor="middle" class="dg-t">データセット</text>
+<text x="364" y="120" text-anchor="middle" class="dg-s">SPICE/直接クエリ</text>
+</g>
+<g data-node="an">
+<rect x="544" y="80" width="150" height="52" rx="8" class="dg-accent"/>
+<text x="619" y="102" text-anchor="middle" class="dg-tb">分析</text>
+<text x="619" y="120" text-anchor="middle" class="dg-s">ビジュアルを作る</text>
+</g>
+<g data-node="dash">
+<rect x="799" y="80" width="150" height="52" rx="8" class="dg-ok"/>
+<text x="874" y="102" text-anchor="middle" class="dg-t">ダッシュボード</text>
+<text x="874" y="120" text-anchor="middle" class="dg-s">共有・埋め込み</text>
+</g>
+<path d="M184.0,106.5 L289.0,106.5" class="dg-line" marker-end="url(#dgservices-quick-1)"/>
+<path d="M439.0,106.5 L544.0,106.5" class="dg-line" marker-end="url(#dgservices-quick-1)"/>
+<path d="M694.0,106.5 L799.0,106.5" class="dg-line" marker-end="url(#dgservices-quick-1)"/>
+<text x="746" y="110" text-anchor="middle" class="dg-s dg-halo">公開</text>
+</svg>
+</div>
+<figcaption>図1 Quick Sightの流れ。データソースからデータセットを作り、分析でビジュアルを作成し、ダッシュボードとして公開して、利用者に共有する。</figcaption>
+</figure>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
 </section>
 
 <section class="chapter">
 <h2 id="c2">2. 主な機能・特徴<a class="anchor" href="#c2" aria-label="この見出しへのリンク">#</a></h2>
-<h3 id="c2-1">Quick SightによるBI<a class="anchor" href="#c2-1" aria-label="この見出しへのリンク">#</a></h3>
+<h3 id="c2-1">データソースとデータセット<a class="anchor" href="#c2-1" aria-label="この見出しへのリンク">#</a></h3>
 <ul>
-<li>Athena、Redshift、S3などのデータソースを使って分析し、グラフやダッシュボードを作る。</li>
-<li>SPICEインメモリエンジンにデータを取り込む方式と、対応データソースに直接クエリする方式を使い分ける。</li>
-<li>ダッシュボードを組織内で共有し、ユーザー・グループごとに閲覧権限を管理する。</li>
+<li>AWSのデータソース:Athena・Aurora・Redshift(Spectrum)・RDS・OpenSearch Service・S3・Timestream・AWS Glue Data Catalog(Athena経由)など。ほかに、Snowflake・Databricks・Teradata・Oracle・SQL Server・MySQL・PostgreSQL、SaaS(Salesforce・Jira・ServiceNowなど)にも接続できる。AthenaやRedshift、RDSは、AWS上にある必要があり、それ以外のデータベースは、EC2・オンプレミス・インターネットから到達できる環境にあればよい。</li>
+<li>ファイル:S3またはローカルのCSV・TSV・ELF・CLF・JSON・XLSX。S3のファイルは、<strong>マニフェストファイル</strong>で指定する(1つのマニフェストに最大1,000ファイル)。zipやgzipで圧縮したS3のファイルも、そのまま取り込める。</li>
+<li>データセットでは、フィールドのデータ型の変更、計算フィールド、フィルター、結合、カスタムSQLなどでデータを整える。複数のデータソースのデータを組み合わせることもできる。</li>
+<li>データセットは、他のユーザーと共有して再利用でき、変更の履歴から、以前の公開版へ戻せる。</li>
+</ul>
+
+<h3 id="c2-2">SPICEと直接クエリ<a class="anchor" href="#c2-2" aria-label="この見出しへのリンク">#</a></h3>
+<div class="table-wrap"><table>
+<tr><th>項目</th><th>SPICE</th><th>直接クエリ</th></tr>
+<tr><td>データの場所</td><td>Quick Sightへ取り込む(インメモリ)</td><td>データソースに、その都度、クエリする</td></tr>
+<tr><td>速度</td><td>速い。データソースの負荷も増えない</td><td>データソースの性能とクエリの時間に左右される。ビジュアルの生成は2分でタイムアウト</td></tr>
+<tr><td>鮮度</td><td>更新(リフレッシュ)した時点まで</td><td>常に最新(開くたびに更新)</td></tr>
+<tr><td>課金・コスト</td><td>SPICEの容量。一度取り込めば、何度使っても、データソースのクエリ料金は増えない</td><td>データソースがクエリ単位で課金すると、そのたびにコストがかかる(Athenaなど)</td></tr>
+<tr><td>上限</td><td>Standard版は2,500万行または25GB/データセット、Enterprise版は20億行または2TB/データセット</td><td>1データセットは2,000列まで</td></tr>
+</table></div>
+<ul>
+<li><strong>SPICEの容量</strong>は、リージョンごとに割り当てられ、同じリージョンの、同じアカウントのユーザー全員で共有される。ホームリージョンには、既定の容量が自動で割り当てられ、他のリージョンは、購入しないと容量がない。管理者が、容量を追加購入したり、使っていない分を解放したりする。Enterprise版では、SPICEのデータは<strong>保管時に暗号化</strong>される。</li>
+<li>データセットのSPICE上のサイズ(論理サイズ)は、数値・日付が1セルあたり12バイト、テキストが「24バイト+UTF-8の長さ」で見積もる。</li>
+<li><strong>更新(リフレッシュ)</strong>:手動、スケジュール、<code>CreateIngestion</code> APIで行う。Enterprise版は、1時間ごとの更新ができ、SQLベースのデータソースでは、<strong>増分更新</strong>もできる(Standard版は全件の更新のみ)。更新に失敗したときは、データセットの所有者へメールで通知できる。</li>
+<li>手動でアップロードしたファイルは、自動では更新できない(S3のデータを自動更新したいときは、<strong>S3のデータソース</strong>から作る)。直接クエリは、開くたびに更新される。</li>
+</ul>
+
+<h3 id="c2-3">分析とビジュアル<a class="anchor" href="#c2-3" aria-label="この見出しへのリンク">#</a></h3>
+<p>分析では、<strong>AutoGraph</strong>(選んだフィールドに合うグラフを自動で選ぶ)で、グラフ・表・ピボットテーブルなどのビジュアルを作ります。複数のシートに分け、パラメータ・コントロール・フィルター・カスタムアクションで、操作できるようにします。Enterprise版では、機械学習による分析も使えます。</p>
+<ul>
+<li><strong>ML-powered anomaly detection</strong>:Random Cut Forestで、異常値(外れ値)と、その要因を検出する。</li>
+<li><strong>ML-powered forecasting</strong>:季節性・トレンドを自動で扱い、予測する。</li>
+<li><strong>Autonarratives</strong>:データの要点を、自然な文章で、ダッシュボードに表示する。</li>
+</ul>
+
+<h3 id="c2-4">ダッシュボードの共有<a class="anchor" href="#c2-4" aria-label="この見出しへのリンク">#</a></h3>
+<ul>
+<li>ダッシュボードは、分析のその時点の設定(フィルター・パラメータ・並び順など)を保存した、読み取り専用の版。データそのものは含まず、開くたびに、データセットの最新のデータを反映する。</li>
+<li>共有するときは、ユーザーまたはグループを指定する。<strong>閲覧者</strong>は、見て、フィルターできる(選択は、閉じると保存されない)。<strong>所有者</strong>は、編集・共有ができる。フォルダーで、チームの資産をまとめられる。</li>
+<li><strong>メールレポート</strong>(スケジュールして、ダッシュボードのスナップショットを送る。Enterprise版)、<strong>しきい値アラート</strong>、PDFへのエクスポート、ピクセル単位に整えた帳票(Pixel-perfect reports)もある。</li>
+</ul>
+
+<h3 id="c2-5">アクセス制御とネットワーク<a class="anchor" href="#c2-5" aria-label="この見出しへのリンク">#</a></h3>
+<ul>
+<li><strong>ユーザーの役割</strong>:Admin(管理者)・Author(作成者)・Reader(閲覧者)。生成AI機能を使う上位の役割として、Admin Pro・Author Pro・Reader Proがある。IAM Identity Center・Active Directoryのグループを役割に割り当てられ、IAMやQuickのユーザーも使える。新しい組織向けのプランでは、Reader ProがProfessional、Author ProがEnterpriseの契約に対応する。</li>
+<li><strong>行レベルのセキュリティ(RLS)</strong>(Enterprise版):データセットに設定し、閲覧者には、ルールに合う行だけを見せる。ユーザー名・グループ名のルールを、権限データセット(ユーザーやグループごとに、見せる値を並べたデータセット)で定義する。データセットの所有者は、すべての行を見られる。登録していない匿名ユーザーへの埋め込みでは、<strong>タグベース</strong>のルールで、セッションのタグに応じて絞る。<strong>列レベルのセキュリティ(CLS)</strong>で、見せる列を制限することもできる。</li>
+<li><strong>VPCとオンプレミスのデータ</strong>(Enterprise版):VPCの中のデータソースや、オンプレミスのデータソースに接続できる。Quick Sightが、VPCのサブネットにENIを作り、セキュリティグループで通信を制御する。AWSのサービス(S3など)へのアクセスは、Quick Sightのサービスロールで許可する。</li>
+<li>データセットのクエリを、指定したIAMロールとして実行することもできる。</li>
 </ul>
 <figure class="figure">
 <div class="fig-scroll">
-<svg viewBox="0 0 788 209" style="max-width:788px;min-width:630px" role="img" aria-label="図1 Quick SightによるBI。AthenaやRedshiftの分析結果を可視化し、ダッシュボードとして利用者に共有する。"><defs><marker id="dgservices-quick-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
-<g data-node="ath">
-<rect x="34" y="36" width="130" height="52" rx="8" class="dg-blue"/>
-<text x="99" y="57" text-anchor="middle" class="dg-t">Athena</text>
-<text x="99" y="75" text-anchor="middle" class="dg-s">S3のSQL分析</text>
+<svg viewBox="0 0 950 194" style="max-width:950px;min-width:760px" role="img" aria-label="図2 プライベートなデータソースへの接続。Enterprise版では、VPC内にQuick Sight用のENIを作って、セキュリティグループ越しに、RDSなどのプライベートなデータソースやオンプレミスに接続する。閲覧者には、RLSで見せる行を絞る。"><defs><marker id="dgservices-quick-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
+<g data-node="rds">
+<rect x="34" y="38" width="140" height="52" rx="8" class="dg-blue"/>
+<text x="104" y="60" text-anchor="middle" class="dg-t">プライベートな</text>
+<text x="104" y="78" text-anchor="middle" class="dg-s">RDS・Redshift</text>
 </g>
-<g data-node="rs">
-<rect x="34" y="133" width="130" height="52" rx="8" class="dg-blue"/>
-<text x="99" y="154" text-anchor="middle" class="dg-t">Redshift</text>
-<text x="99" y="172" text-anchor="middle" class="dg-s">集計データ</text>
+<g data-node="eni">
+<rect x="290" y="38" width="140" height="52" rx="8" class="dg-box"/>
+<text x="360" y="60" text-anchor="middle" class="dg-t">VPC接続</text>
+<text x="360" y="78" text-anchor="middle" class="dg-s">ENI+SG</text>
 </g>
-<g data-node="quick">
-<rect x="334" y="80" width="130" height="52" rx="8" class="dg-accent"/>
-<text x="399" y="102" text-anchor="middle" class="dg-tb">Quick Sight</text>
-<text x="399" y="120" text-anchor="middle" class="dg-s">可視化・分析</text>
+<g data-node="qs">
+<rect x="546" y="78" width="140" height="52" rx="8" class="dg-accent"/>
+<text x="616" y="100" text-anchor="middle" class="dg-tb">Quick Sight</text>
+<text x="616" y="118" text-anchor="middle" class="dg-s">Enterprise版</text>
+</g>
+<g data-node="onp">
+<rect x="34" y="118" width="140" height="52" rx="8" class="dg-blue"/>
+<text x="104" y="140" text-anchor="middle" class="dg-t">オンプレミスの</text>
+<text x="104" y="158" text-anchor="middle" class="dg-s">データベース</text>
 </g>
 <g data-node="user">
-<rect x="634" y="80" width="130" height="52" rx="8" class="dg-ok"/>
-<text x="699" y="102" text-anchor="middle" class="dg-t">利用者</text>
-<text x="699" y="120" text-anchor="middle" class="dg-s">共有ダッシュボード</text>
+<rect x="786" y="78" width="140" height="52" rx="8" class="dg-ok"/>
+<text x="856" y="100" text-anchor="middle" class="dg-t">閲覧者</text>
+<text x="856" y="118" text-anchor="middle" class="dg-s">RLSで行を制限</text>
 </g>
-<path d="M164.0,71.2 L334.0,96.8" class="dg-line" marker-end="url(#dgservices-quick-1)"/>
-<path d="M164.0,147.6 L334.0,117.9" class="dg-line" marker-end="url(#dgservices-quick-1)"/>
-<path d="M464.0,106.5 L634.0,106.5" class="dg-line" marker-end="url(#dgservices-quick-1)"/>
+<path d="M174.0,64.0 L290.0,64.0" class="dg-line" marker-end="url(#dgservices-quick-2)"/>
+<path d="M430.0,74.9 L546.0,93.1" class="dg-line" marker-end="url(#dgservices-quick-2)"/>
+<path d="M174.0,122.1 L290.0,85.9" class="dg-line dg-dash" marker-end="url(#dgservices-quick-2)"/>
+<path d="M686.0,104.0 L786.0,104.0" class="dg-line" marker-end="url(#dgservices-quick-2)"/>
 </svg>
 </div>
-<figcaption>図1 Quick SightによるBI。AthenaやRedshiftの分析結果を可視化し、ダッシュボードとして利用者に共有する。</figcaption>
+<figcaption>図2 プライベートなデータソースへの接続。Enterprise版では、VPC内にQuick Sight用のENIを作って、セキュリティグループ越しに、RDSなどのプライベートなデータソースやオンプレミスに接続する。閲覧者には、RLSで見せる行を絞る。</figcaption>
 </figure>
-<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/></svg> 利用者・外部・送信元</span></p>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span><span class="fig-item"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true" focusable="false" style="vertical-align:-1px"><line x1="1" y1="5" x2="21" y2="5" class="dg-line dg-dash"/></svg> 点線の矢印(使われない・切り替え前・補足)</span></p>
 
-<h3 id="c2-2">データ更新と権限<a class="anchor" href="#c2-2" aria-label="この見出しへのリンク">#</a></h3>
-<p>SPICEを使う場合はデータセットの更新を設定し、更新失敗や容量を監視します。直接クエリは基盤側のクエリ性能と同時実行の影響を受けます。利用者に必要な閲覧権限を付与し、データセットやダッシュボードの共有範囲を確認します。</p>
+<h3 id="c2-6">生成AIによるBI(Amazon Q in Quick)<a class="anchor" href="#c2-6" aria-label="この見出しへのリンク">#</a></h3>
+<ul>
+<li>自然言語で、データについて質問する(Q&amp;A)、ビジュアルや計算フィールドを作る、ダッシュボードの<strong>エグゼクティブサマリー</strong>や、<strong>データストーリー</strong>を作る、といった機能。<a href="bedrock.html">Amazon Bedrock</a>を基盤にしている。</li>
+<li>Q&amp;Aは、<strong>トピック</strong>(質問の対象になるデータセットと、その意味の定義)を準備して使う。旧称「Amazon Q in QuickSight」。リージョンによっては使えない。</li>
+<li>AWS Quickのチャットでは、複数のデータセットにまたがる質問にも対応する。</li>
+</ul>
+
+<h3 id="c2-7">埋め込み分析(Embedded analytics)<a class="anchor" href="#c2-7" aria-label="この見出しへのリンク">#</a></h3>
+<p>Enterprise版では、ダッシュボード・ビジュアル・Q検索バー・Quick Sightのコンソール(作成機能の全体)を、自社のWebサイトやアプリに埋め込めます。見た目は、ブランドに合わせられます。</p>
+<div class="table-wrap"><table>
+<tr><th>方式</th><th>対象</th><th>内容</th></tr>
+<tr><td>登録ユーザー向け</td><td>Quick Sightに登録しているユーザー</td><td><code>GenerateEmbedUrlForRegisteredUser</code> でURLを作る。コンソール全体の埋め込みは、Author・Adminの登録が必要</td></tr>
+<tr><td>匿名ユーザー向け</td><td>登録していない、不特定の訪問者</td><td><code>GenerateEmbedUrlForAnonymousUser</code> でURLを作る。<strong>セッションパック(容量ベース)の料金</strong>が必要。RLSは、タグで制御する</td></tr>
+<tr><td>1クリック埋め込み</td><td>全員に公開</td><td>埋め込みコードをコピーして貼る(公開してよい内容に限る)</td></tr>
+</table></div>
+<p>埋め込むアプリがAWS上にあるときは、アプリを、Quick Sightとは別のAWSアカウントに置いてもよく、APIを呼ぶためのIAMロールを、引き受けられるようにします。</p>
+
+<h3 id="c2-8">運用・開発<a class="anchor" href="#c2-8" aria-label="この見出しへのリンク">#</a></h3>
+<ul>
+<li>ユーザー・グループの管理、データソース・データセット・分析・ダッシュボードの管理は、API・SDK・CLI(<code>aws quicksight</code>)でも行える。分析やダッシュボードから、APIでテンプレートを作ることもできる。</li>
+<li>API呼び出しは、<a href="cloudtrail.html">CloudTrail</a>で記録する。</li>
+</ul>
 </section>
 
 <section class="chapter">
@@ -102,13 +233,17 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <ul>
 <li>分析者が作成したレポートを部署や経営層に共有する。</li>
 <li>AthenaやRedshiftのデータをグラフ・ダッシュボードで可視化する。</li>
-<li>SPICEを使ってダッシュボードの応答性を高める。</li>
+<li>SPICEを使って、ダッシュボードの応答性を高め、データソースのクエリ料金を抑える。</li>
+<li>S3のデータレイクを、Athenaを通して、BIで見える化する。</li>
+<li>顧客向けのSaaSアプリに、ダッシュボードを埋め込む(RLSで、顧客ごとに見せる行を制限)。</li>
+<li>自然言語で、売上などの質問をして、すぐに答えを得る(Q&amp;A)。</li>
 </ul>
 </section>
 
 <section class="chapter">
 <h2 id="c4">4. 料金の考え方<a class="anchor" href="#c4" aria-label="この見出しへのリンク">#</a></h2>
-<p>契約するユーザー機能・プラン、利用者数、容量、セッションなどに応じて料金が異なります。SPICE容量やデータソース側のクエリ料金も別途考慮します。組織向けの契約条件と最新の料金表を確認してください。</p>
+<p>組織向けのプランは、<strong>ユーザーごとの月額</strong>と、アカウントごとのインフラ料金(月250USD)の組み合わせです。2026年12月時点の公開料金では、Essentialsが1ユーザーあたり月3USD(ダッシュボードの閲覧と操作)、Professionalが月20USD、Enterpriseが月40USD(ダッシュボード・レポート・データセットの作成、公開した資産の承認・認証を含む)です。<strong>SPICEの容量</strong>は、追加で、1GB月あたり0.38USDで購入できます(最低容量なし)。Pixel-perfect reports(1レポートユニットあたり月1USD)や、アラート・異常検知(評価するメトリクス数)などは、追加の料金です。</p>
+<p>BIだけを使う場合の料金は、別のQuick Sightの料金ページにまとめられています。ドキュメントでは、Authorは月額固定、Readerは使った分の従量課金(セッション単位)と説明されています。埋め込みの匿名ユーザー向けは、セッションパックの容量課金です。データソース側(Athenaのクエリ料金など)のコスト、SPICEの容量、利用者数、契約するプラン・エディション(Standard・Enterprise)に応じて、料金が変わります。料金は、最新の料金表で確認してください。</p>
 </section>
 
 <section class="chapter">
@@ -117,51 +252,102 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <li><a href="athena.html">Amazon Athena</a>:S3データのSQLクエリ</li>
 <li><a href="redshift.html">Amazon Redshift</a>:分析用データウェアハウス</li>
 <li><a href="glue.html">AWS Glue</a>:データカタログとETL</li>
-<li><a href="s3.html">Amazon S3</a>:データレイク</li>
+<li><a href="s3.html">Amazon S3</a>:データレイク、マニフェストファイルの置き場所</li>
+<li><a href="rds.html">Amazon RDS</a>・<a href="aurora.html">Amazon Aurora</a>:リレーショナルデータベースのデータソース</li>
+<li><a href="opensearch.html">Amazon OpenSearch Service</a>:検索・ログ分析のデータソース</li>
+<li><a href="lake-formation.html">AWS Lake Formation</a>:データレイクのアクセス制御(Athena経由のデータの権限)</li>
+<li><a href="vpc.html">Amazon VPC</a>:VPC接続のネットワーク</li>
+<li><a href="identity-center.html">AWS IAM Identity Center</a>・<a href="directory-service.html">AWS Directory Service</a>:ユーザー・グループの認証</li>
+<li><a href="bedrock.html">Amazon Bedrock</a>:生成AIによるBIの基盤</li>
+<li><a href="cloudtrail.html">AWS CloudTrail</a>:API呼び出しの記録</li>
+<li>関連する用語:<a href="../terms/data-engineering-basics.html">データエンジニアリングの基礎</a>、<a href="../terms/data-governance.html">データガバナンス</a></li>
 </ul>
 </section>
 
 <section class="chapter">
 <h2 id="c6">6. 試験・実務でのポイント<a class="anchor" href="#c6" aria-label="この見出しへのリンク">#</a></h2>
-<div class="point"><ul>
-<li>データをグラフやダッシュボードで可視化し、共有する → <strong>Quick Sight</strong>。</li>
-<li>応答性を優先してデータをインメモリに取り込む → SPICE。最新データを基盤から直接読む → 直接クエリを比較する。</li>
-<li>データ分析や可視化サービスと、データ変換・保存サービスの役割を区別する。</li>
-<li>名称はAmazon Quick、BI機能はQuick Sight。旧称や既存APIに関する記述と混同しない。</li>
-</ul></div>
+<div class="point">
+<h4>選び方・役割</h4>
+<ul>
+<li>データをグラフやダッシュボードで可視化し、共有する → <strong>Quick Sight</strong>(旧QuickSight)。</li>
+<li>データの変換・保存・クエリのサービス(Glue・S3・Athena・Redshift)と、可視化するサービス(Quick Sight)の役割を区別する。</li>
+<li>名称はAWS Quick(旧称 Amazon Quick・Amazon Quick Suite)、BI機能はQuick Sight(旧QuickSight)。旧称や既存APIに関する記述と混同しない。</li>
+</ul>
+<h4>SPICEと直接クエリ</h4>
+<ul>
+<li>応答性を優先し、データソースの負荷・クエリ課金を抑えたい → <strong>SPICE</strong>。最新データを基盤から直接読む → 直接クエリ(データソースの性能とビジュアルの2分のタイムアウトに注意)。</li>
+<li>SPICEは<strong>リージョンごと</strong>に容量を持ち、足りなければ、管理者が追加購入する。</li>
+<li>S3のデータを自動で更新したい → <strong>S3のデータソース</strong>(マニフェスト)から作る。手動でアップロードしたファイルは、自動更新できない。</li>
+<li>データが更新されないとき → SPICEの取り込み履歴・エラーコードを確認し、失敗時のメール通知を設定する。</li>
+</ul>
+<h4>エディションと機能</h4>
+<ul>
+<li><strong class="em">Enterprise版</strong>の機能:ML insights(異常検知・予測)、VPC・オンプレミスのデータへの接続、RLS・CLS、SPICEの保管時の暗号化、1時間ごとの更新・増分更新、メールレポート、埋め込み。</li>
+<li>データセットの大きさの上限:Standardは2,500万行/25GB、Enterpriseは20億行/2TB。</li>
+</ul>
+<h4>セキュリティ</h4>
+<ul>
+<li>利用者ごとに、見せる行を変えたい → <strong>行レベルのセキュリティ(RLS)</strong>(権限データセットでユーザー・グループを指定)。見せる列を変えたい → 列レベルのセキュリティ(CLS)。</li>
+<li>プライベートなサブネットのRDS・Redshiftへ接続 → <strong>VPC接続</strong>(Enterprise版)。ENIにセキュリティグループを付け、データソース側のセキュリティグループで許可する。</li>
+<li>S3などのAWSサービスへのアクセス権が足りない → Quick Sightのサービスロールと、サービスへのアクセス設定を確認する。</li>
+<li>顧客向けのアプリに埋め込む → 埋め込みAPI(登録ユーザー・匿名ユーザー)。匿名ユーザーは、セッションパックの課金で、タグベースのRLSを使う。</li>
+</ul>
+</div>
 </section>
 
 <section class="chapter">
 <h2 id="c7">7. まとめ<a class="anchor" href="#c7" aria-label="この見出しへのリンク">#</a></h2>
 <ul>
-<li>Amazon QuickのQuick Sight機能は、データ可視化とBIダッシュボードを提供する。</li>
-<li>SPICEへの取り込みと直接クエリを、鮮度・性能・料金で使い分ける。</li>
+<li>AWS Quickは、AIによる分析・自動化などを含むサービスで、その中のQuick Sightが、BIの可視化とダッシュボードを提供する。旧称はQuickSightで、既存のAPIや統合は継続して使える。</li>
+<li>データソース → データセット(SPICE または直接クエリ)→ 分析 → ダッシュボードの流れ。SPICEは、リージョンごとの容量で、速さとコストの面で有利。</li>
+<li>Enterprise版で、ML insights・VPC接続・RLS/CLS・埋め込み・1時間ごとの更新などが使える。</li>
+<li>生成AIによるBI(トピック・Q&amp;A・サマリー・データストーリー)も、Quick Sightの機能として使える。</li>
 </ul>
 </section>
 <section class="chapter graph-chapter">
 <h2>このページのつながり</h2>
 <details class="graph">
-<summary>つながり図を開く(リンク先 4件・リンク元 3件)</summary>
+<summary>つながり図を開く(リンク先 15件・リンク元 2件)</summary>
 <figure class="figure">
 <div class="fig-scroll">
-<svg viewBox="0 0 784 156" style="max-width:784px;min-width:600px" role="img" aria-label="Amazon Quickとリンクでつながるページの図"><defs><marker id="gr-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
-<path class="gr-line" d="M230,60 C265.0,60 265.0,90 300,90" marker-end="url(#gr-arrow)"/>
-<a href="../services/application-discovery.html"><title>サービス:AWS Application Discovery Service</title><rect x="0" y="49" width="230" height="22" rx="11" class="gr-services"/><text x="10" y="64" class="gr-t">AWS Application Discovery…</text></a>
-<path class="gr-line" d="M230,90 C265.0,90 265.0,90 300,90" marker-end="url(#gr-arrow)"/>
-<a href="../services/opensearch.html"><title>サービス:Amazon OpenSearch Service</title><rect x="0" y="79" width="230" height="22" rx="11" class="gr-services"/><text x="10" y="94" class="gr-t">Amazon OpenSearch Service</text></a>
-<path class="gr-line" d="M230,120 C265.0,120 265.0,90 300,90" marker-end="url(#gr-arrow)"/>
-<a href="../services/amazon-q.html"><title>サービス:Amazon Q</title><rect x="0" y="109" width="230" height="22" rx="11" class="gr-services"/><text x="10" y="124" class="gr-t">Amazon Q</text></a>
-<path class="gr-line" d="M480,90 C515.0,90 515.0,45 550,45" marker-end="url(#gr-arrow)"/>
-<a href="../services/glue.html"><title>サービス:AWS Glue</title><rect x="550" y="34" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="50" class="gr-t">AWS Glue</text></a>
-<path class="gr-line" d="M480,90 C515.0,90 515.0,75 550,75" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
-<a href="../services/athena.html"><title>サービス:Amazon Athena</title><rect x="550" y="64" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="80" class="gr-t">Amazon Athena</text></a>
-<path class="gr-line" d="M480,90 C515.0,90 515.0,105 550,105" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
-<a href="../services/redshift.html"><title>サービス:Amazon Redshift</title><rect x="550" y="94" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="110" class="gr-t">Amazon Redshift</text></a>
-<path class="gr-line" d="M480,90 C515.0,90 515.0,135 550,135" marker-end="url(#gr-arrow)"/>
-<a href="../services/s3.html"><title>サービス:Amazon S3</title><rect x="550" y="124" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="140" class="gr-t">Amazon S3</text></a>
-<rect x="300" y="70" width="180" height="40" rx="12" class="gr-me"/><text x="390" y="95" text-anchor="middle" class="gr-tb">Amazon Quick</text>
-<text x="115" y="14" text-anchor="middle" class="gr-h">リンク元(3)</text>
-<text x="665" y="14" text-anchor="middle" class="gr-h">リンク先(4)</text>
+<svg viewBox="0 0 784 486" style="max-width:784px;min-width:600px" role="img" aria-label="AWS Quickとリンクでつながるページの図"><defs><marker id="gr-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
+<path class="gr-line" d="M230,240 C265.0,240 265.0,255 300,255" marker-end="url(#gr-arrow)"/>
+<a href="../services/application-discovery.html"><title>サービス:AWS Application Discovery Service</title><rect x="0" y="229" width="230" height="22" rx="11" class="gr-services"/><text x="10" y="244" class="gr-t">AWS Application Discovery…</text></a>
+<path class="gr-line" d="M230,270 C265.0,270 265.0,255 300,255" marker-end="url(#gr-arrow)"/>
+<a href="../services/amazon-q.html"><title>サービス:Amazon Q</title><rect x="0" y="259" width="230" height="22" rx="11" class="gr-services"/><text x="10" y="274" class="gr-t">Amazon Q</text></a>
+<path class="gr-line" d="M480,255 C515.0,255 515.0,45 550,45" marker-end="url(#gr-arrow)"/>
+<a href="../services/cloudtrail.html"><title>サービス:AWS CloudTrail</title><rect x="550" y="34" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="50" class="gr-t">AWS CloudTrail</text></a>
+<path class="gr-line" d="M480,255 C515.0,255 515.0,75 550,75" marker-end="url(#gr-arrow)"/>
+<a href="../services/directory-service.html"><title>サービス:AWS Directory Service</title><rect x="550" y="64" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="80" class="gr-t">AWS Directory Service</text></a>
+<path class="gr-line" d="M480,255 C515.0,255 515.0,105 550,105" marker-end="url(#gr-arrow)"/>
+<a href="../services/glue.html"><title>サービス:AWS Glue</title><rect x="550" y="94" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="110" class="gr-t">AWS Glue</text></a>
+<path class="gr-line" d="M480,255 C515.0,255 515.0,135 550,135" marker-end="url(#gr-arrow)"/>
+<a href="../services/identity-center.html"><title>サービス:AWS IAM Identity Center</title><rect x="550" y="124" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="140" class="gr-t">AWS IAM Identity Center</text></a>
+<path class="gr-line" d="M480,255 C515.0,255 515.0,165 550,165" marker-end="url(#gr-arrow)"/>
+<a href="../services/lake-formation.html"><title>サービス:AWS Lake Formation</title><rect x="550" y="154" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="170" class="gr-t">AWS Lake Formation</text></a>
+<path class="gr-line" d="M480,255 C515.0,255 515.0,195 550,195" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
+<a href="../services/athena.html"><title>サービス:Amazon Athena</title><rect x="550" y="184" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="200" class="gr-t">Amazon Athena</text></a>
+<path class="gr-line" d="M480,255 C515.0,255 515.0,225 550,225" marker-end="url(#gr-arrow)"/>
+<a href="../services/aurora.html"><title>サービス:Amazon Aurora</title><rect x="550" y="214" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="230" class="gr-t">Amazon Aurora</text></a>
+<path class="gr-line" d="M480,255 C515.0,255 515.0,255 550,255" marker-end="url(#gr-arrow)"/>
+<a href="../services/bedrock.html"><title>サービス:Amazon Bedrock</title><rect x="550" y="244" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="260" class="gr-t">Amazon Bedrock</text></a>
+<path class="gr-line" d="M480,255 C515.0,255 515.0,285 550,285" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
+<a href="../services/opensearch.html"><title>サービス:Amazon OpenSearch Service</title><rect x="550" y="274" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="290" class="gr-t">Amazon OpenSearch Service</text></a>
+<path class="gr-line" d="M480,255 C515.0,255 515.0,315 550,315" marker-end="url(#gr-arrow)"/>
+<a href="../services/rds.html"><title>サービス:Amazon RDS</title><rect x="550" y="304" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="320" class="gr-t">Amazon RDS</text></a>
+<path class="gr-line" d="M480,255 C515.0,255 515.0,345 550,345" marker-end="url(#gr-arrow)" marker-start="url(#gr-arrow)"/>
+<a href="../services/redshift.html"><title>サービス:Amazon Redshift</title><rect x="550" y="334" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="350" class="gr-t">Amazon Redshift</text></a>
+<path class="gr-line" d="M480,255 C515.0,255 515.0,375 550,375" marker-end="url(#gr-arrow)"/>
+<a href="../services/s3.html"><title>サービス:Amazon S3</title><rect x="550" y="364" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="380" class="gr-t">Amazon S3</text></a>
+<path class="gr-line" d="M480,255 C515.0,255 515.0,405 550,405" marker-end="url(#gr-arrow)"/>
+<a href="../services/vpc.html"><title>サービス:Amazon VPC</title><rect x="550" y="394" width="230" height="22" rx="11" class="gr-services"/><text x="560" y="410" class="gr-t">Amazon VPC</text></a>
+<path class="gr-line" d="M480,255 C515.0,255 515.0,435 550,435" marker-end="url(#gr-arrow)"/>
+<a href="../terms/data-governance.html"><title>用語:データガバナンス</title><rect x="550" y="424" width="230" height="22" rx="11" class="gr-terms"/><text x="560" y="440" class="gr-t">データガバナンス</text></a>
+<path class="gr-line" d="M480,255 C515.0,255 515.0,465 550,465" marker-end="url(#gr-arrow)"/>
+<a href="../terms/data-engineering-basics.html"><title>用語:データパイプラインの基礎</title><rect x="550" y="454" width="230" height="22" rx="11" class="gr-terms"/><text x="560" y="470" class="gr-t">データパイプラインの基礎</text></a>
+<rect x="300" y="235" width="180" height="40" rx="12" class="gr-me"/><text x="390" y="260" text-anchor="middle" class="gr-tb">AWS Quick</text>
+<text x="115" y="14" text-anchor="middle" class="gr-h">リンク元(2)</text>
+<text x="665" y="14" text-anchor="middle" class="gr-h">リンク先(15)</text>
 </svg>
 </div>
 <figcaption>左はこのページへリンクしているページ、右はこのページからリンクしているページ(両向きの矢印は互いにリンク)。名前を押すとそのページへ移動します。<span class="gr-key gr-key-services">サービス</span><span class="gr-key gr-key-terms">用語</span><span class="gr-key gr-key-usecases">運用シナリオ</span></figcaption>

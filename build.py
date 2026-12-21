@@ -911,7 +911,7 @@ SYNONYMS = [
     ["mwaa", "managed workflows for apache airflow", "airflow", "dag", "有向非巡回グラフ"],
     ["managed service for apache flink", "amazon managed service for apache flink", "flink", "ストリーム処理"],
     ["aws batch", "batch", "バッチジョブ", "ジョブキュー", "job queue"],
-    ["amazon quick", "quicksight", "quick sight", "bi", "business intelligence", "ダッシュボード"],
+    ["amazon quick", "aws quick", "quick suite", "quicksight", "quick sight", "bi", "business intelligence", "ダッシュボード", "spice", "行レベルのセキュリティ", "row-level security", "rls", "埋め込み分析", "embedded analytics"],
     ["aws data exchange", "data exchange", "データセットの共有", "データ購読", "データグラント"],
     ["sagemaker unified studio", "unified studio", "sagemaker catalog", "domain unit", "ドメインユニット", "プロジェクト"],
     ["amazon sagemaker ai", "sagemaker ai", "sagemaker canvas", "data wrangler", "feature store"],
