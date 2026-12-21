@@ -8,6 +8,8 @@
 // ・しおり・学習メモ:ページ見出しの下のボタン。localStorage に保存し、ヘッダーの「しおり」からマイページ(js/mypage.js)で見返す
 // ・図の拡大:図の下のボタンで全画面に広げる。長いページの2章は、節(h3)ごとに開閉できる
 // ・章の折りたたみ:章(h2)の見出しを押すと本文を開閉できる。ページ見出しの下のボタンで、章をまとめて開く・閉じる(印刷は全部開く)
+// ・読書の進捗バー:ページ上部に細く固定表示し、スクロール量に応じて伸びる(印刷では出さない)。
+//   あわせて、ページごとの読んだ位置を localStorage に保存し、再訪時に「前回の続きから読む」ボタンを出す(自動ではスクロールしない)
 // JavaScript が動かない環境では、どのボタンも表示されない(ページはそのまま読める)。
 (function () {
   var PREFS = "aws-textbook-prefs";
@@ -547,6 +549,165 @@
     hookFolds();
   }
 
+  // ---- 読書の進捗バー(ページ上部)と、前回の位置から再開 ----
+  // 位置は「いちばん近い見出しの id と、そこからのずれ」で保存する(文字サイズや表示の違いでずれにくい)。
+  // 保存は localStorage の {ページのパス: {h, o, y, r, t}}。h=見出しの id、o=見出しからのずれ(px)、
+  // y=保存時のスクロール量(px)、r=読み進めた割合(0〜1)、t=保存時刻。新しい順に READPOS_MAX ページぶんだけ残す
+  var READPOS_KEY = "aws-textbook-readpos", READPOS_MAX = 300;
+  function readPositions() {
+    var v = readJSON(READPOS_KEY, {});
+    return v && typeof v === "object" && !Array.isArray(v) ? v : {};
+  }
+  function setupProgress(main) {
+    var bar = el("div", "read-progress", '<div class="read-progress-bar"></div>');
+    bar.setAttribute("aria-hidden", "true");
+    document.body.appendChild(bar);
+    var fill = bar.firstChild;
+    var url = location.pathname;
+    var reduce = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
+    var started = Date.now();
+
+    function scrollTop() { return window.pageYOffset || document.documentElement.scrollTop || 0; }
+    // 本文の末尾が画面の下に来る位置までを、読む範囲(100%)とする。運用シナリオの「解説を読む」の切り替えで高さが変わっても、その時点の高さで測る
+    function range() { return main.getBoundingClientRect().bottom + scrollTop() - window.innerHeight; }
+    function ratio() {
+      var end = range();
+      return end > 40 ? Math.max(0, Math.min(1, scrollTop() / end)) : 0;
+    }
+    function visible(e) { return e.getClientRects().length > 0; }
+    function headings() { return main.querySelectorAll("h2[id], h3[id], h4[id]"); }
+    function headingText(h) {
+      var c = h.cloneNode(true);
+      Array.prototype.forEach.call(c.querySelectorAll(".anchor"), function (a) { a.parentNode.removeChild(a); });
+      return c.textContent.replace(/\s+/g, " ").trim();
+    }
+    function headingY(h) { return h.getBoundingClientRect().top + scrollTop() + Math.min(saved.o || 0, window.innerHeight * 1.5); }
+
+    // -- 位置の保存 --
+    var pending = false;  // 「前回の続きから読む」を出している間は保存しない(前回の位置を上書きしないため)
+    var saveTimer = 0;
+    function save() {
+      clearTimeout(saveTimer);
+      var y = scrollTop();
+      // 先頭付近は保存しない(前回の位置を残す)。高さがまだ足りない(参考書の読み込み前など)ときも保存しない
+      if (pending || y < window.innerHeight * 0.6 || range() <= 40) return;
+      var cur = null, hs = headings();
+      for (var i = 0; i < hs.length; i++) {
+        if (!visible(hs[i])) continue;
+        if (hs[i].getBoundingClientRect().top <= 40) cur = hs[i]; else break;
+      }
+      var all = readPositions();
+      all[url] = {
+        h: cur ? cur.id : "", o: cur ? Math.round(-cur.getBoundingClientRect().top) : 0,
+        y: Math.round(y), r: Math.round(ratio() * 1000) / 1000, t: Date.now()
+      };
+      var keys = Object.keys(all);
+      if (keys.length > READPOS_MAX) {
+        keys.sort(function (a, b) { return ((all[b] && all[b].t) || 0) - ((all[a] && all[a].t) || 0); });
+        for (var k = READPOS_MAX; k < keys.length; k++) delete all[keys[k]];
+      }
+      writeJSON(READPOS_KEY, all);
+    }
+
+    // -- スクロールに合わせたバーの更新と、位置の保存 --
+    var ticking = false;
+    function update() {
+      ticking = false;
+      fill.style.transform = "scaleX(" + ratio() + ")";
+      bar.classList.toggle("is-off", range() <= 40);
+      if (resume) checkResume();
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(save, 600);
+    }
+    function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(update); } }
+    addEventListener("scroll", onScroll, { passive: true });
+    addEventListener("resize", onScroll);
+    addEventListener("pagehide", save);
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") save(); });
+
+    // -- 前回の位置から再開(ボタンを出すだけで、自動ではスクロールしない) --
+    var resume = null, resumeEl = null, saved = null, decided = false, observer = null;
+    function stopObserver() { if (observer) { observer.disconnect(); observer = null; } }
+    function target() {
+      // 戻り値: {y: スクロール量} / {hash: 非表示の章(運用シナリオの解説)の見出し} / null(まだ決められない)
+      var h = saved.h && document.getElementById(saved.h);
+      if (h && main.contains(h)) {
+        if (visible(h)) return { y: Math.round(headingY(h)) };
+        if (h.closest("[hidden]")) return { hash: saved.h };
+        if (h.closest("details")) return { y: Math.round(saved.y || 0), open: h };
+      } else if (saved.h && main.hasAttribute("data-incl") && Date.now() - started < 8000) {
+        return null;  // 参考書は本文が後から入るので、読み込みを待つ
+      }
+      var end = range();
+      return end > 40 ? { y: Math.round(saved.r * end) } : null;
+    }
+    function hideResume() {
+      pending = false;
+      resume = null;
+      stopObserver();
+      if (resumeEl && resumeEl.parentNode) resumeEl.parentNode.removeChild(resumeEl);
+      resumeEl = null;
+    }
+    function checkResume() {
+      var vp = window.innerHeight, y = scrollTop();
+      if (resume.hash ? y > vp * 1.5 : y > Math.min(resume.y - vp * 0.3, vp * 1.5)) hideResume();
+    }
+    function showResume(t, label) {
+      resume = t;
+      pending = true;
+      resumeEl = el("div", "read-resume");
+      resumeEl.setAttribute("role", "region");
+      resumeEl.setAttribute("aria-label", "前回の位置から再開");
+      var go = el("button", "read-resume-go", "<b>前回の続きから読む</b>" + (label ? '<span class="read-resume-where"></span>' : ""));
+      go.type = "button";
+      if (label) go.querySelector(".read-resume-where").textContent = label;
+      var close = el("button", "read-resume-close", "×");
+      close.type = "button";
+      close.setAttribute("aria-label", "閉じる");
+      go.addEventListener("click", function () {
+        var t2 = resume;
+        hideResume();
+        if (t2.hash) { location.hash = "#" + t2.hash; return; }  // 運用シナリオの解説など、非表示の章へは sim.js が表示を切り替える
+        var h = saved.h && document.getElementById(saved.h);
+        // 閉じている章・節(折りたたみ)の中なら、開いてから移る
+        for (var p = h && h.closest("details"); p; p = p.parentElement && p.parentElement.closest("details")) p.open = true;
+        var hv = h && visible(h);
+        window.scrollTo({ top: Math.max(0, Math.round(hv ? headingY(h) : t2.y)), behavior: reduce.matches ? "auto" : "smooth" });
+        if (hv) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
+      });
+      close.addEventListener("click", function () { hideResume(); save(); });
+      resumeEl.appendChild(go);
+      resumeEl.appendChild(close);
+      document.body.appendChild(resumeEl);
+    }
+    function tryResume() {
+      if (decided) return;
+      var t = target();
+      if (!t) return;
+      decided = true;
+      stopObserver();
+      var vp = window.innerHeight, y = scrollTop();
+      // 先頭に近い位置・読み終えた位置・すでに近くまで読み進めている(ブラウザの位置の復元など)ときは出さない
+      var far = t.hash ? y < vp : t.y >= vp && y < t.y - vp * 0.5;
+      if (saved.r >= 0.95 || !far) return;
+      var h = saved.h && document.getElementById(saved.h);
+      showResume(t, h ? headingText(h) : "");
+    }
+    var all = readPositions();
+    saved = all[url];
+    if (saved && typeof saved === "object" && typeof saved.r === "number" && !location.hash && (main.querySelector("h2") || main.hasAttribute("data-incl"))) {
+      var run = function () { setTimeout(tryResume, 300); };
+      // 参考書など本文が後から入るページに備えて、高さが変わるたびに判定し直す(8秒で打ち切る)
+      if (window.ResizeObserver) {
+        observer = new ResizeObserver(function () { if (document.readyState === "complete") tryResume(); });
+        observer.observe(main);
+        setTimeout(function () { started = 0; tryResume(); }, 8200);
+      }
+      if (document.readyState === "complete") run(); else addEventListener("load", run);
+    }
+    update();
+  }
+
   // ---- 用語のポップアップ ----
   function setupPopups() {
     var main = document.querySelector("main");
@@ -635,7 +796,7 @@
     setupPageTools();
     setupPopups();
     var main = document.querySelector("main");
-    if (main) { setupFigures(main); setupFolds(main); setupChapterFolds(main); }
+    if (main) { setupFigures(main); setupFolds(main); setupChapterFolds(main); setupProgress(main); }
     addEventListener("aws-textbook-change", syncAll);
     addEventListener("storage", function (e) { if (e.key === BM_KEY || e.key === NOTE_KEY) syncAll(); });
     syncAll();
