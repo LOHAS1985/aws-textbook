@@ -607,6 +607,28 @@ def verified_label(ymd):
     return f"{int(y)}年{int(m)}月{int(d)}日"
 
 
+READ_CHARS_PER_MIN = 500   # 日本語の読む速さ(1分あたりの文字数)
+READ_CODE_WEIGHT = 2       # コード(pre)は読むのに時間がかかるので、文字数を2倍に数える
+READ_FIGURE_SEC = 15       # 図は1つあたり15秒(図の中の文字は数えず、図そのものを眺める時間にする)
+
+
+def reading_minutes(core):
+    """本文から読む時間の目安(分)を出す。文字数÷500字/分+図1つにつき15秒。
+    コードは2倍に数える。表は中の文字を通常どおり数える。構成演習の問い(2章)は解説ではないので数えない。"""
+    body = re.sub(r'<section class="chapter">(?:(?!</section>).)*class="ex-item".*?</section>\s*', "", core, flags=re.S)
+    figures = len(re.findall(r"<figure\b", body))
+    body = re.sub(r"<svg\b.*?</svg>|<script\b.*?</script>|<style\b.*?</style>", "", body, flags=re.S)
+    code = "".join(re.findall(r"<pre\b.*?</pre>", body, flags=re.S))
+    for block in re.findall(r"<pre\b.*?</pre>", body, flags=re.S):
+        body = body.replace(block, "")
+
+    def count(s):
+        return len(re.sub(r"\s+", "", plain(s)))
+    chars = count(body) + READ_CODE_WEIGHT * count(code)
+    seconds = chars * 60 / READ_CHARS_PER_MIN + figures * READ_FIGURE_SEC
+    return max(1, round(seconds / 60))
+
+
 def render_page(col, pages, i, prefix="../"):
     p = pages[i]
     prev = pages[i - 1] if i > 0 else None
@@ -626,9 +648,12 @@ def render_page(col, pages, i, prefix="../"):
                         if p["date"] else "")
                      + f'  <h1>{html.escape(p["title"])}</h1>\n'
                      + (f'  <p class="lead">{p["lead"]}</p>\n' if p["lead"] else "")
+                     + '  <div class="page-meta">\n'
+                     + f'  <p class="updated reading-time">読む時間の目安:約{reading_minutes(p.get("core", p["body"]))}分</p>\n'
                      + f'  <p class="updated">最終更新:<time datetime="{fmt_date(p["updated"])}">'
                      + f'{fmt_date(p["updated"])}</time></p>\n'
                      + (f'  <p class="updated">内容の確認:{verified_label(p["verified"])}</p>\n' if p["verified"] else "")
+                     + "  </div>\n"
                      + "  </div>\n</div>\n")
     main_class = ' class="quiz-page"' if quiz_page else ""
     return (head(f"{title} | {SITE_TITLE}", prefix, p["lead"])
