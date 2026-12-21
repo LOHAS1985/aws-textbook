@@ -948,6 +948,33 @@ a:focus-visible, summary:focus-visible, input:focus-visible {
 .ex-badge { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--accent-soft); color: var(--accent); vertical-align: middle; }
 .ex-badge-ok { background: var(--ok-bg); color: var(--ok); }
 
+/* 復習モード(site.js。表示設定の「復習モード」かページ見出しの下のボタン。強調語だけを目立たせる)。画面表示だけで、印刷では通常どおり */
+.rv-list { display: none; }
+@media screen {
+  html[data-review] .rv-list {
+    display: block; margin: 0 0 14px; padding: 10px 14px; border: 1px solid var(--border);
+    border-left: 4px solid var(--accent); border-radius: 8px; background: var(--accent-soft);
+  }
+  html[data-review] .rv-target .rv-title { margin: 0 0 6px; font-size: 13px; font-weight: 700; color: var(--accent); }
+  html[data-review] .rv-target .rv-sub { margin: 8px 0 4px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+  section.chapter .rv-terms { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .rv-terms li {
+    margin: 0; padding: 1px 10px; border: 1px solid var(--border-strong); border-radius: 999px;
+    background: var(--surface); color: var(--text); font-size: 14px; font-weight: 700; line-height: 1.7;
+  }
+  .rv-terms li.rv-em { background: linear-gradient(transparent 50%, var(--em-mark) 50%), var(--surface); }
+  /* 本文は薄くし、強調(strong)だけを通常の濃さで残す。見出し・図は変えない */
+  html[data-review] .rv-target :is(p, li, dt, dd, td, th, figcaption) {
+    color: color-mix(in srgb, var(--text) 38%, transparent);
+  }
+  html[data-review] .rv-target :is(p, li, dt, dd, td, th, figcaption) a { color: color-mix(in srgb, var(--link) 45%, transparent); }
+  html[data-review] .rv-target strong,
+  html[data-review] .rv-target a strong { color: var(--text); }
+  html[data-review] .rv-target strong.em { background: linear-gradient(transparent 40%, var(--em-mark) 40%); }
+  html[data-review] .rv-target .rv-terms li { color: var(--text); }
+}
+@media print { .rv-list { display: none !important; } }
+
 /* 印刷 */
 @media print {
   /* ダークモードの指定(:root[data-theme] など)より強くするため html:root:not(…) にする */

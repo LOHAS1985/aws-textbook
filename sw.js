@@ -1,10 +1,10 @@
 // build.py が生成するファイル(直接編集しない)
 var PREFIX = "aws-textbook-";
-var CACHE = PREFIX + "6a25062886e2";
+var CACHE = PREFIX + "7d15fbfd17dc";
 var FILES = {
 "chooser.html": "bdc963b9779e",
 "compare.html": "b08b8fb1893d",
-"css/style.css": "1dbf6569c3e1",
+"css/style.css": "46854f7b8b48",
 "exams/ai-business-strategist/coverage.html": "22acec447f4f",
 "exams/ai-business-strategist/index.html": "88faf8935600",
 "exams/ai-business-strategist/scope.html": "60ed06517df1",
@@ -247,7 +247,7 @@ var FILES = {
 "js/quiz.js": "74c52b201b64",
 "js/reference.js": "89c4012863d7",
 "js/sim.js": "4f6ef17d1ee2",
-"js/site.js": "7572ce04ac9a",
+"js/site.js": "b18809f7af22",
 "links.html": "78ad0074a794",
 "manifest.webmanifest": "963d1eda4f4c",
 "mypage.html": "b5bca63c61a5",

@@ -12,6 +12,7 @@
 // ・章の折りたたみ:章(h2)の見出しを押すと本文を開閉できる。ページ見出しの下のボタンで、章をまとめて開く・閉じる(印刷は全部開く)
 // ・読書の進捗バー:ページ上部に細く固定表示し、スクロール量に応じて伸びる(印刷では出さない)。
 //   あわせて、ページごとの読んだ位置を localStorage に保存し、再訪時に「前回の続きから読む」ボタンを出す(自動ではスクロールしない)
+// ・復習モード:強調(strong・strong.em)の語だけを目立たせ、他の本文を薄くする。章ごとに「この章の強調語」の一覧も出す(設定は localStorage に保存。既定はオフ。印刷・まとめ冊子・問題集・参考書・運用シナリオの構成演習の章は対象外)
 // JavaScript が動かない環境では、どのボタンも表示されない(ページはそのまま読める)。
 (function () {
   var PREFS = "aws-textbook-prefs";
@@ -62,7 +63,86 @@
   var LEVELS = [["beginner", "初学者向け"], ["", "標準"], ["advanced", "上級者向け"]];
   var RATES = [["0.8", "ゆっくり"], ["", "標準"], ["1.3", "速く"], ["1.6", "とても速く"]];
 
+  // ---- 復習モード:強調語だけを目立たせる(対象の章は init で決める。対象がないページでは何もしない) ----
+  var reviewChapters = [];
+  var reviewSyncers = [];
+  var REVIEW_SKIP = ".ex-item, .ex-free, .backlinks, .graph-chapter, .page-toc, .rv-list, svg, summary";
+  function findReviewChapters(main) {
+    var out = [];
+    if (!main || main.classList.contains("booklet") || main.classList.contains("quiz-page")) return out;
+    var all = main.querySelectorAll(":scope > section.chapter:not(.graph-chapter)");
+    for (var i = 0; i < all.length; i++) {
+      // 運用シナリオの構成演習の章(問いがある章)は対象外
+      if (all[i].querySelector(".ex-item")) continue;
+      if (strongList(all[i]).length) out.push(all[i]);
+    }
+    return out;
+  }
+  // 章の強調語を、節(h3)ごとにまとめて返す。[{ title, terms: [{ text, em }] }]
+  function strongList(sec) {
+    var groups = [], cur = { title: "", terms: [] }, seen = {};
+    groups.push(cur);
+    var nodes = sec.querySelectorAll("h3, strong");
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      if (n.tagName === "H3") {
+        var hc = n.cloneNode(true), an = hc.querySelectorAll(".anchor");
+        for (var a = 0; a < an.length; a++) an[a].remove();
+        cur = { title: hc.textContent.replace(/\s+/g, " ").trim(), terms: [] };
+        groups.push(cur);
+        seen = {};
+        continue;
+      }
+      if (n.closest(REVIEW_SKIP)) continue;
+      var t = n.textContent.replace(/\s+/g, " ").trim();
+      if (!t) continue;
+      var em = n.classList.contains("em");
+      if (seen[t] !== undefined) { if (em) cur.terms[seen[t]].em = true; continue; }
+      seen[t] = cur.terms.length;
+      cur.terms.push({ text: t, em: em });
+    }
+    return groups.filter(function (g) { return g.terms.length; });
+  }
+  function reviewOn() { return !!prefs.review && reviewChapters.length > 0; }
+  function setReview(on) {
+    if (on) prefs.review = "1"; else delete prefs.review;
+    save(prefs);
+    apply();
+    reviewSyncers.forEach(function (f) { f(); });
+  }
+  // 章の見出しの下に「この章の強調語」の一覧を作る(復習モードのときだけ CSS で表示)
+  function buildReviewLists() {
+    reviewChapters.forEach(function (sec) {
+      sec.classList.add("rv-target");
+      var groups = strongList(sec);
+      var box = el("div", "rv-list");
+      box.appendChild(el("p", "rv-title", "この章の強調語"));
+      groups.forEach(function (g) {
+        var wrap = el("div", "rv-group");
+        if (g.title) {
+          var sub = el("p", "rv-sub");
+          sub.textContent = g.title;
+          wrap.appendChild(sub);
+        }
+        var ul = el("ul", "rv-terms");
+        g.terms.forEach(function (t) {
+          var li = el("li", t.em ? "rv-em" : "");
+          li.textContent = t.text;
+          ul.appendChild(li);
+        });
+        wrap.appendChild(ul);
+        box.appendChild(wrap);
+      });
+      var fold = sec.querySelector(":scope > details.chap-fold > summary");
+      var h2 = sec.querySelector(":scope > h2");
+      if (fold) fold.parentNode.insertBefore(box, fold.nextSibling);
+      else if (h2) h2.parentNode.insertBefore(box, h2.nextSibling);
+      else sec.insertBefore(box, sec.firstChild);
+    });
+  }
+
   function apply() {
+    if (reviewOn()) root.setAttribute("data-review", "1"); else root.removeAttribute("data-review");
     if (prefs.theme) root.setAttribute("data-theme", prefs.theme); else root.removeAttribute("data-theme");
     if (prefs.size) root.setAttribute("data-size", prefs.size); else root.removeAttribute("data-size");
     if (prefs.level) root.setAttribute("data-level", prefs.level); else root.removeAttribute("data-level");
@@ -121,6 +201,26 @@
     levelRow.appendChild(el("span", "prefs-hint", "初学者向けは試験向けの詳しい説明を、上級者向けは入門の補足を隠します。標準はすべて表示します。"));
     panel.appendChild(levelRow);
     if ("speechSynthesis" in window) panel.appendChild(choiceRow("読み上げの速さ", "rate", RATES));
+    if (reviewChapters.length) {
+      // 復習モード(強調だけを目立たせる)。ページ見出しの下のボタンとも連動する
+      var row = el("div", "prefs-row");
+      row.appendChild(el("span", "prefs-label", "復習モード(強調語だけを表示)"));
+      var seg = el("div", "prefs-seg");
+      seg.setAttribute("role", "group");
+      seg.setAttribute("aria-label", "復習モード");
+      var offB = el("button", "", "オフ"), onB = el("button", "", "オン");
+      offB.type = onB.type = "button";
+      offB.addEventListener("click", function () { setReview(false); });
+      onB.addEventListener("click", function () { setReview(true); });
+      seg.appendChild(offB);
+      seg.appendChild(onB);
+      row.appendChild(seg);
+      panel.appendChild(row);
+      reviewSyncers.push(function () {
+        offB.setAttribute("aria-pressed", !reviewOn());
+        onB.setAttribute("aria-pressed", reviewOn());
+      });
+    }
     function toggle(open) {
       panel.hidden = !open;
       btn.setAttribute("aria-expanded", open);
@@ -307,6 +407,14 @@
     print.title = "このページを印刷・PDFに保存";
     print.addEventListener("click", function () { window.print(); });
     tools.appendChild(print);
+    if (reviewChapters.length) {
+      var rv = el("button", "page-tool", '<span aria-hidden="true">✓</span> 復習モード');
+      rv.type = "button";
+      rv.title = "強調語だけを目立たせて復習する(章ごとに強調語の一覧も出ます)";
+      rv.addEventListener("click", function () { setReview(!reviewOn()); });
+      reviewSyncers.push(function () { rv.setAttribute("aria-pressed", reviewOn()); });
+      tools.appendChild(rv);
+    }
     setupMarks(main, tools);
     text.appendChild(tools);
   }
@@ -800,12 +908,14 @@
   }
 
   function init() {
+    reviewChapters = findReviewChapters(document.querySelector("main"));
     apply();
     setupHeader();
     setupPageTools();
     setupPopups();
     var main = document.querySelector("main");
-    if (main) { setupFigures(main); setupFolds(main); setupChapterFolds(main); setupProgress(main); }
+    if (main) { setupFigures(main); setupFolds(main); setupChapterFolds(main); buildReviewLists(); setupProgress(main); }
+    reviewSyncers.forEach(function (f) { f(); });
     addEventListener("aws-textbook-change", syncAll);
     addEventListener("storage", function (e) { if (e.key === BM_KEY || e.key === NOTE_KEY) syncAll(); });
     syncAll();
