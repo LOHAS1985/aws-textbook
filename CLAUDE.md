@@ -22,6 +22,8 @@ AWS初学者〜AWS認定資格(SAA程度)の学習者
 - src/{terms,usecases}/_template.html … 新規ページのひな形(`_` で始まるファイルはビルド対象外)
 - build.py … `python build.py` で src/ から book/ を生成する(コレクションの並び順・カテゴリ順もここで定義)
 - diagrams.py … 本文中の図の記法をSVGに変換する
+- buildcache.py・.cache/ … `python build.py` は差分ビルド。図の変換・ページ単位の検査・冊子の本文などの計算結果を .cache/(.gitignore 済み)に残し、入力とビルドのコード(*.py)が同じなら再利用する。book/ への出力は同じ内容なら書き換えず、消えたページのファイルだけを最後に削除する。索引・前後リンク・被リンク・検索データ・sw.js・glossary.js は毎回作る。`python build.py --full` で全再構築(キャッシュを使わない)。出力が完全ビルドとバイト単位で一致することは `python tools/verify_incremental.py`(book/ と src/ を一時的に書き換える。worktree で実行)で確かめる。ビルドの手順を変えたら、これを実行して一致を確認する
+- coverage.py … 試験ごとのカバレッジ表(book/exams/{試験ID}/coverage.html)の本文を作る(build.py から呼ばれる)
 - checks.py … ビルド時に本文を検査し、WARNING を出す(メタ情報・章立て・リンク切れ・太字の数・6章の項目数・図の番号・表記ゆれ・古い名称・書かない表示)。WARNING はすべて解消してから公開する。表記の決まりや古い名称を増やすときは、checks.py の NOTATION・STALE に追加する
 - book/index.html … トップ(サービス・用語・運用シナリオ・問題集・公式リンクへの入口)
 - book/icons/services/{slug}.svg … サービスのアイコン(AWS公式の Architecture Icons 2026年7月版の48px SVGを、改変せずファイル名だけ slug にしたもの)。サービス一覧・各サービスページの見出し・公式リンク・トップの検索結果に build.py が表示する。サービスを追加したら公式パッケージ(https://aws.amazon.com/jp/architecture/icons/)から同じ形でコピーする。専用アイコンがないサービス(Copilot・Database Encryption SDK・STS・SAM・Kiro・IPAM・DNS Firewall)は所属カテゴリの公式カテゴリアイコンを使っている

@@ -18,6 +18,8 @@ import posixpath
 import re
 from html.parser import HTMLParser
 
+import buildcache
+
 from diagrams import text_width
 
 # ページの種類ごとの章(h2)。見出しはこの文字列で始まること(後ろに補足の語を付けてもよい)
@@ -381,6 +383,14 @@ def _jaccard(a, b):
 
 
 def check_question_quality(parsed, where, warnings, infos):
+    """(入力が同じなら前回の結果を使う。問題文の総当たりの比較が重いため)"""
+    found, notes = buildcache.memo("quality", repr((parsed, where)), lambda: _check_question_quality(parsed, where))
+    warnings.extend(found)
+    infos.extend(notes)
+
+
+def _check_question_quality(parsed, where):
+    warnings, infos = [], []
     """問題集の品質:正解位置の偏り・選択肢の長さの偏り・重複と類似・「すべて/いずれも」の多用。
     parsed: [(問題ID, 形式, 正解の選択肢, 問題文, [(選択肢, 本文)])]。基準は上の定数と 問題集の作成方針.md にある。
     問題が少ない問題集では、分布の検査(偏り)を省き、個別の問題の検査だけをする。"""
@@ -476,6 +486,7 @@ def check_question_quality(parsed, where, warnings, infos):
     if big and rate > ABSOLUTE_MAX_RATE:
         warnings.append(f"{where}: 「すべて」「いずれも」を含む選択肢が{rate:.1f}%あります(上限{ABSOLUTE_MAX_RATE}%)")
     infos.append(f"問題の品質({where}・{len(ordered)}問): " + "、".join(notes))
+    return warnings, infos
 
 
 def check_question_data(exams_dir, warnings):
@@ -565,6 +576,12 @@ def _check_levels(key, raw, where, warnings):
 
 
 def _check_style(raw, where, warnings):
+    """(ページごとに完結する検査なので、本文が同じなら前回の結果を使う)"""
+    warnings.extend(buildcache.memo("style", f"{where}\0{raw}", lambda: _check_style_page(raw, where)))
+
+
+def _check_style_page(raw, where):
+    warnings = []
     # 太字は1つの段落・項目につき3か所まで
     for m in BLOCK_RE.finditer(raw):
         own = re.split(r"<[uo]l\b", m.group(2))[0]  # 入れ子のリストは、その項目として別に数える
@@ -596,3 +613,4 @@ def _check_style(raw, where, warnings):
     for pattern, label in FORBIDDEN:
         if re.search(pattern, raw):
             warnings.append(f"{where}: {label}は本文に書きません")
+    return warnings

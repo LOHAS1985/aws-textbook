@@ -18,13 +18,25 @@ import re
 import shlex
 import shutil
 import subprocess
+import sys
 import time
 import unicodedata
 from pathlib import Path
 
+import buildcache
 from checks import check_pages, check_question_data, thin_page_report
 from coverage import build_coverage
-from diagrams import render_figures, text_width
+from diagrams import render_figures as _render_figures, text_width
+
+
+def render_figures(body, where, warnings):
+    """図の変換(入力が同じなら前回の結果を使う。buildcache 参照)。"""
+    def compute():
+        local = []
+        return _render_figures(body, where, local), local
+    out, local = buildcache.memo("figures", f"{where}\0{body}", compute)
+    warnings.extend(local)
+    return out
 
 ROOT = Path(__file__).parent
 SRC = ROOT / "src"
@@ -415,9 +427,10 @@ def add_backlinks(loaded):
     """サービス・用語のページの末尾に、そのページへリンクしている他のコレクションのページの一覧を付ける。"""
     labels = {c["key"]: c["label"] for c in COLLECTIONS}
     for target, sources, heading in BACKLINKS:
+        bodies = {key: [(q, link_body(q)) for q in loaded.get(key, [])] for key in sources}  # リンク元の本文は1回だけ作る
         for p in loaded.get(target, []):
             href = f'href="../{target}/{p["slug"]}.html'
-            refs = [(key, q) for key in sources for q in loaded.get(key, []) if href in link_body(q)]
+            refs = [(key, q) for key in sources for q, body in bodies[key] if href in body]
             if not refs:
                 continue
             items = "".join(
@@ -1324,6 +1337,10 @@ BOOKLET_KEYS = ("services", "terms", "usecases")  # まとめ冊子(印刷・PDF
 
 
 def booklet_body(key, p):
+    return buildcache.memo("booklet", f"{key}\0{p['slug']}\0{p['core']}", lambda: _booklet_body(key, p))
+
+
+def _booklet_body(key, p):
     """冊子の1ページ分の本文。見出しの id にページの slug を付けて重ならないようにし、
     同じコレクションへのリンクは冊子の中の移動にする。"""
     core = re.sub(r'<section class="chapter">(?:(?!</section>).)*class="ex-item".*?</section>\s*', "", p["core"], flags=re.S)
@@ -1464,12 +1481,14 @@ def write_service_worker():
         rel = f.relative_to(OUT).as_posix()
         if f.is_file() and rel != "sw.js" and not f.name.startswith(".") and not rel.startswith("print/"):
             # Windows ではテキストの改行が CRLF で書き出されるが、公開されるのは Git が LF にそろえた内容なので、LF にしてから計算する
-            data = f.read_bytes()
-            if f.suffix in (".html", ".css", ".js", ".json", ".svg", ".webmanifest"):
-                data = data.replace(b"\r\n", b"\n")
-            files[rel] = hashlib.sha256(data).hexdigest()[:12]
-            sizes.append(len(data))
-            gzipped.append(len(gzip.compress(data, 6, mtime=0)))
+            def measure(f=f):
+                data = f.read_bytes()
+                if f.suffix in (".html", ".css", ".js", ".json", ".svg", ".webmanifest"):
+                    data = data.replace(b"\r\n", b"\n")
+                return hashlib.sha256(data).hexdigest()[:12], len(data), len(gzip.compress(data, 6, mtime=0))
+            files[rel], size, gz = buildcache.file_info(f, measure)  # (更新日時・サイズ)が同じなら前回の値を使う
+            sizes.append(size)
+            gzipped.append(gz)
     version = hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()[:12]
     js = (SERVICE_WORKER_SCRIPT.replace("__VERSION__", version)
           .replace("__FILES__", json.dumps(files, ensure_ascii=False, indent=0)))
@@ -1883,6 +1902,7 @@ def legend_swatch(kind):
             f'style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="{cls}"/></svg>')
 
 
+@buildcache.cached("figure_legend")
 def figure_legend(body):
     """図の下に、その図で使われている配色の意味を小さく出す(図の本体の外に置き、図のCSSの影響を受けないようにする)。"""
     def sub(m):
@@ -2293,6 +2313,8 @@ def render_mypage():
 
 def main():
     warnings, infos, counts, loaded = [], [], {}, {}
+    if "--full" not in sys.argv:  # 差分ビルド(--full で全再構築)
+        buildcache.install(OUT)
     updated = git_updated()
     for col in COLLECTIONS:
         loaded[col["key"]] = load_pages(col, warnings, updated)
@@ -2355,7 +2377,13 @@ def main():
     checklist_page = OUT / "checklist.html"
     if checklist_page.exists():
         checklist_page.unlink()
+    buildcache.sweep()  # 消えたページのファイルを掃除してから、sw.js の対象を数える
     sw_info, sw_warnings = write_service_worker()
+    buildcache.finish()
+    st = buildcache.stats
+    infos.append("ビルド: " + (f"差分(計算の再利用 {st['memo_hit']}件・書き込み省略 {st['write_skipped']}件・"
+                              f"書き換え {st['write_done']}件・削除 {st['removed']}件)"
+                              if buildcache.enabled else "完全ビルド(--full)"))
     infos.append(sw_info)
     warnings.extend(sw_warnings)
     print("built " + ", ".join(f"{c['label']} {counts[c['key']]}" for c in COLLECTIONS))
