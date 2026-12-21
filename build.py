@@ -10,6 +10,7 @@
 図は diagrams.py の記法で書くとSVGに変換される。
 公式リンク(book/links.html)は、src/links.html の本文と src/links.json(サービスごとの公式ページ)から作る。
 """
+import gzip
 import hashlib
 import html
 import json
@@ -22,6 +23,7 @@ import unicodedata
 from pathlib import Path
 
 from checks import check_pages, check_question_data, thin_page_report
+from coverage import build_coverage
 from diagrams import render_figures, text_width
 
 ROOT = Path(__file__).parent
@@ -1407,10 +1409,30 @@ def render_links(services, warnings):
             + "</div>\n" + body + "\n</main>\n" + TAIL)
 
 
+# Service Worker が初回に保存する量の上限(いまの実測値(約12.1MB・821ファイル・gzip 約3.6MB)に約25%の余裕を持たせた値。超えたら WARNING を出す)。
+# 増えたのが意図どおりなら、ここと CLAUDE.md の数字を実測値に合わせて更新する
+SW_CACHE_LIMITS = {"bytes": 15_000_000, "files": 1000, "gzip_bytes": 4_500_000}
+
+
+def sw_cache_report(sizes, gzipped):
+    """保存対象のファイル数・合計サイズ(gzip 後も)の説明の1行と、上限を超えた項目の WARNING のリストを返す。"""
+    stats = {"files": len(sizes), "bytes": sum(sizes), "gzip_bytes": sum(gzipped)}
+    info = (f"Service Worker の保存対象: {stats['files']}ファイル・{stats['bytes'] / 1e6:.2f}MB"
+            f"(gzip後 {stats['gzip_bytes'] / 1e6:.2f}MB。上限 {SW_CACHE_LIMITS['files']}ファイル・"
+            f"{SW_CACHE_LIMITS['bytes'] / 1e6:.1f}MB・gzip {SW_CACHE_LIMITS['gzip_bytes'] / 1e6:.1f}MB)")
+    labels = {"files": "ファイル数", "bytes": "合計サイズ", "gzip_bytes": "gzip後の合計サイズ"}
+    warns = [f"Service Worker の保存対象の{labels[k]}が上限を超えています({stats[k]:,} > {SW_CACHE_LIMITS[k]:,})。"
+             "利用者の初回保存量が増えるため、不要なファイルを減らすか、意図した増加なら build.py の SW_CACHE_LIMITS と CLAUDE.md を更新してください"
+             for k in labels if stats[k] > SW_CACHE_LIMITS[k]]
+    return info, warns
+
+
 def write_service_worker():
     """book/ の全ファイルをオフライン用に保存する Service Worker(book/sw.js)を作る。
-    ファイルごとに内容のハッシュを持たせ、更新時は変わったファイルだけを取り直す。"""
+    ファイルごとに内容のハッシュを持たせ、更新時は変わったファイルだけを取り直す。
+    保存対象の数とサイズ(gzip 後も)を数え、上限を超えたら WARNING を返す。"""
     files = {}
+    sizes, gzipped = [], []
     for f in sorted(OUT.rglob("*")):
         rel = f.relative_to(OUT).as_posix()
         if f.is_file() and rel != "sw.js" and not f.name.startswith(".") and not rel.startswith("print/"):
@@ -1419,10 +1441,13 @@ def write_service_worker():
             if f.suffix in (".html", ".css", ".js", ".json", ".svg", ".webmanifest"):
                 data = data.replace(b"\r\n", b"\n")
             files[rel] = hashlib.sha256(data).hexdigest()[:12]
+            sizes.append(len(data))
+            gzipped.append(len(gzip.compress(data, 6, mtime=0)))
     version = hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()[:12]
     js = (SERVICE_WORKER_SCRIPT.replace("__VERSION__", version)
           .replace("__FILES__", json.dumps(files, ensure_ascii=False, indent=0)))
     (OUT / "sw.js").write_text(js, encoding="utf-8")
+    return sw_cache_report(sizes, gzipped)
 
 
 # オフライン用の Service Worker。
@@ -1604,6 +1629,25 @@ def exam_questions_page(exam, updated, warnings):
                      updated.get(f"src/exams/{exam['id']}/questions.html", int(time.time())), meta.get("verified", ""))
 
 
+def exam_coverage_page(exam, updated, loaded, infos):
+    """カバレッジ表(試験ガイドのスキル番号ごとの問題数と、対応する教科書のページ)。未カバーのスキル番号は INFO に出す。"""
+    roadmap, questions = exam["pages"]["roadmap"], exam["pages"]["questions"]
+    titles = {(k, p["slug"]): p["title"] for k in GRAPH_KEYS for p in loaded[k]}
+    body, summary = build_coverage(exam, DEA_C01_SKILL_COUNTS, questions["raw"] if questions else None,
+                                   roadmap["steps"] if roadmap else None, titles)
+    if questions:
+        if not summary["mapped"]:
+            infos.append(f"{exam['code']}: 問題とスキル番号の対応データがないため、カバレッジを数えられません")
+        elif summary["uncovered"]:
+            infos.append(f"{exam['code']}: 問題が0問の未カバーのスキル番号が{len(summary['uncovered'])}件あります"
+                         f"(全{summary['skills']}件。{'・'.join(summary['uncovered'])})。詳しくは exams/{exam['id']}/coverage.html")
+        else:
+            infos.append(f"{exam['code']}: 全{summary['skills']}件のスキル番号に問題があります(未カバーなし)")
+    return exam_page(exam, f"{exam['id']}/coverage", f"{exam['code']}のカバレッジ", exam["code"],
+                     f"{short_name(exam)}の試験ガイドのスキル番号ごとの問題数と、対応する教科書のページ。問題が0問の未カバーも一覧にする",
+                     body, updated.get(f"src/exams/{exam['id']}/exam.json", int(time.time())))
+
+
 def exam_top_html(exam, pages):
     """試験ごとの入口。学習範囲は必ずあり、ロードマップ・問題集は作られているものだけ並べる。"""
     links = [("scope.html", "学習範囲", "分野・配点・タスク")]
@@ -1611,6 +1655,8 @@ def exam_top_html(exam, pages):
         links.append(("roadmap.html", "学習ロードマップと参考書", "学ぶ順番と項目ごとの参考書"))
     if pages["questions"]:
         links.append(("questions.html", "問題集", "シナリオ型の問題で理解を確認"))
+    if pages.get("coverage"):
+        links.append(("coverage.html", "カバレッジ", "スキル番号ごとの問題数と対応ページ・未カバーの一覧"))
     items = "".join(f'  <li><a href="{href}"><span class="exam-name">{name}</span>'
                     f'<span class="exam-status">{desc}</span></a></li>\n' for href, name, desc in links)
     return (head(f"{short_name(exam)} | {SITE_TITLE}", "../../", short_name(exam)) + header("../../", "exams")
@@ -1776,6 +1822,7 @@ def write_exams(exams, loaded):
         if pages["questions"]:
             (folder / "questions.html").write_text(render_page(QUESTION_COL, [pages["questions"]], 0, "../../"),
                                                    encoding="utf-8")
+        (folder / "coverage.html").write_text(render_page(EXAM_COL, [pages["coverage"]], 0, "../../"), encoding="utf-8")
     for stale in ("questions", "guides"):  # 移行前の一覧・ページは、転送ページだけにする
         shutil.rmtree(OUT / stale, ignore_errors=True)
     for path, url, label in LEGACY_PAGES:
@@ -2239,6 +2286,7 @@ def main():
         e["pages"] = {"scope": exam_scope_page(e, updated, warnings),
                      "roadmap": exam_roadmap_page(e, updated, warnings),
                      "questions": exam_questions_page(e, updated, warnings)}
+        e["pages"]["coverage"] = exam_coverage_page(e, updated, loaded, infos)
         exam_pages += [p for p in e["pages"].values() if p]
     loaded["exams"] = [p for p in exam_pages if p["key"] == "exams"]
     loaded["questions"] = [p for p in exam_pages if p["key"] == "questions"]
@@ -2280,7 +2328,9 @@ def main():
     checklist_page = OUT / "checklist.html"
     if checklist_page.exists():
         checklist_page.unlink()
-    write_service_worker()
+    sw_info, sw_warnings = write_service_worker()
+    infos.append(sw_info)
+    warnings.extend(sw_warnings)
     print("built " + ", ".join(f"{c['label']} {counts[c['key']]}" for c in COLLECTIONS))
     for w in warnings:
         print("WARNING:", w)

@@ -33,7 +33,7 @@ AWS初学者〜AWS認定資格(SAA程度)の学習者
 - book/js/sim.js … 運用シナリオの構成演習(タブ・答え合わせ・自由構成)と、一覧への演習の結果の表示(直接編集する)
 - book/js/quiz.js … 問題集の採点と、試験一覧への最高得点・挑戦回数の表示(直接編集する)
 - book/js/reference.js … 参考書ページ(book/exams/{試験ID}/reference/)の本文の組み立て(直接編集する)。参考書は本文を書き写さず、項目で参照しているページ(book/services・terms・usecases)を読み込んで並べる。見出し・説明は HTML に書き、本文は JavaScript が入れる。JavaScript が動かない環境では、元のページへのリンクを出す。読み込むのは同じサイトの HTML なので、Service Worker が保存していればオフラインでも動く。PC・スマホで表示と印刷ができることは、実際のブラウザで確認している
-- book/sw.js … オフラインで読むための Service Worker(生成物。直接編集しない)。build.py が book/ の全ファイルとその内容のハッシュを書き込み、利用者のブラウザは初回に全ファイル(約9.7MB・545ファイル。gzip で約2.7MB。検索の全文 book/search.json を含む)を保存し、更新時は変わったファイルだけを取り直す。book/ に置くファイルを増やすと自動で保存対象になる(大きいまとめ冊子 book/print/ は除く)。サイズを変える場合は、この数字も直す
+- book/sw.js … オフラインで読むための Service Worker(生成物。直接編集しない)。build.py が book/ の全ファイルとその内容のハッシュを書き込み、利用者のブラウザは初回に全ファイル(約12.1MB・821ファイル。gzip で約3.6MB。検索の全文 book/search.json を含む。build.py の SW_CACHE_LIMITS の上限を超えると WARNING)を保存し、更新時は変わったファイルだけを取り直す。book/ に置くファイルを増やすと自動で保存対象になる(大きいまとめ冊子 book/print/ は除く)。サイズが大きく変わる場合は、この数字と SW_CACHE_LIMITS も直す
 - book/js/site.js … 全ページ共通の読みやすさ・使いやすさの機能(直接編集する)。ヘッダーの検索ボタンと表示設定(テーマ・文字サイズ・読み上げの速さ。localStorage に保存)、ページ見出しの下の「読み上げ」「印刷」ボタン(読み上げは表示中の内容だけを読む。運用シナリオの解説は「解説を読む」を開いたときだけ読む)、本文中のサービス・用語へのリンクのポップアップ(マウスを重ねる/スマホは1回タップで説明、2回目で移動)
 - book/js/glossary.js … ポップアップの内容(サービス・用語の title と lead。build.py が作る生成物)
 - book/print/{services,terms,usecases}.html … 印刷・PDF用のまとめ冊子(コレクションの全ページを1つにしたもの。build.py が作る生成物)。各一覧ページの上部から案内する
@@ -101,6 +101,7 @@ AWS初学者〜AWS認定資格(SAA程度)の学習者
 1. 試験の概要 2. 分野・配点・タスク(exam.json から自動) 3以降 本文(scope.html)
 - 試験ごとにフォルダ(src/exams/{試験ID}/)を作り、exam.json を置く。学習範囲・ロードマップ・問題集は、あるものだけ作る(枠は全資格ぶん用意する)
 - 試験の入口(book/exams/{試験ID}/index.html)には、作られているページだけを並べる
+- カバレッジ表(book/exams/{試験ID}/coverage.html)は全試験ぶん build.py(coverage.py)が作る。試験ガイドのスキル番号ごとの問題数と対応ページを表にし、問題0問のスキル番号を強調して未カバー一覧にまとめる。問題集のある試験で未カバーがあると、ビルドの INFO 行に出る。スキル番号の一覧は exam.json のタスクの `skills`(任意)か DEA-C01 の公式ガイドのスキル数から作り、ない試験はタスク単位で「問題0問」を出す
 - 旧URL(book/questions/・book/guides/・book/terms/data-engineer-exam-map.html)は build.py の LEGACY_PAGES で新しいページへ転送する
 - 問題集は試験ごとに1ページ(src/exams/{試験ID}/questions.html)。カテゴリ名は試験ID(例: DEA-C01)
 - DEA-C01の問題は公式試験ガイドの分野・配点に沿って配置する。総問題数は固定しない。分野ごとの問題数の割合が公式の配点(34/26/22/18%)から±3ポイント以内であることと、問題IDが1からの連番であることを checks.py で検査する。問1〜100の選択画面用タイトルは `src/exams/dea-c01/dea-c01-titles.json`、追加問題のタイトルと、問11以降すべての公式ガイドのスキル番号は各 `src/exams/dea-c01/domain-N.json` の設問データで、問1〜10(questions.html内)のスキル番号は `src/exams/dea-c01/dea-c01-skills.json` で管理する。build.py が全問のスキル番号を公式ガイドと照合する
