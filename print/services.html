@@ -20606,18 +20606,15 @@ def lambda_handler(event, context):
 </div>
 <section class="chapter">
 <h2 id="msk-c1">1. サービス概要<a class="anchor" href="#msk-c1" aria-label="この見出しへのリンク">#</a></h2>
-<p><strong>Amazon Managed Streaming for Apache Kafka (Amazon MSK)</strong>は、Apache Kafkaを使ったストリーミングアプリケーションのためのマネージドサービスです。AWSがクラスターの作成・管理を担い、既存のKafkaプロデューサーやコンシューマーを利用できます。</p>
-</section>
-
-<section class="chapter">
-<h2 id="msk-c2">2. 主な機能・特徴<a class="anchor" href="#msk-c2" aria-label="この見出しへのリンク">#</a></h2>
-<h3 id="msk-c2-1">Kafkaの基本構成<a class="anchor" href="#msk-c2-1" aria-label="この見出しへのリンク">#</a></h3>
-<ul>
-<li><strong>プロデューサー</strong>がイベントをトピックへ書き込む。</li>
-<li>トピックは複数の<strong>パーティション</strong>に分かれ、ブローカーに分散して保存される。</li>
-<li><strong>コンシューマーグループ</strong>の各コンシューマーがパーティションを分担して読み取る。</li>
-<li>オフセットで読み取り位置を管理し、保持期間内のレコードを再読込できる。</li>
-</ul>
+<p><strong>Amazon Managed Streaming for Apache Kafka (Amazon MSK)</strong>は、Apache Kafkaを使ったストリーミングアプリケーションのためのマネージドサービスです。AWSがクラスターの作成・更新・削除と、ブローカーの故障の検知・復旧を担い、既存のKafkaプロデューサーやコンシューマー、ツール、プラグインを、コードを変えずに使えます。MSKは、オープンソースのApache Kafkaを実行します。</p>
+<p>クラスターの構成要素は次のとおりです。</p>
+<div class="table-wrap"><table>
+<tr><th>要素</th><th>内容</th></tr>
+<tr><td>ブローカーノード</td><td>データを受け取り・保存・配信するKafkaのサーバー。クラスター作成時に、アベイラビリティーゾーン(AZ)ごとの台数を指定する(最小は1AZあたり1台)。AZごとに別々のVPCサブネットに置く</td></tr>
+<tr><td>メタデータの管理(ZooKeeper/KRaft)</td><td>ZooKeeperのノードをMSKが作る。新しいクラスターは、ZooKeeperの代わりにKafka自身が持つ<strong>KRaftコントローラー</strong>を使える(追加料金・追加の運用なし)</td></tr>
+<tr><td>プロデューサー・コンシューマー</td><td>データを書き込む・読み取るアプリ。Kafkaのデータプレーンの操作(トピックの作成を含む)は、Kafkaのクライアントで行う</td></tr>
+<tr><td>クラスター操作</td><td>クラスターの作成・削除・一覧・ブローカー数や種類の変更は、コンソール・CLI・APIで行う(コントロールプレーン)</td></tr>
+</table></div>
 <figure class="figure">
 <div class="fig-scroll">
 <svg viewBox="0 0 973 210" style="max-width:973px;min-width:778px" role="img" aria-label="図1 Amazon MSKのイベント処理。トピックのパーティションをコンシューマーグループで分担し、オフセットに基づいて読み取る。"><defs><marker id="msk-dgservices-msk-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
@@ -20656,27 +20653,117 @@ def lambda_handler(event, context):
 <figcaption>図1 Amazon MSKのイベント処理。トピックのパーティションをコンシューマーグループで分担し、オフセットに基づいて読み取る。</figcaption>
 </figure>
 <p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
+</section>
 
-<h3 id="msk-c2-2">利用形態と連携<a class="anchor" href="#msk-c2-2" aria-label="この見出しへのリンク">#</a></h3>
-<p><strong>MSK Provisioned</strong>はブローカーの種類や数を選びます。<strong>MSK Serverless</strong>はブローカーの容量管理をAWSに任せます。MSK ConnectでKafka Connectコネクターを実行し、外部システムとのデータ連携もできます。MSK Replicatorはクラスター間のレプリケーションに使います。</p>
+<section class="chapter">
+<h2 id="msk-c2">2. 主な機能・特徴<a class="anchor" href="#msk-c2" aria-label="この見出しへのリンク">#</a></h2>
+<h3 id="msk-c2-1">Kafkaの基本構成<a class="anchor" href="#msk-c2-1" aria-label="この見出しへのリンク">#</a></h3>
+<ul>
+<li><strong>プロデューサー</strong>がイベントをトピックへ書き込む。</li>
+<li>トピックは複数の<strong>パーティション</strong>に分かれ、ブローカーに分散して保存される。各パーティションは、複数のブローカーに複製(レプリカ)され、そのうち1つが<strong>リーダー</strong>として読み書きを受ける。</li>
+<li><strong>コンシューマーグループ</strong>の各コンシューマーがパーティションを分担して読み取る。1つのパーティションは、同じグループの中の1つのコンシューマーだけが読む。</li>
+<li>オフセットで読み取り位置を管理し、保持期間内のレコードを再読込できる。メッセージは、読み取っても消えず、保持期間(またはサイズ)が過ぎると削除される。</li>
+<li>同じキー(パーティションキー)のレコードは、同じパーティションに入り、そのパーティション内では順序が保たれる。並列度は、パーティション数が上限になる。</li>
+</ul>
 
-<h3 id="msk-c2-3">ストリーム処理サービスとの違い<a class="anchor" href="#msk-c2-3" aria-label="この見出しへのリンク">#</a></h3>
-<p>MSKはKafka互換のイベントストリームを提供します。Kinesis Data StreamsはAWSネイティブなストリーム基盤で、Data Firehoseは処理済みデータを保存先へ配送するサービスです。Apache Flinkなどの処理エンジンは、ストリーム上のイベントを変換・集計する役割を担います。</p>
+<h3 id="msk-c2-2">クラスターの種類:ProvisionedとServerless<a class="anchor" href="#msk-c2-2" aria-label="この見出しへのリンク">#</a></h3>
+<div class="table-wrap"><table class="stack">
+<tr><th>項目</th><th>MSK Provisioned(Standardブローカー)</th><th>MSK Provisioned(Expressブローカー)</th><th>MSK Serverless</th></tr>
+<tr><td data-label="項目">容量の管理</td><td data-label="MSK Provisioned(Standardブローカー)">ブローカーの種類・数・ストレージを自分で決める</td><td data-label="MSK Provisioned(Expressブローカー)">ブローカーの種類・数を決める。ストレージは自動で伸縮(管理不要)</td><td data-label="MSK Serverless">容量はAWSが自動で増減する。ブローカーの管理も不要</td></tr>
+<tr><td data-label="項目">性能・スケール</td><td data-label="MSK Provisioned(Standardブローカー)">基準となるブローカー</td><td data-label="MSK Provisioned(Expressブローカー)">Standardより、1台あたり最大3倍のスループット、最大20倍速いスケール、90%速い復旧</td><td data-label="MSK Serverless">1クラスターあたり、書き込み最大200MBps・読み取り最大400MBps</td></tr>
+<tr><td data-label="項目">AZ</td><td data-label="MSK Provisioned(Standardブローカー)">2つまたは3つのAZ</td><td data-label="MSK Provisioned(Expressブローカー)">3つのAZのみ</td><td data-label="MSK Serverless">AWSが管理</td></tr>
+<tr><td data-label="項目">認証</td><td data-label="MSK Provisioned(Standardブローカー)">IAM・SASL/SCRAM・相互TLS・認証なし</td><td data-label="MSK Provisioned(Expressブローカー)">同左</td><td data-label="MSK Serverless"><strong>IAMのみ</strong>(KafkaのACLは非対応)</td></tr>
+<tr><td data-label="項目">課金</td><td data-label="MSK Provisioned(Standardブローカー)">ブローカーの時間+ストレージ</td><td data-label="MSK Provisioned(Expressブローカー)">ブローカーの時間+書き込みデータ量+ストレージ</td><td data-label="MSK Serverless">クラスター時間+パーティション時間+データ量(スループットベース)</td></tr>
+<tr><td data-label="項目">向いている場面</td><td data-label="MSK Provisioned(Standardブローカー)">設定を細かく制御したい、使い方が予測できる</td><td data-label="MSK Provisioned(Expressブローカー)">スケールを速く、運用を減らしたい</td><td data-label="MSK Serverless">負荷が読めない・変動が大きい、容量設計を省きたい</td></tr>
+</table></div>
+<p>Standardブローカーは、ブローカーの台数の上限が、1クラスターあたりZooKeeperのクラスターで30、KRaftのクラスターで60、1ブローカーのストレージは1GiB〜16,384GiBです。Standardブローカーのクラスターは、ストレージの自動拡張や、プロビジョンドのストレージスループットも使えます。既存のStandardブローカーのクラスターは、条件(Kafka 3.9でKRaft、3つのAZ)を満たせば、そのままExpressブローカーへアップグレードできます。</p>
+<p>MSK Serverlessは、1クラスターあたり、パーティション数(リーダー)が圧縮なしのトピックで2,400まで、クライアント接続が3,000まで、1パーティションあたりの書き込みが5MBps・読み取りが10MBpsまでなどの制限があります。保持期間に上限はありません。VPCからはAWS PrivateLinkで接続します。</p>
+
+<h3 id="msk-c2-3">高可用性とレプリケーション<a class="anchor" href="#msk-c2-3" aria-label="この見出しへのリンク">#</a></h3>
+<ul>
+<li><strong>3つのAZ</strong>にブローカーを配置する。レプリケーション係数(RF)は<strong>3以上</strong>にする(1だと、ローリング更新でパーティションがオフラインになることがあり、2だとデータを失うおそれがある)。</li>
+<li>最小同期レプリカ数(<code>min.insync.replicas</code>)は、RF−1以下にする。RFが3なら、2にして、レプリカが1つ止まっても書き込みを続けられるようにする。RFと同じ値にすると、更新中に書き込めなくなる。</li>
+<li>プロデューサーの <code>acks=all</code> と組み合わせると、同期レプリカ全員に書けたことを確認してから応答を返す。</li>
+<li>ブローカーが故障すると、MSKが検知して置き換え、可能なら古いブローカーのストレージを再利用する。復旧後も、クライアントは同じブローカーのIPアドレスで通信を続けられる。クライアントの接続先には、各AZのブローカーを少なくとも1台ずつ指定する。</li>
+</ul>
+
+<h3 id="msk-c2-4">ストレージ<a class="anchor" href="#msk-c2-4" aria-label="この見出しへのリンク">#</a></h3>
+<ul>
+<li><strong>EBSのストレージ</strong>(Standardブローカー):ブローカーごとにサイズを指定する。<code>KafkaDataLogsDiskUsed</code> が85%に達したら、ストレージの自動拡張(Auto scaling)・手動での拡張、保持期間の短縮、不要なトピックの削除を行う。</li>
+<li><strong>階層型ストレージ(Tiered storage)</strong>:Standardブローカーで、保持期間を過ぎたデータを自動で低コストなストレージ階層へ移し、ほぼ無制限に保存できる。ブローカーを増やさずに、長期間の保持ができる。低コスト側の最小保持期間は3日。コンパクションされたトピックは非対応で、クラスターのバージョンはKafka 3.6.0以上(または2.8.2.tiered)が必要。</li>
+<li>保持期間・サイズは、クラスター単位(<code>log.retention.hours</code> など)とトピック単位(<code>retention.ms</code> など)で設定でき、トピック単位が優先される。</li>
+</ul>
+
+<h3 id="msk-c2-5">認証・暗号化・ネットワーク<a class="anchor" href="#msk-c2-5" aria-label="この見出しへのリンク">#</a></h3>
+<div class="table-wrap"><table>
+<tr><th>方式</th><th>内容</th></tr>
+<tr><td><strong>IAMアクセスコントロール</strong></td><td>認証と認可の両方を、IAMのポリシーで行う(トピックの読み書き、グループなどの権限を、IAMポリシーで許可)。Java・Java以外のクライアントで使える。ポートは9098。MSK Serverlessは必須。IAMを使うと、KafkaのACLは、IAMの認可に影響しない</td></tr>
+<tr><td>SASL/SCRAM</td><td>ユーザー名とパスワードを、<a href="#p-secrets-manager">Secrets Manager</a>に保存して使う。SCRAM-SHA-512のみ。シークレットの名前は <code>AmazonMSK_</code> で始め、KMSのカスタマーマネージドキーで暗号化する(既定のキーは不可)。1クラスター最大1,000ユーザー。認可は、KafkaのACLで行う</td></tr>
+<tr><td>相互TLS(mTLS)</td><td>クライアント証明書で認証する。証明書は、<a href="#p-private-ca">AWS Private CA</a>で発行する。認可は、KafkaのACLで行う</td></tr>
+<tr><td>認証なし</td><td>VPC内のセキュリティグループだけで制御する(非推奨)</td></tr>
+</table></div>
+<ul>
+<li><strong>保管時の暗号化</strong>:常に暗号化される。KMSのキーを指定でき、指定しないと、AWS管理のキーが使われる。</li>
+<li><strong>転送中の暗号化</strong>:TLS 1.2が既定。クライアントとブローカー間は、「TLSのみ」(既定)・「TLSと平文」・「平文のみ」から選ぶ。ブローカー間の通信も、既定で暗号化される。</li>
+<li><strong>ネットワーク</strong>:既定では、クラスターと同じVPCのクライアントだけが接続できる。別のVPCやオンプレミスからは、VPCピアリング・Transit Gateway・VPN・Direct Connect、またはAWS PrivateLinkを使った<strong>マルチVPCのプライベート接続</strong>(別のアカウントを含む)を使う。インターネットからのアクセスは、「パブリックアクセス」を有効にする(それ専用のポートと認証が必要)。</li>
+<li>セキュリティグループで、クライアントからのインバウンドを許可する。</li>
+</ul>
+
+<h3 id="msk-c2-6">データの連携:MSK Connect・Replicator・統合<a class="anchor" href="#msk-c2-6" aria-label="この見出しへのリンク">#</a></h3>
+<ul>
+<li><strong>MSK Connect</strong>:Kafka Connectのコネクターをマネージドで動かす。<strong>ソースコネクター</strong>は外部システム(データベース・ファイルなど)からトピックへ、<strong>シンクコネクター</strong>はトピックから外部(S3・OpenSearchなど)へデータを移す。Debeziumなどのサードパーティ製のコネクターも、コード変更なしで使える。ワーカーの自動スケールと、失敗したタスクの自動再起動がある。外部システムへは、PrivateLinkで接続する。</li>
+<li><strong>MSK Replicator</strong>:MSKクラスター間で、データ・コンシューマーグループのオフセット・トピックの設定・ACLを、非同期で複製する。リージョンをまたぐ(CRR)ことも、同じリージョン(SRR)も可能。マルチリージョンの冗長化、データの集約、オンプレミスなどのKafkaからの移行に使う。コード不要で、自動でスケールする。MSKクラスター間の複製では、複製元と複製先が同じアカウントにある必要がある。</li>
+<li><strong>データ配信</strong>:トピックのデータを、コードなしで、S3やS3 Tables(Apache Iceberg)へ配信する機能がある。</li>
+<li><a href="#p-lambda">Lambda</a>:イベントソースマッピングが、トピックをポーリングして、関数を呼び出す。<a href="#p-data-firehose">Data Firehose</a>・<a href="#p-managed-flink">Managed Service for Apache Flink</a>・<a href="#p-athena">Athena</a>・<a href="#p-redshift">Redshift</a>・EventBridge Pipesとも連携する。AWS Glue Schema Registryで、スキーマを管理できる。</li>
+</ul>
+
+<h3 id="msk-c2-7">監視<a class="anchor" href="#msk-c2-7" aria-label="この見出しへのリンク">#</a></h3>
+<ul>
+<li>KafkaのメトリクスがCloudWatchに送られる。ブローカーのCPU(<code>CpuUser</code>+<code>CpuSystem</code>)は、<strong>60%未満</strong>を保つのが推奨(障害・パッチ・ローリング更新に備える余裕)。メモリは <code>HeapMemoryAfterGC</code> を60%以下に。ディスクは <code>KafkaDataLogsDiskUsed</code> を85%未満に。</li>
+<li>コンシューマーの遅れ(ラグ)も監視する。MSKのコンシューマーラグのメトリクスで、遅れが増えていないか確認する。</li>
+<li>Prometheusによるオープンモニタリングでも、メトリクスを取得できる。ブローカーのログは、CloudWatch Logs・S3・Data Firehoseに出力できる。</li>
+<li>Standardブローカーでは、ストレージが上限に近づくと、コンソール・Health Dashboard・EventBridge・メールにアラートが届く。</li>
+<li>1ブローカーあたりのパーティション数には、推奨値がある(例えば、m5.large・m7g.large で1,000、2xlargeで2,000、4xlarge以上で4,000)。超えると、設定の更新などができなくなる。</li>
+</ul>
+
+<h3 id="msk-c2-8">Kinesisとの違い<a class="anchor" href="#msk-c2-8" aria-label="この見出しへのリンク">#</a></h3>
+<div class="table-wrap"><table>
+<tr><th>観点</th><th>Amazon MSK</th><th><a href="#p-kinesis">Kinesis Data Streams</a></th></tr>
+<tr><td>プロトコル・API</td><td>Apache Kafka(オープンソース)互換</td><td>AWS独自のAPI</td></tr>
+<tr><td>既存のKafkaアプリ</td><td>コード変更なしで移行できる</td><td>書き換えが必要</td></tr>
+<tr><td>データの単位</td><td>トピック・パーティション</td><td>ストリーム・シャード</td></tr>
+<tr><td>容量の考え方</td><td>ブローカー・ストレージ(またはServerless)</td><td>シャード(またはオンデマンド)</td></tr>
+<tr><td>保持</td><td>設定による。階層型ストレージで、ほぼ無制限</td><td>既定24時間、最大365日</td></tr>
+<tr><td>AWSとの統合</td><td>VPC内に置く。Lambda・Firehose・Flinkなどと連携</td><td>Lambda・Firehose・Flinkなどと深く統合。VPC内の配置は不要</td></tr>
+<tr><td>選ぶ場面</td><td>Kafka互換が必須、既存のエコシステムを使う、細かい設定が必要</td><td>AWSのネイティブな統合・運用の少なさを優先する</td></tr>
+</table></div>
+<p>Data Firehoseは、保存先への配送サービスで、MSKやKinesisの代わりではありません。Apache Flinkなどの処理エンジンは、ストリーム上のイベントを変換・集計する役割を担います。</p>
 </section>
 
 <section class="chapter">
 <h2 id="msk-c3">3. ユースケース<a class="anchor" href="#msk-c3" aria-label="この見出しへのリンク">#</a></h2>
 <ul>
-<li>Kafkaを利用する既存アプリケーションのストリーミング処理。</li>
+<li>Kafkaを利用する既存アプリケーションのストリーミング処理(オンプレミスのKafkaからの移行)。</li>
 <li>イベントを複数のコンシューマーへ配信し、それぞれで独立して処理する。</li>
-<li>Kafka Connectを使ったデータソース・保存先との連携。</li>
+<li>Kafka Connectを使ったデータソース・保存先との連携(データベースの変更ログの取り込み、S3・OpenSearchへの書き出し)。</li>
 <li>保持期間内のイベントを再生して、障害後の処理をやり直す。</li>
+<li>MSK Replicatorで、別のリージョンにストリームを複製し、リージョン障害に備える。</li>
+<li>変動の大きい負荷を、MSK Serverlessで容量設計なしに受ける。</li>
 </ul>
 </section>
 
 <section class="chapter">
 <h2 id="msk-c4">4. 料金の考え方<a class="anchor" href="#msk-c4" aria-label="この見出しへのリンク">#</a></h2>
-<p>Provisionedはブローカーとストレージなどの稼働、Serverlessは利用量などが課金要因です。データ転送、MSK ConnectやReplicator、連携先サービスの料金も考慮します。保持期間・パーティション数・複製数がストレージ量や処理能力に影響します。</p>
+<p>クラスターの種類によって、課金の要素が違います。米国東部(バージニア北部)の例では、次のとおりです。</p>
+<div class="table-wrap"><table>
+<tr><th>種類</th><th>主な課金要素(例)</th></tr>
+<tr><td>Standardブローカー</td><td>ブローカーの時間料金(kafka.m7g.largeで1時間あたり0.204USD)、ストレージ(1GB月あたり0.10USD)、プロビジョンドのストレージスループット(任意)、低コストの階層型ストレージ(1GB月あたり0.060USDと、取り出したデータ量)</td></tr>
+<tr><td>Expressブローカー</td><td>ブローカーの時間料金、書き込んだデータ量(1GBあたり0.01USD)、ストレージ(1GB月あたり0.10USD)</td></tr>
+<tr><td>Serverless</td><td>クラスターの時間(1時間あたり0.75USD)、パーティションの時間(1時間あたり0.0015USD)、書き込み(1GBあたり0.10USD)・読み取り(1GBあたり0.05USD)のデータ量、ストレージ</td></tr>
+<tr><td>MSK Connect</td><td>MCU(1vCPU・4GBメモリ)の時間料金(1時間あたり0.11USD)</td></tr>
+<tr><td>MSK Replicator</td><td>Replicatorの時間料金と、処理したデータ量、リージョン間のデータ転送(同じリージョンは不要)</td></tr>
+</table></div>
+<p>プライベート接続(マルチVPC)、データ転送、連携先のサービスの料金も別にかかります。保持期間・パーティション数・複製数が、ストレージ量や処理能力に影響します。料金は、公式の料金ページで最新の値を確認してください。</p>
 </section>
 
 <section class="chapter">
@@ -20684,29 +20771,61 @@ def lambda_handler(event, context):
 <ul>
 <li><a href="#p-kinesis">Amazon Kinesis</a>:AWSネイティブなストリーミングデータ処理</li>
 <li><a href="#p-data-firehose">Amazon Data Firehose</a>:ストリームを保存先へ管理不要で配送</li>
-<li><a href="#p-glue">AWS Glue</a>:ストリームETLとData Catalog</li>
+<li><a href="#p-managed-flink">Managed Service for Apache Flink</a>:ストリーム上のイベントの変換・集計</li>
+<li><a href="#p-glue">AWS Glue</a>:ストリームETLとData Catalog、Schema Registry</li>
 <li><a href="#p-emr">Amazon EMR</a>:Sparkなどによる大規模分散処理</li>
 <li><a href="#p-mwaa">Amazon MWAA</a>:データパイプラインのオーケストレーション</li>
+<li><a href="#p-lambda">AWS Lambda</a>:トピックのイベントを処理するコンシューマー</li>
+<li><a href="#p-s3">Amazon S3</a>・<a href="#p-opensearch">Amazon OpenSearch Service</a>:MSK Connectなどの書き出し先</li>
+<li><a href="#p-iam">AWS IAM</a>:IAMアクセスコントロール。<a href="#p-secrets-manager">Secrets Manager</a>・<a href="#p-private-ca">AWS Private CA</a>:SCRAM・mTLSの認証</li>
+<li><a href="#p-kms">AWS KMS</a>:保管時の暗号化</li>
+<li><a href="#p-vpc">Amazon VPC</a>:クラスターを置くネットワーク。<a href="#p-transit-gateway">Transit Gateway</a>・<a href="#p-direct-connect">Direct Connect</a>・<a href="#p-site-to-site-vpn">Site-to-Site VPN</a>:VPC外・オンプレミスからの接続</li>
+<li><a href="#p-cloudwatch">Amazon CloudWatch</a>:メトリクスとアラーム</li>
+<li>関連する用語:<a href="../terms/messaging-comparison.html">メッセージング・イベントサービスの選び方</a>、<a href="../terms/data-engineering-basics.html">データエンジニアリングの基礎</a></li>
 </ul>
 </section>
 
 <section class="chapter">
 <h2 id="msk-c6">6. 試験・実務でのポイント<a class="anchor" href="#msk-c6" aria-label="この見出しへのリンク">#</a></h2>
-<div class="point"><ul>
-<li>Apache Kafka互換性を保ったマネージドストリーミング → <strong>Amazon MSK</strong>。</li>
-<li>保持期間内にオフセットを戻して再読込できる。再処理時の重複や冪等性も設計する。</li>
-<li>スループットを高めるにはパーティション数とコンシューマー並列度を検討する。</li>
-<li>運用するKafkaクラスター → Provisioned。ブローカー管理を任せる → Serverless。</li>
+<div class="point">
+<h4>選び方</h4>
+<ul>
+<li>Apache Kafka互換性を保ったマネージドストリーミング → <strong>Amazon MSK</strong>。AWSのネイティブなストリーム → Kinesis Data Streams。</li>
+<li>運用するKafkaクラスターで設定を細かく制御 → Provisioned。ブローカー管理をなくしたい・負荷が読めない → <strong>Serverless</strong>。スケールを速く・ストレージを管理したくない → <strong>Expressブローカー</strong>。</li>
+<li>MSK ServerlessはIAMの認証だけ。他の認証(SCRAM・mTLS)が必要 → Provisioned。</li>
 <li>MSKはストリーム基盤、Data Firehoseは配送、Glue/Flinkは変換処理という役割を区別する。</li>
-</ul></div>
+</ul>
+<h4>設計</h4>
+<ul>
+<li>スループットを高めるにはパーティション数とコンシューマー並列度を検討する。1パーティションは、グループ内の1つのコンシューマーだけが読む。</li>
+<li>高可用性 → <strong>3AZ・レプリケーション係数3・min.insync.replicas 2</strong>、プロデューサーは <code>acks=all</code>。</li>
+<li>保持期間内にオフセットを戻して再読込できる。再処理時の重複や冪等性も設計する。</li>
+<li>長期保存でブローカーを増やしたくない → <strong>階層型ストレージ</strong>(Standardブローカー)。</li>
+<li>データベースやS3との連携をコードなしで → <strong>MSK Connect</strong>。別リージョンへの複製・移行 → <strong>MSK Replicator</strong>。</li>
+</ul>
+<h4>セキュリティ・接続</h4>
+<ul>
+<li>IAMで認証・認可をまとめたい → <strong>IAMアクセスコントロール</strong>。パスワード認証 → SASL/SCRAM(Secrets Manager。キーは自分のKMSキー)。証明書認証 → 相互TLS(Private CA)。</li>
+<li>データは常に保管時に暗号化される。転送中は、既定でTLS(クライアントとブローカー間・ブローカー間)。</li>
+<li>別のVPC・別のアカウント・オンプレミスのクライアントから接続 → VPCピアリング・Transit Gateway・VPN・Direct Connect、またはマルチVPCのプライベート接続(PrivateLink)。インターネット経由は、パブリックアクセス(非推奨・要認証)。</li>
+</ul>
+<h4>運用</h4>
+<ul>
+<li>CPU使用率は60%未満、ディスクは85%でアラーム。ディスクが足りない → ストレージの自動拡張、保持期間の短縮、不要なトピックの削除。</li>
+<li>コンシューマーの遅れ(ラグ)が増えたら、コンシューマーの数・処理を見直す。パーティション数が上限(コンシューマー数の上限)になる。</li>
+<li>1ブローカーのパーティション数が多すぎると、設定の更新ができなくなる。パーティションを増やしすぎない。</li>
+</ul>
+</div>
 </section>
 
 <section class="chapter">
 <h2 id="msk-c7">7. まとめ<a class="anchor" href="#msk-c7" aria-label="この見出しへのリンク">#</a></h2>
 <ul>
-<li>MSKはApache Kafka互換のストリーミングサービス。</li>
+<li>MSKはApache Kafka互換のストリーミングサービス。コードを変えずに、既存のKafkaアプリを使える。</li>
 <li>トピック・パーティション・オフセットでイベントを保持し、複数のコンシューマーが処理する。</li>
-<li>ProvisionedとServerless、Kafka Connect、Replicatorを要件に合わせて使う。</li>
+<li>Provisioned(Standard・Express)とServerlessを、運用の手間と負荷の読みやすさで選ぶ。</li>
+<li>高可用性は、3AZ・RF3・minISR2。認証はIAM・SCRAM・mTLS、暗号化は常に有効。</li>
+<li>MSK Connect・Replicator・Lambda・Firehose・Flinkで、データの入出力と処理をつなぐ。Kinesisは、AWSネイティブな別の選択肢。</li>
 </ul>
 </section>
 </article>
@@ -21543,11 +21662,20 @@ def lambda_handler(event, context):
 </div>
 <section class="chapter">
 <h2 id="opensearch-c1">1. サービス概要<a class="anchor" href="#opensearch-c1" aria-label="この見出しへのリンク">#</a></h2>
-<p><strong>Amazon OpenSearch Service</strong>は、<strong>検索・分析サービス</strong>です。</p>
+<p><strong>Amazon OpenSearch Service</strong>は、<strong>検索・分析サービス</strong>です。オープンソースの検索・分析エンジン<strong>OpenSearch</strong>(旧Elasticsearchから派生)のクラスターを、AWSが作成・運用します。失敗したノードの検知と置き換えも自動で、クラスターの拡張は、1回のAPI呼び出しやコンソール操作でできます。</p>
 <ul>
 <li>通常のデータベース:IDや主キーで検索する</li>
-<li>OpenSearch:<strong>全文検索、あいまい検索、ログ分析、リアルタイム集計</strong>ができる。例:「ワイヤレスイヤホン」で検索したとき、Bluetooth・ノイズキャンセルなどの関連語でもヒットさせる</li>
+<li>OpenSearch:<strong>全文検索、あいまい検索、ログ分析、リアルタイム集計、ベクトル検索</strong>ができる。例:「ワイヤレスイヤホン」で検索したとき、Bluetooth・ノイズキャンセルなどの関連語でもヒットさせる</li>
 </ul>
+<p>使い方は、次の2つの提供形態があります。</p>
+<div class="table-wrap"><table>
+<tr><th>項目</th><th>ドメイン(プロビジョニング)</th><th>OpenSearch Serverless</th></tr>
+<tr><td>単位</td><td><strong>ドメイン</strong>(=OpenSearchの<strong>クラスター</strong>。EC2インスタンス1台が1ノード)</td><td><strong>コレクション</strong>(ワークロード用のインデックスの集まり)</td></tr>
+<tr><td>容量の管理</td><td>インスタンスの種類・数、ストレージ、シャード数を自分で決める</td><td>OCU(OpenSearch Compute Unit)をAWSが自動で増減する</td></tr>
+<tr><td>アクセス制御</td><td>IAM・ドメインのアクセスポリシー・きめ細かなアクセス制御</td><td>データアクセスポリシー・ネットワークポリシー・暗号化ポリシー</td></tr>
+<tr><td>課金</td><td>インスタンス時間+ストレージ</td><td>OCU時間+ストレージ</td></tr>
+<tr><td>向いている場面</td><td>設定を細かく制御したい、使い方が予測でき、使用量が安定している</td><td>負荷が読めない、運用の手間を減らしたい</td></tr>
+</table></div>
 </section>
 
 <section class="chapter">
@@ -21562,7 +21690,7 @@ def lambda_handler(event, context):
 <tr><td>集計分析</td><td>△</td><td>◎</td></tr>
 <tr><td>トランザクション</td><td>○</td><td>×</td></tr>
 </table></div>
-<p>OpenSearchはオープンソースの検索エンジン(Elasticsearchから派生)で、可視化ツールの<strong>OpenSearch Dashboards</strong>が付属します。ドメイン(クラスター)を作成して使うほか、サーバー管理が不要な<strong>OpenSearch Serverless</strong>もあります。高可用性のためには複数AZへのノード配置や専用マスターノードを使います。AZの考え方は用語ページ「<a href="../terms/region-az.html">リージョンとアベイラビリティーゾーン</a>」を参照してください。</p>
+<p>OpenSearchには、可視化ツールの<strong>OpenSearch Dashboards</strong>が付属します。データの保存はDynamoDBなどに任せ、検索用にOpenSearchへ取り込む構成が多く、DynamoDB Streamsなどで同期します。</p>
 <figure class="figure">
 <div class="fig-scroll">
 <svg viewBox="0 0 684 202" style="max-width:684px;min-width:547px" role="img" aria-label="図1 OpenSearch Serviceの使われ方。データを取り込んでインデックス化し、全文検索・あいまい検索や、ログ分析・集計に使う。データの保存はDynamoDBなどに任せ、検索用にOpenSearchへ取り込む構成が多い。"><defs><marker id="opensearch-dgservices-opensearch-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
@@ -21600,6 +21728,138 @@ def lambda_handler(event, context):
 <figcaption>図1 OpenSearch Serviceの使われ方。データを取り込んでインデックス化し、全文検索・あいまい検索や、ログ分析・集計に使う。データの保存はDynamoDBなどに任せ、検索用にOpenSearchへ取り込む構成が多い。</figcaption>
 </figure>
 <p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/></svg> 利用者・外部・送信元</span></p>
+
+<h3 id="opensearch-c2-2">インデックス・シャード・レプリカ<a class="anchor" href="#opensearch-c2-2" aria-label="この見出しへのリンク">#</a></h3>
+<ul>
+<li><strong>インデックス</strong>は、ドキュメント(JSONの1件)を集めたもの。インデックスは、複数の<strong>シャード</strong>に分割されて、データノードに分散して保存される。</li>
+<li><strong>プライマリシャード</strong>が書き込みを受け、<strong>レプリカシャード</strong>がそのコピーを持つ。レプリカは、データの損失を防ぎ、検索の処理能力も上げる。レプリカは、プライマリとは別のノード(別のAZ)に置かれる。</li>
+<li>OpenSearch Serviceの既定は、インデックスあたり、プライマリ5つとレプリカ1セット。<strong>プライマリシャードの数は、あとから簡単に変えられない</strong>(変えるには再インデックスが必要)ので、最初のドキュメントを入れる前に決める。</li>
+<li>シャードの大きさの目安は、検索の応答が重要なら<strong>10〜30GiB</strong>、書き込みが多いログ分析なら<strong>30〜50GiB</strong>。小さすぎるシャードが多いと、CPUとメモリを無駄に使い、メモリ不足になる。目安は、JVMヒープ1GiBあたり25シャード以下。</li>
+<li>必要なストレージの目安:<strong>元のデータ量 × (1+レプリカ数) × 1.45</strong>(インデックスのオーバーヘッド約10%、OSの予約領域5%、OpenSearch Serviceの予約領域20%を見込んだ値)。ストレージ不足は、クラスターが不安定になる最も多い原因。</li>
+</ul>
+
+<h3 id="opensearch-c2-3">ノードの種類と高可用性<a class="anchor" href="#opensearch-c2-3" aria-label="この見出しへのリンク">#</a></h3>
+<div class="table-wrap"><table>
+<tr><th>ノード</th><th>役割</th></tr>
+<tr><td><strong>データノード</strong></td><td>データを保存し、インデックス・検索を処理する</td></tr>
+<tr><td><strong>専用マスターノード</strong></td><td>クラスターの管理(ノード・インデックス・シャードの状態の管理、ハートビートの確認)だけを行い、データは持たない。クラスターを安定させる。<strong>3台</strong>が推奨(1台は不可、2台では過半数を取れない、偶数は避ける)</td></tr>
+<tr><td>UltraWarmノード</td><td>S3に置いた、読み取り専用のデータを検索する(後述)</td></tr>
+</table></div>
+<p>ノードは、同じリージョンの<strong>2つまたは3つのAZ</strong>に分散できます(マルチAZ)。専用マスターノードは、2つのAZを選んでも、自動で3つのAZに分散されます。</p>
+<div class="table-wrap"><table>
+<tr><th>方式</th><th>内容</th><th>可用性</th></tr>
+<tr><td><strong>Multi-AZ with Standby</strong>(本番で推奨)</td><td>3つのAZに配置し、1つのAZをスタンバイにする。専用マスター3台、データノードは3の倍数、各インデックスにレプリカ2以上(データのコピーが3の倍数)が必須。スタンバイは、障害時に1分未満で有効になり、シャードの再配置が起きない。追加料金なし。OpenSearch 1.3以降、AZが3つあるリージョンで使える</td><td>99.99%</td></tr>
+<tr><td>Multi-AZ without Standby</td><td>AZ数・ノード数・レプリカ数を自分で選ぶ。障害時はシャードの再配置が起き、負荷が上がる</td><td>99.9%</td></tr>
+</table></div>
+<p>Standbyの構成では、1ノードあたり最大1,000シャード、クラスター全体で75,000シャード、1シャードの大きさは最大65GBです。AZを1つしか使わない構成や、レプリカが0のインデックスでは、障害でデータを失ったり、止まったりします。</p>
+
+<h3 id="opensearch-c2-4">ストレージの階層:ホット・UltraWarm・コールド<a class="anchor" href="#opensearch-c2-4" aria-label="この見出しへのリンク">#</a></h3>
+<p>ログのように、古くなるほど検索されなくなるデータには、<strong>階層化</strong>でコストを下げます。</p>
+<div class="table-wrap"><table>
+<tr><th>階層</th><th>保存先</th><th>特徴</th></tr>
+<tr><td><strong>ホット</strong></td><td>データノードのEBSまたはインスタンスストア</td><td>最速。書き込みも検索もできる。プロビジョンした容量に課金</td></tr>
+<tr><td><strong>UltraWarm</strong></td><td>S3+キャッシュ(UltraWarmノード)</td><td>ほとんど書き込まない、検索の頻度が低いデータ向け。<strong>読み取り専用</strong>(書き込むにはホットへ戻す)。レプリカの分を含まない、プライマリの分だけが課金対象で、使った分だけ支払う。専用マスターノードが必要で、T2・T3のデータノードでは使えない</td></tr>
+<tr><td><strong>コールド</strong></td><td>S3(コンピューティングなし)</td><td>めったに使わない、履歴・コンプライアンス用のデータ。<strong>検索はできない</strong>。検索するときは、UltraWarmへ移す(コールドとウォーム間の移動は無料)。UltraWarmの有効化が前提。データの保存料金だけがかかる</td></tr>
+</table></div>
+<ul>
+<li>ホットからUltraWarm・コールドへの移動は、<strong>Index State Management(ISM)</strong>のポリシーで、インデックスの経過日数などを条件に自動化する。</li>
+<li>OpenSearch最適化インスタンス(OR1・OR2・OI2など)は、S3を使った構成で、OpenSearch 3.3以降では、ウォーム階層にも書き込める、新しいマルチ階層のストレージ構成がある(この構成は、コールド階層に対応しない)。</li>
+<li><strong>スナップショット</strong>:自動スナップショットは、ドメインの回復用に、1時間ごとに取られ(OpenSearch・Elasticsearch 5.3以降)、14日間保持され、追加料金なし。手動スナップショットは、自分のS3バケットに保存され(IAMロールが必要)、別のクラスターへの移行にも使える。クラスターが赤の状態が続くと、自動スナップショットは失敗するため、2週間以内に直さないと、データを失うおそれがある。</li>
+</ul>
+
+<h3 id="opensearch-c2-5">OpenSearch Serverless<a class="anchor" href="#opensearch-c2-5" aria-label="この見出しへのリンク">#</a></h3>
+<ul>
+<li><strong>コレクション</strong>の種類は3つ:時系列(ログ分析)・検索(全文検索)・<strong>ベクトル検索</strong>。作成後に変更できない。</li>
+<li>インデックス作成(取り込み)と検索のコンピューティングが分離され、データはS3に置かれる。取り込みと検索は、<strong>OCU</strong>(6GiBのメモリと対応するvCPU)として、別々に自動で増減する。コレクショングループで、最小・最大のOCUを設定でき、最小を0にすると、アイドル時にOCUが不要になる(最大は、取り込み・検索ともに1,700 OCU)。</li>
+<li>セキュリティは、ドメインとは別の仕組み:<strong>暗号化ポリシー</strong>(必須。AWS所有のキーかカスタマーマネージドキー)、<strong>ネットワークポリシー</strong>(パブリックか、Serverlessが管理するVPCエンドポイント経由のプライベートか)、<strong>データアクセスポリシー</strong>(誰が、どのコレクション・インデックスに、どの操作ができるか。IAMのユーザー・ロール、SAMLのIDが対象)。この3つが、コレクションごとにそろう必要がある。</li>
+<li>制限:一部のAPI・プラグインが非対応、カスタムプラグインは不可、別アカウントからのアクセス、クロスリージョンの検索・レプリケーション、手動スナップショットは非対応(自動スナップショットは対応)。ドメインからコレクションへの自動移行はなく、再インデックスする。時系列コレクションでは、カスタムのドキュメントIDでの登録や、upsertは使えない。</li>
+</ul>
+
+<h3 id="opensearch-c2-6">セキュリティ(ドメイン)<a class="anchor" href="#opensearch-c2-6" aria-label="この見出しへのリンク">#</a></h3>
+<p>ドメインのセキュリティは、<strong>3つの層</strong>で考えます。</p>
+<ol>
+<li><strong>ネットワーク</strong>:パブリックアクセス(どこからでも到達できる)か、<strong>VPCアクセス</strong>(VPC内にエンドポイントを置き、セキュリティグループで制御。VPN・Direct Connect・プロキシなどでVPCに接続する)。<strong>作成後に切り替えられない</strong>(切り替えるには、新しいドメインへ移行する)。VPCのドメインには、IPアドレスベースのアクセスポリシーは使えない。</li>
+<li><strong>ドメインのアクセスポリシー</strong>:リソースベースのポリシー(IAMのプリンシパルやIPアドレスで許可・拒否)。</li>
+<li><strong>きめ細かなアクセス制御(FGAC)</strong>:OpenSearchのロール、ユーザー、ロールのマッピングで、クラスター・インデックス・ドキュメント・フィールドのレベルで制御し、フィールドのマスキングや、Dashboardsのマルチテナントもできる。マスターユーザーは、IAMのプリンシパルか、内部ユーザーデータベース。HTTPS、ノード間の暗号化、保管時の暗号化が必須で、有効にしたあとは無効にできない。</li>
+</ol>
+<ul>
+<li><strong>暗号化</strong>:保管時の暗号化(KMS)、ノード間の暗号化、HTTPSでの接続。</li>
+<li><strong>Dashboardsへのログイン</strong>:Amazon Cognito、SAML、IAM Identity Center、HTTP基本認証から選ぶ。IAMのマスターユーザーを使うときは、CognitoかSAMLが必要。</li>
+<li>リクエストは、IAMの署名(Signature Version 4)か、基本認証の資格情報で送る。VPCエンドポイントを使うドメインは、IPアドレスの予約が必要(データノード数に応じたサブネット内のIPアドレス)。</li>
+</ul>
+
+<h3 id="opensearch-c2-7">データの取り込みと連携<a class="anchor" href="#opensearch-c2-7" aria-label="この見出しへのリンク">#</a></h3>
+<ul>
+<li><a href="#p-data-firehose">Amazon Data Firehose</a>:ストリームをOpenSearchへ配送する(<a href="#p-kinesis">Kinesis</a>のデータ)。</li>
+<li><strong>OpenSearch Ingestion</strong>:サーバーレスの取り込みパイプライン。OCUで課金される。ほかに、CloudWatch Logsのサブスクリプション、S3・DynamoDBからLambdaでの投入、LogstashやBeatsなどのクライアントも使える。</li>
+<li><strong>ダイレクトクエリ</strong>:S3・CloudWatch Logs・Security Lake・Prometheusなどのデータを、OpenSearchへコピーせずに検索する。</li>
+<li>MSKやKinesis、DynamoDB、SQLの問い合わせ、BIツールとの連携など。AthenaでS3のデータをSQLで分析するのとの使い分けは、検索・リアルタイム集計はOpenSearch、アドホックな分析はAthena。</li>
+</ul>
+
+<h3 id="opensearch-c2-8">ログ分析<a class="anchor" href="#opensearch-c2-8" aria-label="この見出しへのリンク">#</a></h3>
+<p>アプリ・インフラのログをOpenSearchへ集めて、Dashboardsで検索・可視化します。ログは、日付ごとのインデックス(例:<code>logs-2026.12.22</code>)に書き込み(ローリングインデックス)、古いインデックスをISMで、ホット → UltraWarm → コールド → 削除と移していきます。アラート、異常検知、セキュリティ分析(Security Analytics)の機能もあります。</p>
+<figure class="figure">
+<div class="fig-scroll">
+<svg viewBox="0 0 968 194" style="max-width:968px;min-width:774px" role="img" aria-label="図2 ログ分析の構成。新しいログはホットに書き込み、古くなったらISMでUltraWarm、コールドへ自動で移してコストを下げる。Dashboardsで検索・可視化する。"><defs><marker id="opensearch-dgservices-opensearch-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
+<g data-node="src">
+<rect x="34" y="78" width="130" height="52" rx="8" class="dg-blue"/>
+<text x="99" y="100" text-anchor="middle" class="dg-t">アプリ・インフラ</text>
+<text x="99" y="118" text-anchor="middle" class="dg-s">ログ</text>
+</g>
+<g data-node="fh">
+<rect x="229" y="78" width="130" height="52" rx="8" class="dg-box"/>
+<text x="294" y="100" text-anchor="middle" class="dg-t">Firehose など</text>
+<text x="294" y="118" text-anchor="middle" class="dg-s">取り込み</text>
+</g>
+<g data-node="hot">
+<rect x="424" y="78" width="130" height="52" rx="8" class="dg-accent"/>
+<text x="489" y="100" text-anchor="middle" class="dg-tb">ホット</text>
+<text x="489" y="118" text-anchor="middle" class="dg-s">新しいログ</text>
+</g>
+<g data-node="warm">
+<rect x="619" y="38" width="130" height="52" rx="8" class="dg-box"/>
+<text x="684" y="60" text-anchor="middle" class="dg-t">UltraWarm</text>
+<text x="684" y="78" text-anchor="middle" class="dg-s">S3・読み取り専用</text>
+</g>
+<g data-node="cold">
+<rect x="619" y="118" width="130" height="52" rx="8" class="dg-box"/>
+<text x="684" y="140" text-anchor="middle" class="dg-t">コールド</text>
+<text x="684" y="158" text-anchor="middle" class="dg-s">S3・低コスト</text>
+</g>
+<g data-node="dash">
+<rect x="814" y="78" width="130" height="52" rx="8" class="dg-ok"/>
+<text x="879" y="100" text-anchor="middle" class="dg-t">Dashboards</text>
+<text x="879" y="118" text-anchor="middle" class="dg-s">検索・可視化</text>
+</g>
+<path d="M164.0,104.0 L229.0,104.0" class="dg-line" marker-end="url(#opensearch-dgservices-opensearch-2)"/>
+<path d="M359.0,104.0 L424.0,104.0" class="dg-line" marker-end="url(#opensearch-dgservices-opensearch-2)"/>
+<path d="M554.0,90.7 L619.0,77.3" class="dg-line" marker-end="url(#opensearch-dgservices-opensearch-2)"/>
+<text x="586" y="88" text-anchor="middle" class="dg-s dg-halo">ISM</text>
+<path d="M684.0,90.0 L684.0,118.0" class="dg-line" marker-end="url(#opensearch-dgservices-opensearch-2)"/>
+<text x="684" y="108" text-anchor="middle" class="dg-s dg-halo">ISM</text>
+<path d="M554.0,104.0 L814.0,104.0" class="dg-line" marker-end="url(#opensearch-dgservices-opensearch-2)"/>
+</svg>
+</div>
+<figcaption>図2 ログ分析の構成。新しいログはホットに書き込み、古くなったらISMでUltraWarm、コールドへ自動で移してコストを下げる。Dashboardsで検索・可視化する。</figcaption>
+</figure>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
+
+<h3 id="opensearch-c2-9">ベクトル検索<a class="anchor" href="#opensearch-c2-9" aria-label="この見出しへのリンク">#</a></h3>
+<p>文章・画像などをEmbedding(ベクトル)に変換して保存し、<strong>意味が近いもの</strong>を検索します。<code>knn_vector</code> フィールド(最大16,000次元)に、ベクトルを保存します。</p>
+<ul>
+<li><strong>k-NN</strong>(k近傍法)で、近いベクトルを探す。大きなデータには、HNSWなどのアルゴリズムを使う<strong>近似k-NN</strong>で速くする。距離の指標は、ユークリッド距離・コサイン類似度・内積。</li>
+<li>ベクトルの作成には、<a href="#p-bedrock">Amazon Bedrock</a>の基盤モデルや、<a href="#p-sagemaker-ai">Amazon SageMaker AI</a>、Hugging Faceのモデルなどを使う。</li>
+<li>用途:セマンティック検索(意味での検索)、レコメンド、画像検索、異常検知、<strong>RAG</strong>(外部の知識を検索して、生成AIの回答に加える)。OpenSearch Serverlessには、<strong>ベクトル検索</strong>のコレクションがある。</li>
+<li>詳しい仕組みは、用語ページ「<a href="../terms/vector-search.html">ベクトル検索</a>」を参照してください。</li>
+</ul>
+
+<h3 id="opensearch-c2-10">監視<a class="anchor" href="#opensearch-c2-10" aria-label="この見出しへのリンク">#</a></h3>
+<ul>
+<li>ドメインのメトリクスは、CloudWatchに自動で送られる。クラスターの状態は、<code>ClusterStatus.green</code>(正常)・<code>ClusterStatus.yellow</code>(レプリカが割り当てられていない)・<code>ClusterStatus.red</code>(プライマリシャードが割り当てられていない)で見る。</li>
+<li>推奨のアラームの例:<code>ClusterStatus.red</code>・<code>FreeStorageSpace</code>(ストレージの空き)・<code>ClusterIndexWritesBlocked</code>(書き込みの停止)・<code>CPUUtilization</code>・<code>JVMMemoryPressure</code>。</li>
+<li>スローログ、監査ログも、CloudWatch Logsに出力できる。Serverlessは、<code>SearchOCU</code>・<code>IndexingOCU</code>で、OCUの使用量を見る。</li>
+<li>OpenSearchのバージョンは、標準サポートの終了後、<strong>延長サポート</strong>の料金がかかる。新しいバージョンへの更新が推奨される。</li>
+</ul>
 </section>
 
 <section class="chapter">
@@ -21608,39 +21868,82 @@ def lambda_handler(event, context):
 <li>ECサイトの商品検索(全文検索・あいまい検索)</li>
 <li>アプリ・インフラのログ分析(CloudWatch LogsやFirehoseから取り込み)</li>
 <li>リアルタイムの集計・ダッシュボード</li>
+<li>セキュリティ分析(SIEM)</li>
+<li>生成AIアプリのRAG(ベクトル検索)</li>
+<li>DynamoDBのデータの検索(DynamoDBで保存し、OpenSearchで検索)</li>
 </ul>
 </section>
 
 <section class="chapter">
 <h2 id="opensearch-c4">4. 料金の考え方<a class="anchor" href="#opensearch-c4" aria-label="この見出しへのリンク">#</a></h2>
-<p>ドメインの場合は、インスタンス(ノード)の稼働時間とストレージ(EBS)容量で課金されます。Serverlessの場合は、使用したコンピューティングユニット(OCU)とストレージ量で課金されます。料金の全体像は用語ページ「<a href="../terms/pricing-basics.html">料金の基本</a>」を参照してください。</p>
+<p>ドメインの場合は、<strong>インスタンス(ノード)の稼働時間</strong>と、<strong>ストレージ</strong>(EBSの容量、UltraWarmやOR1/OI2のS3の使用量)で課金されます。米国東部(バージニア北部)の例では、EBS(gp3)は1GB月あたり0.122USD、UltraWarmのストレージは1GB月あたり0.024USDです。専用マスターノードも、ほかのノードと同じく時間料金がかかります。同じドメインの、AZ間のデータ転送や、シャードの再配置、UltraWarm・コールドとS3の間の転送は、課金されません。Reserved Instancesで、1年・3年の契約により、オンデマンドより31〜52%安くなります。</p>
+<p>Serverlessの場合は、使用した<strong>OCU</strong>(取り込みと検索を別々に、時間単位)とストレージ量で課金されます(OCU時間は、米国東部で0.24USD)。OpenSearch Ingestionは、パイプラインが使ったOCUで課金されます。古いバージョンを使い続けると、延長サポートの料金が加わります。料金は、公式の料金ページで最新の値を確認してください。料金の全体像は用語ページ「<a href="../terms/pricing-basics.html">料金の基本</a>」を参照してください。</p>
 </section>
 
 <section class="chapter">
 <h2 id="opensearch-c5">5. 関連サービス<a class="anchor" href="#opensearch-c5" aria-label="この見出しへのリンク">#</a></h2>
 <ul>
 <li><a href="#p-dynamodb">Amazon DynamoDB</a>:データ保存(検索は苦手)</li>
-<li><a href="#p-kinesis">Amazon Kinesis</a>:Firehoseでのデータ取り込み</li>
-<li><a href="#p-cloudwatch">Amazon CloudWatch</a>:ログのストリーミング元</li>
+<li><a href="#p-kinesis">Amazon Kinesis</a>/<a href="#p-data-firehose">Amazon Data Firehose</a>:ストリームの取り込み</li>
+<li><a href="#p-msk">Amazon MSK</a>:MSK Connectで、Kafkaのデータを書き出す</li>
+<li><a href="#p-cloudwatch">Amazon CloudWatch</a>:ログのストリーミング元、ドメインのメトリクス</li>
 <li><a href="#p-managed-grafana">Amazon Managed Grafana</a>:データソースとして可視化</li>
+<li><a href="#p-quick">Amazon Quick</a>:OpenSearchのデータの可視化</li>
 <li><a href="#p-athena">Amazon Athena</a>:S3データのSQL分析</li>
+<li><a href="#p-s3">Amazon S3</a>:スナップショット、UltraWarm・コールドの保存先</li>
+<li><a href="#p-cognito">Amazon Cognito</a>:Dashboardsのログイン</li>
+<li><a href="#p-iam">AWS IAM</a>・<a href="#p-kms">AWS KMS</a>:アクセス制御と暗号化</li>
+<li><a href="#p-vpc">Amazon VPC</a>:VPCアクセスのドメイン</li>
+<li><a href="#p-lambda">AWS Lambda</a>:データの投入</li>
+<li><a href="#p-bedrock">Amazon Bedrock</a>:Embeddingの作成、RAG(ベクトル検索の用途)</li>
+<li>関連する用語:<a href="../terms/vector-search.html">ベクトル検索</a>、<a href="../terms/data-store-selection.html">データストアの選び方</a>、<a href="../terms/region-az.html">リージョンとアベイラビリティーゾーン</a></li>
 </ul>
 </section>
 
 <section class="chapter">
 <h2 id="opensearch-c6">6. 試験・実務でのポイント<a class="anchor" href="#opensearch-c6" aria-label="この見出しへのリンク">#</a></h2>
-<div class="point"><ul>
+<div class="point">
+<h4>選び方</h4>
+<ul>
 <li>「全文検索」「あいまい検索」「ログ分析」→ <strong>OpenSearch</strong>。</li>
 <li>主キーでの高速な読み書き・トランザクション → <strong>DynamoDB</strong>。</li>
 <li>DynamoDBのデータを検索したい → DynamoDB StreamsなどでOpenSearchへ同期する構成。</li>
-</ul></div>
+<li>S3のデータへの、アドホックなSQL分析 → Athena。リアルタイムの検索・集計・ダッシュボード → OpenSearch。</li>
+<li>運用の手間を減らし、負荷が読めない → <strong>OpenSearch Serverless</strong>。設定を細かく制御 → ドメイン。</li>
+<li>意味での検索・RAG → ベクトル検索(<code>knn_vector</code>・Serverlessのベクトル検索コレクション)。</li>
+</ul>
+<h4>可用性・構成</h4>
+<ul>
+<li>高可用性 → <strong>3つのAZ、専用マスターノード3台、レプリカ</strong>。本番は<strong>Multi-AZ with Standby</strong>(99.99%)。</li>
+<li>専用マスターノードは、<strong class="em">奇数(3台)</strong>。1台は不可、2台では過半数(クォーラム)が取れない。</li>
+<li>レプリカが0だと、ノード障害でデータを失う。AZ障害に備えるには、別のAZにレプリカを置く。</li>
+<li>プライマリシャード数は、作成後に変更できない。シャードは、10〜50GiBが目安で、小さすぎるシャードを増やしすぎない。</li>
+<li>ストレージ不足、赤いクラスター(<code>ClusterStatus.red</code>)に注意する。<code>FreeStorageSpace</code>・<code>ClusterIndexWritesBlocked</code>にアラームを設定する。</li>
+</ul>
+<h4>コスト・保存</h4>
+<ul>
+<li>古いログを安く保存 → <strong>UltraWarm</strong>(読み取り専用・S3)→ <strong>コールド</strong>(検索不可・最安)。ISMで自動化する。</li>
+<li>UltraWarmには、専用マスターノードが必要で、T2・T3のデータノードは不可。コールドは、UltraWarmが前提。</li>
+<li>バックアップ → 自動スナップショット(1時間ごと・14日保持・無料)。別のクラスターへの移行・長期保存 → 手動スナップショット(自分のS3バケット)。</li>
+</ul>
+<h4>セキュリティ</h4>
+<ul>
+<li>VPCアクセスかパブリックかは、<strong>作成後に切り替えられない</strong>。VPCの場合、VPN・Direct Connect・プロキシなどで接続する。IPアドレスベースのポリシーは使えない。</li>
+<li>インデックス・ドキュメント・フィールド単位の制御、マスキング → <strong>きめ細かなアクセス制御</strong>(HTTPS・ノード間暗号化・保管時の暗号化が必須)。</li>
+<li>DashboardsのSSO → Cognito・SAML・IAM Identity Center。</li>
+<li>Serverlessは、暗号化ポリシー・ネットワークポリシー・データアクセスポリシーの3つが必要(IAMだけでは不十分)。</li>
+</ul>
+</div>
 </section>
 
 <section class="chapter">
 <h2 id="opensearch-c7">7. まとめ<a class="anchor" href="#opensearch-c7" aria-label="この見出しへのリンク">#</a></h2>
 <ul>
-<li>OpenSearch Serviceは全文検索・あいまい検索・ログ分析のための検索エンジン。</li>
+<li>OpenSearch Serviceは全文検索・あいまい検索・ログ分析・ベクトル検索のための検索エンジン。ドメインとServerlessがある。</li>
 <li>保存はDynamoDB、検索はOpenSearchと使い分ける。</li>
+<li>高可用性は、3AZ・専用マスター3台・レプリカ(Multi-AZ with Standbyで99.99%)。プライマリシャード数は、あとから変えにくい。</li>
+<li>ホット・UltraWarm・コールドの階層とISMで、ログの保存コストを下げる。</li>
+<li>セキュリティは、ネットワーク・アクセスポリシー・きめ細かなアクセス制御の3層。VPC/パブリックは作成後に変えられない。</li>
 </ul>
 </section>
 </article>
