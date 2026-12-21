@@ -1,6 +1,6 @@
 // build.py が生成するファイル(直接編集しない)
 var PREFIX = "aws-textbook-";
-var CACHE = PREFIX + "57a9922ab64e";
+var CACHE = PREFIX + "cb7bb851e5de";
 var FILES = {
 "chooser.html": "c97892d13e35",
 "compare.html": "b3708676e2ee",
@@ -14,7 +14,7 @@ var FILES = {
 "exams/clf-c02/index.html": "1020c0fbb19d",
 "exams/clf-c02/scope.html": "899d3bad7a51",
 "exams/dea-c01/index.html": "567bf8749742",
-"exams/dea-c01/questions.html": "c3e1b93c06a3",
+"exams/dea-c01/questions.html": "b6dc0feecd3c",
 "exams/dea-c01/reference/step1-1.html": "c303cd011a60",
 "exams/dea-c01/reference/step1-2.html": "bf94ea90524f",
 "exams/dea-c01/reference/step1-3.html": "dc00e6bd184b",
@@ -224,7 +224,7 @@ var FILES = {
 "icons/services/waf.svg": "e67f918f21cf",
 "icons/services/well-architected-tool.svg": "1a660c904e61",
 "icons/services/xray.svg": "49c3a0c3f4e8",
-"index.html": "4184a9bd6fab",
+"index.html": "c8735f7bc860",
 "js/glossary.js": "8de8be9b79b4",
 "js/mypage.js": "acda7541b712",
 "js/quiz.js": "74c52b201b64",

@@ -2218,7 +2218,7 @@ def render_mypage():
 
 
 def main():
-    warnings, counts, loaded = [], {}, {}
+    warnings, infos, counts, loaded = [], [], {}, {}
     updated = git_updated()
     for col in COLLECTIONS:
         loaded[col["key"]] = load_pages(col, warnings, updated)
@@ -2273,7 +2273,7 @@ def main():
         extra[f"exams/{e['id']}/index.html"] = ""
     extra["exams/index.html"] = ""
     check_question_data(EXAMS_DIR, warnings)
-    check_pages(COLLECTIONS + [EXAM_COL, QUESTION_COL], loaded, extra, OUT, warnings)
+    check_pages(COLLECTIONS + [EXAM_COL, QUESTION_COL], loaded, extra, OUT, warnings, infos)
     (OUT / "index.html").write_text(render_top(loaded, exams, exam_pages), encoding="utf-8")
     write_search_fulltext(loaded)
     (OUT / "links.html").write_text(render_links(loaded["services"], warnings), encoding="utf-8")
@@ -2284,6 +2284,8 @@ def main():
     print("built " + ", ".join(f"{c['label']} {counts[c['key']]}" for c in COLLECTIONS))
     for w in warnings:
         print("WARNING:", w)
+    for line in infos:
+        print("INFO:", line)
     for line in thin_page_report(COLLECTIONS, loaded):
         print(line)
 

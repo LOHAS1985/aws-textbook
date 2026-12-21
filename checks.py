@@ -86,6 +86,23 @@ FORBIDDEN = [
 # 薄いページの閾値(文字数)。加筆の候補の一覧に使う
 THIN_CHARS = 1200
 
+# 問題の品質検査の基準(問題集の作成方針.md「品質チェックの基準」と同じ値にする)
+QUALITY_MIN_QUESTIONS = 40       # 問題がこの数以上の問題集だけ、分布の検査をする
+POSITION_RANGE = (18, 32)        # 正解の位置(a〜d)ごとの割合(%)の許容範囲。全正解の数で数える(均等なら25%)
+POSITION_RANGE_SINGLE = (15, 35)  # 1つ選択の問題だけで数えた許容範囲(%)
+POSITION_STREAK = 6              # 1つ選択の正解が、問題ID順に同じ位置でこの回数続いたら偏り
+LONGEST_SHARE_MAX = 65           # 1つ選択で、正解が選択肢の中で最長の問題の割合(%)の上限(偶然なら25%)
+LENGTH_RATIO_MAX = 1.5           # 1つ選択で、正解の長さ ÷ 誤答の平均の長さ の平均の上限
+LENGTH_GAP = (2.0, 15)           # 正解のどれもが、誤答の最長のこの倍以上かつこの文字数以上長い(短い)問題は個別に指摘
+SIMILAR_STEM = 0.25              # 問題文の4文字連続(n-gram)の類似度(Jaccard)がこの値以上なら重複・類似の疑い
+SIMILAR_CHOICES = 0.85           # 選択肢4つ全体の3文字連続の類似度がこの値以上で、正解の文も同じなら重複の疑い
+CATCHALL_MAX_RATE = 3            # 「上記すべて」「いずれも当てはまらない」型の選択肢がある問題の割合(%)の上限
+ABSOLUTE_MAX_RATE = 8            # 「すべて」「いずれも」を含む選択肢の割合(%)の上限(誤答の目印になりやすい)
+CATCHALL_RE = re.compile(r"(上記|以上|これら|どの選択肢)の?(すべて|全て|いずれも|どれも)|"
+                         r"(いずれも|どれも|どちらも)(正しくない|誤り|当てはまらない|適切でない)|"
+                         r"^(すべて|全て)(正しい|当てはまる|該当する)")
+ABSOLUTE_RE = re.compile(r"すべて|全て|いずれも|どれも")
+
 BLOCK_RE = re.compile(r"<(p|li|td|th|dd)\b[^>]*>(.*?)</\1>", re.S)
 HEADING_RE = re.compile(r"<(h[23])((?:\s[^>]*)?)>(.*?)</\1>", re.S)
 HREF_RE = re.compile(r'href="([^"]+)"')
@@ -125,9 +142,11 @@ def _page_path(key, p):
     return p.get("path") or f"{key}/{p['slug']}"
 
 
-def check_pages(collections, loaded, extra_pages, out_dir, warnings):
+def check_pages(collections, loaded, extra_pages, out_dir, warnings, infos=None):
     """loaded: {コレクションのkey: [ページ]}(各ページに raw = メタ情報を除いた本文)。
-    extra_pages: {公開パス: raw本文}(links.html など、コレクション以外のページ)。"""
+    extra_pages: {公開パス: raw本文}(links.html など、コレクション以外のページ)。
+    infos: 通常の情報行(WARNING にしない)を足すリスト。"""
+    infos = [] if infos is None else infos
     targets = {}  # 公開パス → 見出しの id の集合
     for col in collections:
         key = col["key"]
@@ -149,7 +168,7 @@ def check_pages(collections, loaded, extra_pages, out_dir, warnings):
         if key == "usecases":
             _check_exercise(raw, where, warnings)
         elif key == "questions":
-            _check_question_paper(raw, where, warnings)
+            _check_question_paper(raw, where, warnings, infos)
     for path, raw in extra_pages.items():
         _check_links(path, raw, targets, out_dir, path, warnings)
         _check_style(raw, path, warnings)
@@ -251,7 +270,7 @@ def _check_exercise(raw, where, warnings):
         warnings.append(f"{where}: 図の空欄「{nid}」に対応する問いがありません")
 
 
-def _check_question_paper(raw, where, warnings):
+def _check_question_paper(raw, where, warnings, infos):
     """問題集の問い数・選択肢・正解数・解説を確認する。"""
     questions = re.findall(r'<section class="quiz-q"([^>]*)>(.*?)</section>', raw, re.S)
     if not questions:
@@ -262,6 +281,7 @@ def _check_question_paper(raw, where, warnings):
     difficulties = {"basic": 0, "intermediate": 0, "advanced": 0}
     types = {"single": 0, "multiple": 0}
     lengths = {"short": 0, "medium": 0, "long": 0}
+    parsed = []  # 品質検査用:問題ごとの (ID, 形式, 正解, 問題文, [(選択肢, 本文)])
     for n, (attrs, inner) in enumerate(questions, 1):
         question_id = re.search(r'data-id="([^"]+)"', attrs)
         question_title = re.search(r'data-title="([^"]+)"', attrs)
@@ -292,6 +312,11 @@ def _check_question_paper(raw, where, warnings):
             continue
         types[kind.group(1)] += 1
         correct = answer.group(1).split(",")
+        stem_html = re.search(r'<p class="quiz-stem">(.*?)</p>', inner, re.S)
+        parsed.append((question_id.group(1) if question_id else str(n), kind.group(1), correct,
+                       _text_only(stem_html.group(1)).strip() if stem_html else "",
+                       [(v, _text_only(t).strip()) for v, t in
+                        re.findall(r'<input\b[^>]*value="([^"]+)"[^>]*>(.*?)</label>', inner, re.S)]))
         expected_type = "radio" if kind.group(1) == "single" else "checkbox"
         legend = re.search(r"<legend>(.*?)</legend>", inner, re.S)
         expected_count = "1つ" if kind.group(1) == "single" else "2つ"
@@ -340,6 +365,114 @@ def _check_question_paper(raw, where, warnings):
             warnings.append(f"{where}: 1つ選択・2つ選択の問題を十分に混在させてください({types})")
         if lengths["short"] < 15 or lengths["medium"] < 80 or lengths["long"] < 15:
             warnings.append(f"{where}: 問題文の長さに幅を持たせてください({lengths})")
+    check_question_quality(parsed, where, warnings, infos)
+
+
+def _ngrams(text, n):
+    text = re.sub(r"[\s、。,.()「」:・/]", "", text)
+    return {text[i:i + n] for i in range(len(text) - n + 1)}
+
+
+def _jaccard(a, b):
+    return len(a & b) / len(a | b) if a and b else 0.0
+
+
+def check_question_quality(parsed, where, warnings, infos):
+    """問題集の品質:正解位置の偏り・選択肢の長さの偏り・重複と類似・「すべて/いずれも」の多用。
+    parsed: [(問題ID, 形式, 正解の選択肢, 問題文, [(選択肢, 本文)])]。基準は上の定数と 問題集の作成方針.md にある。
+    問題が少ない問題集では、分布の検査(偏り)を省き、個別の問題の検査だけをする。"""
+    ordered = sorted(parsed, key=lambda q: (int(q[0]) if q[0].isdigit() else 0, q[0]))
+    big = len(ordered) >= QUALITY_MIN_QUESTIONS
+    notes = []
+
+    # 1. 正解位置の偏り
+    slots = {k: 0 for k in "abcd"}
+    singles = {k: 0 for k in "abcd"}
+    for _, kind, correct, _, _ in ordered:
+        for v in correct:
+            if v in slots:
+                slots[v] += 1
+        if kind == "single" and correct[0] in singles:
+            singles[correct[0]] += 1
+    n_slots, n_single = sum(slots.values()), sum(singles.values())
+    notes.append("正解位置 " + "/".join(f"{k}{slots[k]}" for k in slots) + "(1つ選択 "
+                 + "/".join(f"{k}{singles[k]}" for k in singles) + ")")
+    if big:
+        for label, counts, total, (lo, hi) in (("正解の位置", slots, n_slots, POSITION_RANGE),
+                                              ("1つ選択の正解の位置", singles, n_single, POSITION_RANGE_SINGLE)):
+            for k, c in counts.items():
+                share = c * 100 / total if total else 0
+                if not lo <= share <= hi:
+                    warnings.append(f"{where}: {label}が{k}に偏っています({k}が{c}件・{share:.1f}%。"
+                                    f"許容は{lo}〜{hi}%)")
+        streak, last = 0, None
+        for qid, kind, correct, _, _ in ordered:
+            if kind != "single":
+                continue
+            streak = streak + 1 if correct[0] == last else 1
+            last = correct[0]
+            if streak == POSITION_STREAK:
+                warnings.append(f"{where}: 1つ選択の正解が問題ID順に「{last}」で{POSITION_STREAK}問以上続いています"
+                                f"(問{qid}付近)")
+
+    # 2. 選択肢の長さの偏り(正解だけが長い・短い)
+    longest = n_sel = 0
+    ratios = []
+    for qid, kind, correct, _, choices in ordered:
+        length = {v: len(t) for v, t in choices}
+        right = [length[v] for v in correct if v in length]
+        wrong = [n for v, n in length.items() if v not in correct]
+        if not right or not wrong:
+            continue
+        ratio, gap = LENGTH_GAP
+        if min(right) >= ratio * max(wrong) and min(right) - max(wrong) >= gap:
+            warnings.append(f"{where}: 問{qid}は正解の選択肢だけが長すぎます(正解{min(right)}字・誤答は最長{max(wrong)}字)。"
+                            "誤答の具体性・長さをそろえてください")
+        elif max(right) * ratio <= min(wrong) and min(wrong) - max(right) >= gap:
+            warnings.append(f"{where}: 問{qid}は正解の選択肢だけが短すぎます(正解{max(right)}字・誤答は最短{min(wrong)}字)")
+        if kind == "single":
+            n_sel += 1
+            longest += right[0] > max(wrong)
+            ratios.append(right[0] * len(wrong) / sum(wrong))
+    if n_sel:
+        share, mean_ratio = longest * 100 / n_sel, sum(ratios) / len(ratios)
+        notes.append(f"1つ選択で正解が最長の問題 {share:.0f}%・正解/誤答の長さの比 {mean_ratio:.2f}")
+        if big and share > LONGEST_SHARE_MAX:
+            warnings.append(f"{where}: 1つ選択で正解が最長の問題が{share:.0f}%あります(上限{LONGEST_SHARE_MAX}%)。"
+                            "正解だけが長くならないよう、誤答も具体的に書いてください")
+        if big and mean_ratio > LENGTH_RATIO_MAX:
+            warnings.append(f"{where}: 正解の選択肢が誤答より平均{mean_ratio:.2f}倍長くなっています(上限{LENGTH_RATIO_MAX}倍)")
+
+    # 3. 重複・類似問題(問題文の類似度と、選択肢の組・正解が同じ問題)
+    stems = [_ngrams(q[3], 4) for q in ordered]
+    sets = [_ngrams("".join(t for _, t in q[4]), 3) for q in ordered]
+    rights = [{t for v, t in q[4] if v in q[2]} for q in ordered]
+    best = (0.0, "", "")
+    for i in range(len(ordered)):
+        for j in range(i + 1, len(ordered)):
+            a, b = ordered[i], ordered[j]
+            sim = _jaccard(stems[i], stems[j])
+            if sim > best[0]:
+                best = (sim, a[0], b[0])
+            if sim >= SIMILAR_STEM:
+                warnings.append(f"{where}: 問{a[0]}と問{b[0]}の問題文が似ています(類似度{sim:.2f}。重複・類似の疑い)")
+            elif rights[i] == rights[j] and _jaccard(sets[i], sets[j]) >= SIMILAR_CHOICES:
+                warnings.append(f"{where}: 問{a[0]}と問{b[0]}は選択肢の組と正解が同じです(重複の疑い)")
+    if best[1]:
+        notes.append(f"問題文がもっとも似ている組 問{best[1]}と問{best[2]}(類似度{best[0]:.2f}・基準{SIMILAR_STEM})")
+
+    # 4. 「上記すべて」型の選択肢と、「すべて/いずれも」を含む選択肢の多さ
+    catchall = [q[0] for q in ordered if any(CATCHALL_RE.search(t) for _, t in q[4])]
+    n_choices = sum(len(q[4]) for q in ordered)
+    absolute = sum(bool(ABSOLUTE_RE.search(t)) for q in ordered for _, t in q[4])
+    rate = absolute * 100 / n_choices if n_choices else 0
+    notes.append(f"「上記すべて」型の選択肢のある問題 {len(catchall)}問・「すべて/いずれも」を含む選択肢 {rate:.1f}%")
+    if big and len(catchall) * 100 / len(ordered) > CATCHALL_MAX_RATE:
+        warnings.append(f"{where}: 「上記のすべて」「いずれも当てはまらない」型の選択肢が多すぎます"
+                        f"({len(catchall)}問: 問{'・'.join(catchall[:8])})")
+    if big and rate > ABSOLUTE_MAX_RATE:
+        warnings.append(f"{where}: 「すべて」「いずれも」を含む選択肢が{rate:.1f}%あります(上限{ABSOLUTE_MAX_RATE}%)")
+    infos.append(f"問題の品質({where}・{len(ordered)}問): " + "、".join(notes))
 
 
 def check_question_data(exams_dir, warnings):

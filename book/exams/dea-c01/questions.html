@@ -432,10 +432,10 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <p class="quiz-stem">分析チームは既存のApache Airflow DAGやプラグイン、Python依存関係をできるだけ維持し、スケジュールされた複数ジョブの依存関係を運用したいと考えています。AWSでマネージドAirflow環境を提供するサービスを選んでください。定義を独自形式へ書き換えることは避けます。既存のDAGではタスク依存や定期実行を多用し、運用者はAirflowの画面でスケジュールと履歴を確認しています。</p>
 <fieldset class="quiz-options"><legend>最も適切なサービスを1つ選んでください。</legend>
 <ol class="quiz-choices">
-<li><label><input type="radio" name="q27" value="a"> AWS Step Functions</label></li>
-<li><label><input type="radio" name="q27" value="b"> AWS Batch</label></li>
+<li><label><input type="radio" name="q27" value="a"> AWS Step Functionsでステートマシンへ書き換えて実行する</label></li>
+<li><label><input type="radio" name="q27" value="b"> AWS Batchのジョブキューでジョブをスケジュール実行する</label></li>
 <li><label><input type="radio" name="q27" value="c"> Amazon Managed Workflows for Apache Airflow (MWAA)</label></li>
-<li><label><input type="radio" name="q27" value="d"> AWS Glue Data Catalog</label></li>
+<li><label><input type="radio" name="q27" value="d"> AWS Glue Data Catalogでジョブの依存関係を管理する</label></li>
 </ol></fieldset>
 <details class="quiz-answer"><summary>答えと解説を確認</summary>
 <p><strong>正解: C</strong></p>
@@ -3341,9 +3341,9 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <fieldset class="quiz-options"><legend>最も適切なものを1つ選んでください。</legend>
 <ol class="quiz-choices">
 <li><label><input type="radio" name="q72" value="a"> Retryに最大試行回数と間隔の増加を設定し、上限後はCatchで通知</label></li>
-<li><label><input type="radio" name="q72" value="b"> 無制限に即時リトライ</label></li>
-<li><label><input type="radio" name="q72" value="c"> リトライなしで毎回人が再実行</label></li>
-<li><label><input type="radio" name="q72" value="d"> 失敗を無視して次の処理へ進める</label></li>
+<li><label><input type="radio" name="q72" value="b"> 上限を決めず、失敗のたびにすぐ再試行し続ける</label></li>
+<li><label><input type="radio" name="q72" value="c"> リトライは設定せず、失敗のたびに担当者が手動で再実行する</label></li>
+<li><label><input type="radio" name="q72" value="d"> 失敗してもCatchで握りつぶし、次の処理へそのまま進める</label></li>
 </ol></fieldset>
 <details class="quiz-answer"><summary>答えと解説を確認</summary>
 <p><strong>正解: A</strong></p>
@@ -3399,10 +3399,10 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <p class="quiz-stem">Glueジョブの実行時間が日に日に延び、特定のステージだけ一部のタスクが極端に遅い。入力の一部のキーにデータが偏っているようだ。設定を変更する前に、まず原因を調べて切り分けたい。エラーは出ておらず、ジョブ自体は成功している。</p>
 <fieldset class="quiz-options"><legend>最初に行う調査として最も適切なものを1つ選んでください。</legend>
 <ol class="quiz-choices">
-<li><label><input type="radio" name="q75" value="a"> IAMポリシーをすべて見直す</label></li>
-<li><label><input type="radio" name="q75" value="b"> すぐに本番ジョブを削除する</label></li>
+<li><label><input type="radio" name="q75" value="a"> ジョブのIAMロールのポリシーをすべて見直して権限を広げる</label></li>
+<li><label><input type="radio" name="q75" value="b"> 原因が分からないまま本番ジョブを削除して作り直す</label></li>
 <li><label><input type="radio" name="q75" value="c"> Sparkのジョブ実行状況やCloudWatchメトリクスでタスクごとの処理量や時間の偏りを確認する</label></li>
-<li><label><input type="radio" name="q75" value="d"> S3バケットの名前を変更する</label></li>
+<li><label><input type="radio" name="q75" value="d"> 入力データのS3バケット名を変更してから再実行する</label></li>
 </ol></fieldset>
 <details class="quiz-answer"><summary>答えと解説を確認</summary>
 <p><strong>正解: C</strong></p>
@@ -3498,9 +3498,9 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <p class="quiz-stem">EMRで実行する夜間のSparkバッチは日中は使わず、常時起動のクラスターが費用の大半を占めている。処理は数時間で終わるが、クラスター障害が起きても翌朝までに結果を出す復旧目標があり、入力と結果はS3に保持できる。費用と復旧目標を両立したい。</p>
 <fieldset class="quiz-options"><legend>最も適切なものを1つ選んでください。</legend>
 <ol class="quiz-choices">
-<li><label><input type="radio" name="q80" value="a"> クラスターを常に起動したまま、ノード数を増やす</label></li>
-<li><label><input type="radio" name="q80" value="b"> 結果を保存せずクラスター内だけに置く</label></li>
-<li><label><input type="radio" name="q80" value="c"> HDFSに永続保存し、常時起動を続ける</label></li>
+<li><label><input type="radio" name="q80" value="a"> クラスターを常に起動したまま、コアノードの数を増やして処理を速める</label></li>
+<li><label><input type="radio" name="q80" value="b"> 結果はS3へ書かず、クラスター内のローカルディスクだけに置く</label></li>
+<li><label><input type="radio" name="q80" value="c"> 結果をHDFSに保存し、クラスターを常時起動したままにする</label></li>
 <li><label><input type="radio" name="q80" value="d"> バッチ時だけクラスターを起動して結果をS3へ書き、完了後に終了する。失敗時は同じ入力で再作成して再実行する</label></li>
 </ol></fieldset>
 <details class="quiz-answer"><summary>答えと解説を確認</summary>
@@ -3518,10 +3518,10 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <p class="quiz-stem">毎時のGlueジョブがS3へParquetを書き込み、書き込み中にジョブが失敗することがある。下流のAthenaは途中の中途半端なファイルを読んでしまい、集計が一時的に不正確になる。復旧後は再実行で整合させたい。</p>
 <fieldset class="quiz-options"><legend>最も適切な設計を1つ選んでください。</legend>
 <ol class="quiz-choices">
-<li><label><input type="radio" name="q81" value="a"> 出力先を直接上書きし、失敗時は放置する</label></li>
+<li><label><input type="radio" name="q81" value="a"> 出力先のパーティションを直接上書きし、失敗したジョブはそのまま放置する</label></li>
 <li><label><input type="radio" name="q81" value="b"> 一時プレフィックスへ書き込み、成功後に本番のパーティションへ登録または切り替える。再実行は同じ出力先を置き換える</label></li>
-<li><label><input type="radio" name="q81" value="c"> Athenaのクエリ回数を制限する</label></li>
-<li><label><input type="radio" name="q81" value="d"> ファイル名に時刻を付けて毎回追加する</label></li>
+<li><label><input type="radio" name="q81" value="c"> Athenaのクエリの同時実行数を制限して、読み込みの頻度を下げる</label></li>
+<li><label><input type="radio" name="q81" value="d"> 出力ファイル名に時刻を付けて、毎回同じ場所へ追加で書き込む</label></li>
 </ol></fieldset>
 <details class="quiz-answer"><summary>答えと解説を確認</summary>
 <p><strong>正解: B</strong></p>
@@ -3557,10 +3557,10 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <p class="quiz-stem">Redshiftの月次レポートが遅い。同じ巨大なファクトテーブルと小さなディメンションテーブルの結合が多く、結合時にデータの再分散で時間がかかっている。クエリの書き換えをせず、テーブル設計で改善したい。</p>
 <fieldset class="quiz-options"><legend>最も適切なものを1つ選んでください。</legend>
 <ol class="quiz-choices">
-<li><label><input type="radio" name="q83" value="a"> 全テーブルをKEY分散に統一する</label></li>
-<li><label><input type="radio" name="q83" value="b"> ソートキーをすべて外す</label></li>
+<li><label><input type="radio" name="q83" value="a"> 小さなテーブルも含め、すべてのテーブルをKEY分散に統一する</label></li>
+<li><label><input type="radio" name="q83" value="b"> ソートキーをすべて外して、並び替えの管理を省く</label></li>
 <li><label><input type="radio" name="q83" value="c"> 小さなディメンションをALL分散、大きなファクトは結合キーで分散する</label></li>
-<li><label><input type="radio" name="q83" value="d"> ノード数を減らす</label></li>
+<li><label><input type="radio" name="q83" value="d"> ノード数を減らして、クラスターの費用を抑える</label></li>
 </ol></fieldset>
 <details class="quiz-answer"><summary>答えと解説を確認</summary>
 <p><strong>正解: C</strong></p>
@@ -4669,10 +4669,10 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <p class="quiz-stem">業務データのバックアップをAWS Backupで別リージョンへコピーします。規制上、承認済みリージョン以外へのコピーは禁止です。コピーを実行するロールが明確な場合、許可対象外のリージョンへの複製を防ぐ方法はどれですか。</p>
 <fieldset class="quiz-options"><legend>最も適切な方法を1つ選んでください。</legend>
 <ol class="quiz-choices">
-<li><label><input type="radio" name="q184" value="a"> バックアップの説明に許可リージョンを記載する</label></li>
-<li><label><input type="radio" name="q184" value="b"> コピー後に担当者が保存先のリージョンを確認する</label></li>
+<li><label><input type="radio" name="q184" value="a"> バックアップボールトの説明欄に、許可するリージョンの一覧を記載する</label></li>
+<li><label><input type="radio" name="q184" value="b"> コピーのあとで担当者が毎回、保存先のリージョンを目視で確認する</label></li>
 <li><label><input type="radio" name="q184" value="c"> コピー実行ロールのIAMポリシーで、AWS Backupのコピー操作を許可リージョンのバックアップボールトに限定する</label></li>
-<li><label><input type="radio" name="q184" value="d"> バックアップ元リソースのタグだけにリージョン名を記録する</label></li>
+<li><label><input type="radio" name="q184" value="d"> バックアップ元リソースのタグに、許可するリージョン名を記録しておく</label></li>
 </ol></fieldset>
 <details class="quiz-answer"><summary>答えと解説を確認</summary>
 <p><strong>正解: C</strong></p>
@@ -4807,9 +4807,9 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <p class="quiz-stem">アプリケーションが外部APIへ接続するためのクライアントシークレットを利用します。値をコードや平文の設定ファイルに含めず、実行ロールから暗号化された値を取得させる場合、適切な保存方法はどれですか。値は定期変更せず、取得権限は担当関数に限ります。</p>
 <fieldset class="quiz-options"><legend>最も適切な方法を1つ選んでください。</legend>
 <ol class="quiz-choices">
-<li><label><input type="radio" name="q191" value="a"> Gitリポジトリの設定ファイルに記載し、アクセス制御をリポジトリで行う</label></li>
+<li><label><input type="radio" name="q191" value="a"> Gitリポジトリの設定ファイルに記載し、リポジトリへのアクセス権限だけで秘密値を守る</label></li>
 <li><label><input type="radio" name="q191" value="b"> Systems Manager Parameter StoreのSecureStringに保存し、実行ロールに対象パラメータの取得だけを許可する</label></li>
-<li><label><input type="radio" name="q191" value="c"> 全実行環境で同じ環境変数に平文で設定する</label></li>
+<li><label><input type="radio" name="q191" value="c"> 全実行環境で同じ環境変数に、クライアントシークレットを平文のまま設定する</label></li>
 <li><label><input type="radio" name="q191" value="d"> 担当者個人のIAMアクセスキーをシークレットの代わりにアプリへ設定する</label></li>
 </ol></fieldset>
 <details class="quiz-answer"><summary>答えと解説を確認</summary>
@@ -5081,10 +5081,10 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <p class="quiz-stem">規制対象の顧客データは、S3バケットのcustomer/プレフィックスにあります。オブジェクトの書き込みと削除を誰が実行したかをCloudTrailで記録する必要がありますが、読み取り中心の他のプレフィックスまで記録するとデータイベントの料金が増えます。記録対象を必要な範囲に絞る設定はどれですか。</p>
 <fieldset class="quiz-options"><legend>最も適切なものを1つ選んでください。</legend>
 <ol class="quiz-choices">
-<li><label><input type="radio" name="q254" value="a"> 管理イベントの記録をWriteOnlyに設定する</label></li>
+<li><label><input type="radio" name="q254" value="a"> 管理イベントの記録をWriteOnlyに設定し、書き込み操作だけを記録する</label></li>
 <li><label><input type="radio" name="q254" value="b"> S3のサーバーアクセスログを有効にし、CloudTrailの代わりに使う</label></li>
 <li><label><input type="radio" name="q254" value="c"> 全バケットのS3データイベントをすべて記録し、調査時にプレフィックスで絞り込む</label></li>
-<li><label><input type="radio" name="q254" value="d"> 高度なイベントセレクターで、S3オブジェクトのデータイベントを対象バケットのcustomer/プレフィックスのARNに限定し、readOnlyがfalseのイベントだけを記録する</label></li>
+<li><label><input type="radio" name="q254" value="d"> 高度なイベントセレクターで、customer/プレフィックスのS3データイベントのうち、readOnlyがfalseのものだけを記録する</label></li>
 </ol></fieldset>
 <details class="quiz-answer"><summary>答えと解説を確認</summary>
 <p><strong>正解: D</strong></p>
