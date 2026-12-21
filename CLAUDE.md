@@ -48,6 +48,7 @@ AWS初学者〜AWS認定資格(SAA程度)の学習者
   2. src/ などを編集して確認する(その中で `python build.py` して表示を見てもよい)
   3. `sh tools/wt-publish.sh 名前 "修正内容"` で main に取り込み、ビルドして GitHub に push し、作業フォルダとブランチを削除する
 - 作業ブランチには book/(生成物)を含めない。book/ は wt-publish が main でビルドし直す。そのため、並列の作業どうしでも book/ の衝突は起きない。同じファイル(build.py の order・links.json・TASKS.md など)を別々の作業で触ると、公開時に衝突するので、解消してから wt-publish を再実行する
+- `sh tools/wt-conflicts.sh 名前` は、自分の変更とほかの作業中の worktree の変更が重なるファイル(build.py・links.json・CLAUDE.md・TASKS.md など)を一覧にする。wt-new.sh(作成時)と wt-publish.sh(公開の最初)が自動で呼び、警告を出すだけで止めない
 - 直接 main で行う小さな修正は、従来どおり `sh deploy.sh "修正内容"` でもよい(worktree の中からは使わない)
 - コミットメッセージは「YYYY-MM-DD 修正内容」の形式。日付は自動で付くので、引数には修正内容だけを具体的に書く(例: `sh tools/wt-publish.sh 名前 "CloudWatchにメトリクス一覧を追加"`)
 - Python がない環境では deploy.sh がビルドを省略して src/ だけを push する(警告が出る)。その場合は book/ が古いままなので、Python のある環境で再度 deploy.sh を実行するよう利用者に伝える

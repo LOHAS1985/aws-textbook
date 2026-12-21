@@ -15,3 +15,7 @@ if [ -d "$primary/Python" ] && [ ! -e "$wt/Python" ]; then
   cmd.exe //c mklink //J "$(cygpath -w "$wt/Python")" "$(cygpath -w "$primary/Python")" >/dev/null
 fi
 echo "作成しました: $wt"
+# 競合の事前検知: ほかの作業中の worktree が変更しているファイルを知らせる(失敗しても止めない)
+if [ -f "$wt/tools/wt-conflicts.sh" ]; then
+  sh "$wt/tools/wt-conflicts.sh" "$name" || true
+fi

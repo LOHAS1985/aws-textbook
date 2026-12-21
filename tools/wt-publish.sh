@@ -6,6 +6,8 @@
 #       5. worktree とブランチを削除
 # 作業ブランチには book/(生成物)を含めない。直接編集するCSS・JS・アイコン等は保持する。
 # コミットメッセージは「YYYY-MM-DD 修正内容」(日付は自動)
+# 全体を { } で囲むのは、公開でこのファイル自体が差し替わっても、読み込み済みの内容で最後まで実行するため
+{
 set -e
 name="$1"
 msg="$2"
@@ -13,6 +15,10 @@ msg="$2"
 primary="$(cd "$(dirname "$0")/.." && cd "$(git rev-parse --git-common-dir)/.." && pwd)"
 wt="$primary/../aws-textbook-wt/$name"
 [ -d "$wt" ] || { echo "worktree がありません: $wt" >&2; exit 1; }
+# 競合の事前検知: 自分の変更とほかの作業中の worktree の変更が重なるファイルを警告する(失敗しても止めない)
+if [ -f "$wt/tools/wt-conflicts.sh" ]; then
+  sh "$wt/tools/wt-conflicts.sh" "$name" || true
+fi
 subject="$(date +%Y-%m-%d) $msg"
 trailer="Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 if ! python -c "" 2>/dev/null; then
@@ -74,3 +80,5 @@ else
   echo "後始末に失敗しました。次を手動で行ってください: git worktree remove --force \"$wt\" ; git branch -D $name" >&2
 fi
 [ -z "$published" ] || echo "公開しました: $subject"
+}
+exit $?
