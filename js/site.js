@@ -7,6 +7,7 @@
 //   (内容は build.py が作る js/glossary.js)
 // ・しおり・学習メモ:ページ見出しの下のボタン。localStorage に保存し、ヘッダーの「しおり」からマイページ(js/mypage.js)で見返す
 // ・図の拡大:図の下のボタンで全画面に広げる。長いページの2章は、節(h3)ごとに開閉できる
+// ・章の折りたたみ:章(h2)の見出しを押すと本文を開閉できる。ページ見出しの下のボタンで、章をまとめて開く・閉じる(印刷は全部開く)
 // JavaScript が動かない環境では、どのボタンも表示されない(ページはそのまま読める)。
 (function () {
   var PREFS = "aws-textbook-prefs";
@@ -421,6 +422,41 @@
     close.focus();
   }
 
+  // ---- 折りたたみ共通:印刷では全部開き、目次・リンクで閉じた章や節へ飛んだときは開く ----
+  var allFolds = [];  // 章(h2)と節(h3)の details。JavaScript が作ったものだけ
+  var foldHooked = false;
+  function openAncestors(t) {
+    for (var p = t && t.closest("details"); p; p = p.parentElement && p.parentElement.closest("details")) p.open = true;
+  }
+  function openHash() {
+    var t = null;
+    try { t = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch (e) {}
+    openAncestors(t);
+  }
+  function hookFolds() {
+    if (foldHooked) return;
+    foldHooked = true;
+    var before = null;
+    addEventListener("beforeprint", function () {
+      before = allFolds.map(function (d) { return d.open; });
+      allFolds.forEach(function (d) { d.open = true; });
+    });
+    addEventListener("afterprint", function () {
+      if (before) for (var k = 0; k < allFolds.length; k++) allFolds[k].open = before[k];
+      before = null;
+    });
+    openHash();
+    addEventListener("hashchange", openHash);
+    // 同じ場所へのリンクをもう一度押したとき(hashchange が起きない)も、閉じた章を開く
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest("a[href*='#']");
+      if (!a || a.pathname !== location.pathname || !a.hash) return;
+      var t = null;
+      try { t = document.getElementById(decodeURIComponent(a.hash.slice(1))); } catch (x) {}
+      openAncestors(t);
+    });
+  }
+
   // ---- 長いページの2章:節(h3)ごとに開閉できる(節が5つ以上のとき。本文は変えず details で包む) ----
   function setupFolds(main) {
     var chapters = main.querySelectorAll("section.chapter");
@@ -460,24 +496,55 @@
     tools.appendChild(closeAll);
     ch.insertBefore(tools, folds[0]);
 
-    // 印刷・PDFは全部開いて出す。終わったら元に戻す
-    var before = null;
-    addEventListener("beforeprint", function () {
-      before = folds.map(function (d) { return d.open; });
-      setAll(true);
-    });
-    addEventListener("afterprint", function () {
-      if (before) for (var k = 0; k < folds.length; k++) folds[k].open = before[k];
-      before = null;
-    });
-    // 目次やリンクで閉じた節に飛んだときは、その節を開く
-    function openHash() {
-      var t = null;
-      try { t = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch (e) {}
-      for (var p = t && t.closest("details"); p; p = p.parentElement && p.parentElement.closest("details")) p.open = true;
+    allFolds = allFolds.concat(folds);
+    hookFolds();
+  }
+
+  // ---- 章(h2)ごとに開閉できる(本文は変えず、見出しを summary にして details で包む) ----
+  function setupChapterFolds(main) {
+    if (main.classList.contains("booklet") || main.classList.contains("quiz-page")) return;
+    var tools = main.querySelector(".page-head .page-tools");
+    if (!tools) return;
+    var all = main.querySelectorAll(":scope > section.chapter:not(.graph-chapter)");
+    // 運用シナリオの構成演習(2章)は、sim.js が中身を組み替えるので折りたたまない
+    var skip = null;
+    for (var i = 0; i < all.length; i++) if (all[i].querySelector(".ex-item")) skip = all[i];
+    var chapters = [];
+    for (i = 0; i < all.length; i++) {
+      if (all[i] === skip || !all[i].querySelector(":scope > h2")) continue;
+      chapters.push(all[i]);
     }
-    openHash();
-    addEventListener("hashchange", openHash);
+    if (chapters.length < 2) return;
+    var folds = [];
+    chapters.forEach(function (sec) {
+      var h2 = sec.querySelector(":scope > h2");
+      var d = el("details", "chap-fold");
+      d.open = true;
+      var s = el("summary");
+      sec.insertBefore(d, h2);
+      s.appendChild(h2);
+      d.appendChild(s);
+      for (var nx = d.nextElementSibling; nx;) {
+        var next = nx.nextElementSibling;
+        d.appendChild(nx);
+        nx = next;
+      }
+      folds.push(d);
+    });
+    function setAll(on) {
+      folds.forEach(function (d) { d.open = on; });
+      // すべて開くときは、2章の節(h3)の折りたたみも開く
+      if (on) allFolds.forEach(function (d) { d.open = true; });
+    }
+    var openAll = el("button", "page-tool", '<span aria-hidden="true">▾</span> 章をすべて開く');
+    var closeAll = el("button", "page-tool", '<span aria-hidden="true">▸</span> 章をすべて閉じる');
+    openAll.type = closeAll.type = "button";
+    openAll.addEventListener("click", function () { setAll(true); });
+    closeAll.addEventListener("click", function () { setAll(false); });
+    tools.appendChild(openAll);
+    tools.appendChild(closeAll);
+    allFolds = allFolds.concat(folds);
+    hookFolds();
   }
 
   // ---- 用語のポップアップ ----
@@ -568,7 +635,7 @@
     setupPageTools();
     setupPopups();
     var main = document.querySelector("main");
-    if (main) { setupFigures(main); setupFolds(main); }
+    if (main) { setupFigures(main); setupFolds(main); setupChapterFolds(main); }
     addEventListener("aws-textbook-change", syncAll);
     addEventListener("storage", function (e) { if (e.key === BM_KEY || e.key === NOTE_KEY) syncAll(); });
     syncAll();

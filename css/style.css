@@ -167,7 +167,8 @@ section.chapter {
   padding: 20px 24px;
   margin-bottom: 20px;
 }
-section.chapter > h2 {
+section.chapter > h2,
+section.chapter > .chap-fold > summary > h2 {
   margin: 0 0 12px;
   font-size: 20px;
   padding-left: 10px;
@@ -960,7 +961,7 @@ a:focus-visible, summary:focus-visible, input:focus-visible {
   .booklet-toc { break-after: page; }
   main { max-width: none; padding: 0; }
   section.chapter { border: none; padding: 0; margin-bottom: 16px; }
-  section.chapter > h2 { break-after: avoid; }
+  section.chapter > h2, section.chapter > .chap-fold > summary > h2 { break-after: avoid; }
   h3, h4 { break-after: avoid; }
   .figure, table, tr, pre.code, .point, .feature { break-inside: avoid; }
   .figure .fig-scroll, .table-wrap { overflow: visible; background: none; }
@@ -1287,6 +1288,20 @@ html.fig-open { overflow: hidden; }
 .fold > summary > h3 { flex: 1; min-width: 0; margin-top: 0.8em; }
 .fold > summary:hover > h3 { color: var(--accent); }
 
+/* 章(h2)の開閉(JavaScript が見出しを summary にして包む。動かない環境では通常の章のまま) */
+.chap-fold > summary { display: flex; align-items: flex-start; gap: 8px; list-style: none; cursor: pointer; border-radius: 6px; }
+.chap-fold > summary::-webkit-details-marker { display: none; }
+.chap-fold > summary::before {
+  content: "▾"; flex: 0 0 auto; margin-top: 0.2em; font-size: 18px; line-height: 1.4; color: var(--muted); transition: transform 0.15s;
+}
+.chap-fold:not([open]) > summary::before { transform: rotate(-90deg); }
+.chap-fold > summary > h2 { flex: 1; min-width: 0; }
+section.chapter > .chap-fold:not([open]) > summary > h2 { margin-bottom: 0; }
+.chap-fold > summary:hover > h2, .chap-fold > summary:hover::before { color: var(--accent); }
+.chap-fold > summary .anchor { pointer-events: none; }  /* タッチ画面で見出しの端を押したとき、開閉ではなくアンカー移動になるのを防ぐ */
+@media (hover: hover) { .chap-fold > summary .anchor { pointer-events: auto; } }
+.chap-fold > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
 /* 運用シナリオの要件チェック(答え合わせのあと、満たした・満たさなかった要件を分けて示す) */
 .ex-reqs { flex: 0 0 100%; margin-top: 12px; }
 .ex-reqs[hidden] { display: none; }
@@ -1330,7 +1345,12 @@ html.fig-open { overflow: hidden; }
 /* 印刷では、操作用の表示を出さない(章の節は全部開いて印刷する) */
 @media print {
   .fig-tools, .fig-overlay, .fold-tools, .note-panel, .my-del, .my-btn, .my-file-label, #my-import { display: none !important; }
-  .fold > summary::before { display: none; }
+  .fold > summary::before, .chap-fold > summary::before { display: none; }
+}
+
+/* 印刷:閉じている章も全部出す(JavaScript の beforeprint で開くが、念のため対応ブラウザではCSSでも開く) */
+@media print {
+  .chap-fold::details-content { content-visibility: visible; display: block; }
 }
 
 /* カバレッジ表: 問題が0問のスキル(未カバー)を強調する */

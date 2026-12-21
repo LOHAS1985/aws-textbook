@@ -78,7 +78,7 @@
   // 1章「やりたいこと」の箇条書き(要件)。2章の問いの data-req に、要件の番号(1から、カンマ区切り)を書くと対応づく
   function requirementItems() {
     var first = document.querySelector("main section.chapter");
-    return first ? Array.prototype.slice.call(first.querySelectorAll(":scope > ul > li")) : [];
+    return first ? Array.prototype.slice.call(first.querySelectorAll(":scope > ul > li, :scope > .chap-fold > ul > li")) : [];
   }
   // 答え合わせの結果を、要件ごとに「満たした」「満たさなかった」に分けて示す(対応づけが無ければ何も出さない)
   function showRequirements(items, box) {
