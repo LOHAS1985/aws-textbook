@@ -23,6 +23,8 @@
 //   一覧・全消去はページ見出しの下の「マーカー」と表示設定パネルから(印刷でもマーカーは出す)
 // ・選択した文章へのメモ:選択ツールバーの「メモ」で、選んだ文章に短いメモ(複数行可)を付ける。メモの付いた文章には点線の下線と鉛筆の印が出て、
 //   押すとメモの表示・編集・削除ができる。保存は localStorage の aws-textbook-textnotes。一覧は見出しの下の「文章メモ」とマイページ(印刷には出さない)
+// ・スワイプでの前後ページ移動:スマホ(タッチ端末)で本文を左右にスワイプすると「前へ/次へ」のページへ移動する(離したあとに短い確認を出し、取り消せる。
+//   表・図・コード・画面の左右の端・構成演習の章などでは無効。表示設定の「スワイプでページ移動」でオフにできる)
 // JavaScript が動かない環境では、どのボタンも表示されない(ページはそのまま読める)。
 (function () {
   var PREFS = "aws-textbook-prefs";
@@ -2119,6 +2121,164 @@
     render();
   }
 
+  // ---- スワイプでの前後ページ移動(スマホ・タッチ端末。他の機能から独立。実装はこの節と style.css の「スワイプでの前後ページ移動」だけ) ----
+  // 本文を左右にスワイプすると、ページ末尾の「前へ/次へ」リンク(main 直下の nav.pager の a.prev・a.next)の先へ移動する。
+  // 対象は main がふつうの本文のページ(サービス・用語・運用シナリオ・ニュース・学習範囲など)。問題集(main.quiz-page)・参考書とまとめ冊子(main.booklet)は対象外。
+  // 移動するのは、1本指・水平が優位・一定の距離と速さ・画面の左右20pxの外から始まったスワイプだけ。表・コード・図・横にスクロールできる要素・入力欄・
+  // 各種パネル・モーダル・選択バー・文章の選択中・拡大表示・運用シナリオの構成演習の章・ピンチで拡大中は無効。離したあと短い確認(取り消せる)を出してから移動する。
+  // 設定は表示設定の「スワイプでページ移動」(prefs.swipe="off" でオフ。既定はオン)。JavaScript が動かなくても前へ/次へのリンクは今までどおり使える
+  var SWIPE_EDGE = 20;          // 画面の左右の端(ブラウザの戻る/進むジェスチャーと干渉する)
+  var SWIPE_MIN = 90;           // 移動に必要な水平距離(px)の下限。画面幅の22%と大きいほうを使う
+  var SWIPE_MAX_MS = 800;       // 触ってから離すまでの上限
+  var SWIPE_MIN_SPEED = 0.25;   // 平均の速さ(px/ms)の下限
+  var SWIPE_CONFIRM_MS = 450;   // 離してから移動するまで。この間に触れる・スクロールする・キーを押すと取り消せる
+  var SWIPE_SKIP = "table, pre, code, svg, figure, input, textarea, select, option, video, audio, iframe, [contenteditable], " +
+    ".prefs-panel, .sel-bar, .term-pop, .mk-panel, .note-panel, .rv-list, .fig-overlay, .tts-bar, .read-resume, .search-results, .toc-search, .page-toc, [role=dialog], dialog";
+
+  function swipeTouchCapable() {
+    return (navigator.maxTouchPoints || 0) > 0 || "ontouchstart" in window;
+  }
+
+  function setupSwipePrefs() {
+    if (!swipeTouchCapable()) return;
+    var panel = document.querySelector(".prefs-panel");
+    if (!panel) return;
+    var row = choiceRow("スワイプでページ移動", "swipe", [["", "オン"], ["off", "オフ"]]);
+    row.appendChild(el("span", "prefs-hint", "本文を左右にスワイプすると前後のページへ移動します。表・図・コード・画面の左右の端では動きません。"));
+    panel.appendChild(row);
+  }
+
+  function setupSwipeNav(main) {
+    if (main.classList.contains("quiz-page") || main.classList.contains("booklet")) return;
+    var pager = main.querySelector(":scope > nav.pager");
+    if (!pager) return;
+    var links = { prev: pager.querySelector("a.prev"), next: pager.querySelector("a.next") };
+    if (!links.prev && !links.next) return;
+    var exSection = null;
+    var exItem = main.querySelector(".ex-item");
+    if (exItem) exSection = exItem.closest("section");
+
+    function destTitle(a) {
+      var c = a.cloneNode(true), lb = c.querySelector(".label");
+      if (lb) lb.parentNode.removeChild(lb);
+      return c.textContent.trim();
+    }
+    var hint = el("div", "swipe-hint");
+    hint.hidden = true;
+    hint.setAttribute("aria-hidden", "true");
+    var hintDir = el("span", "swipe-hint-dir");
+    var hintTitle = el("span", "swipe-hint-title");
+    hint.appendChild(hintDir);
+    hint.appendChild(hintTitle);
+    document.body.appendChild(hint);
+
+    var st = null, dead = false, timer = 0, shownDir = "";
+    function show(dir, progress, committed) {
+      var a = links[dir];
+      if (!a) return;
+      if (shownDir !== dir) {
+        shownDir = dir;
+        hint.setAttribute("data-dir", dir);
+        hintDir.textContent = dir === "prev" ? "← 前のページ" : "次のページ →";
+        hintTitle.textContent = destTitle(a);
+      }
+      hint.hidden = false;
+      hint.classList.toggle("go", !!committed);
+      hint.style.setProperty("--swipe-p", String(Math.max(0, Math.min(1, progress))));
+    }
+    function hide() {
+      hint.hidden = true;
+      hint.classList.remove("go");
+      shownDir = "";
+    }
+    function cancelPending() {
+      if (timer) { clearTimeout(timer); timer = 0; hide(); }
+    }
+    function enabled() {
+      if (prefs.swipe === "off") return false;
+      if (window.visualViewport && window.visualViewport.scale > 1.02) return false;   // ピンチで拡大中
+      if (document.querySelector(".fig-overlay, .prefs-panel:not([hidden]), .sel-bar:not([hidden])")) return false;
+      return true;
+    }
+    function hasSelection() {
+      var s = window.getSelection ? window.getSelection() : null;
+      return !!(s && !s.isCollapsed && String(s).length);
+    }
+    function blocked(target) {
+      if (!(target instanceof Element)) return true;
+      if (!main.contains(target)) return true;
+      if (target.closest(SWIPE_SKIP)) return true;
+      if (exSection && exSection.contains(target)) return true;
+      for (var n = target; n && n !== document.body && n !== root; n = n.parentElement) {
+        if (n.scrollWidth > n.clientWidth + 1) {
+          var ox = getComputedStyle(n).overflowX;
+          if (ox === "auto" || ox === "scroll") return true;
+        }
+      }
+      return false;
+    }
+    function hpos() { return window.scrollX + (window.visualViewport ? window.visualViewport.pageLeft : 0); }   // 横にずれたら(ページが横にスクロールした・拡大して動かした)移動しない
+    function need() { return Math.max(SWIPE_MIN, window.innerWidth * 0.22); }
+
+    document.addEventListener("touchstart", function (e) {
+      cancelPending();
+      if (e.touches.length !== 1) { dead = true; st = null; hide(); return; }
+      dead = false;
+      st = null;
+      var t = e.touches[0];
+      if (!enabled() || hasSelection()) return;
+      if (t.clientX < SWIPE_EDGE || t.clientX > window.innerWidth - SWIPE_EDGE) return;
+      if (blocked(e.target)) return;
+      st = { x: t.clientX, y: t.clientY, t: Date.now(), sx: hpos(), dx: 0, dy: 0, h: false };
+    }, { passive: true });
+
+    document.addEventListener("touchmove", function (e) {
+      if (!st) return;
+      if (e.touches.length !== 1) { dead = true; st = null; hide(); return; }
+      var t = e.touches[0];
+      st.dx = t.clientX - st.x;
+      st.dy = t.clientY - st.y;
+      var ax = Math.abs(st.dx), ay = Math.abs(st.dy);
+      if (!st.h) {
+        if (ay > 12 && ay > ax * 0.6) { st = null; hide(); return; }   // 縦スクロール
+        if (ax > 16 && ax > ay * 1.7) st.h = true;                       // 水平が優位
+      }
+      if (st.h) {
+        if (hpos() !== st.sx || hasSelection()) { st = null; hide(); return; }
+        if (ay > ax * 0.6) { hide(); return; }
+        var dir = st.dx < 0 ? "next" : "prev";
+        if (!links[dir]) { hide(); return; }
+        show(dir, ax / need(), false);
+      }
+    }, { passive: true });
+
+    document.addEventListener("touchend", function (e) {
+      var s = st;
+      st = null;
+      if (e.touches.length) { dead = true; hide(); return; }
+      if (!s || dead || !s.h) { hide(); return; }
+      var ax = Math.abs(s.dx), ay = Math.abs(s.dy), dt = Math.max(1, Date.now() - s.t);
+      var dir = s.dx < 0 ? "next" : "prev";
+      var ok = links[dir] && ax >= need() && ay <= ax * 0.6 &&
+        dt <= SWIPE_MAX_MS && ax / dt >= SWIPE_MIN_SPEED && !hasSelection() && hpos() === s.sx;
+      if (!ok) { hide(); return; }
+      show(dir, 1, true);
+      var go = links[dir].href;
+      timer = setTimeout(function () {
+        timer = 0;
+        location.href = go;
+      }, SWIPE_CONFIRM_MS);
+    }, { passive: true });
+    document.addEventListener("touchcancel", function () { st = null; dead = false; hide(); }, { passive: true });
+    // 移動までの短い間に、画面を触る・スクロールする・キーを押す・クリックすると取り消す
+    window.addEventListener("scroll", cancelPending, { passive: true });
+    document.addEventListener("keydown", cancelPending);
+    document.addEventListener("click", cancelPending, true);
+    // 戻る・進むで戻ってきたとき(bfcache)に確認の表示が残らないようにする
+    window.addEventListener("pageshow", function () { cancelPending(); hide(); });
+    window.addEventListener("pagehide", function () { if (timer) { clearTimeout(timer); timer = 0; } });
+  }
+
   function init() {
     reviewChapters = findReviewChapters(document.querySelector("main"));
     apply();
@@ -2130,7 +2290,9 @@
     reviewSyncers.forEach(function (f) { f(); });
     setupMarkPrefs();
     setupTextNotePrefs();
+    setupSwipePrefs();
     if (main) setupMarkers(main);
+    if (main) setupSwipeNav(main);
     addEventListener("aws-textbook-change", syncAll);
     addEventListener("storage", function (e) { if (e.key === BM_KEY || e.key === NOTE_KEY) syncAll(); });
     syncAll();
