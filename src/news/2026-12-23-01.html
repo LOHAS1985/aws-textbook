@@ -1,0 +1,25 @@
+<!-- title: Amazon VPC:セキュリティグループごとにルール数の上限を設定できる -->
+<!-- category: 2026年12月 -->
+<!-- lead: セキュリティグループのルール数の上限を、アカウント共通ではなく1つずつ個別に決められるようになり、ネットワークインターフェイスにつけられるセキュリティグループの数を減らさずに済みます。 -->
+<section class="chapter">
+<h2>1. 発表の内容</h2>
+<p>セキュリティグループは、EC2 インスタンスなどに付ける仮想のファイアウォールで、通してよい通信を「ルール」として並べて管理します。これまで、1つのセキュリティグループに書けるルール数の上限は、アカウント全体で共通の1つの値でした。この値はネットワークインターフェイス(ENI)ごとの枠にも数えられるため、一部のセキュリティグループのためにルール数の上限を引き上げると、ENI に付けられるセキュリティグループの数が少なくなってしまう、というトレードオフがありました。</p>
+<p>今回の発表で、セキュリティグループの作成時、または作成後に、インバウンド・アウトバウンドそれぞれのルール数の上限をセキュリティグループごとに設定できるようになりました。AWS CLI や SDK から設定します。ルールが多く必要なものだけ上限を大きくし、他は小さいままにできるので、ENI あたり最大16個のセキュリティグループを付けられます。追加料金はなく、すべてのリージョンで使えます。</p>
+<figure class="figure" data-diagram>
+grid 260 85
+node before 0 0 box "これまで" "上限はアカウント共通"
+node sg1 1.6 0 accent "SG A" "ルール多め"
+node sg2 3.2 0 ok "SG B" "ルール少なめ"
+node eni 4.8 0 blue "ENI" "最大16個のSG"
+edge before sg1 "今回の発表" dash
+edge sg1 eni "適用"
+edge sg2 eni "適用"
+<figcaption>図1 セキュリティグループごとにルール数の上限を決め、ENI に多くのセキュリティグループを付けられる</figcaption>
+</figure>
+<dl>
+<dt>何がうれしいか</dt><dd>必要なセキュリティグループだけルール枠を広げられ、ENI の枠を無駄にしません。役割ごとにセキュリティグループを小さく分ける設計がしやすくなります。</dd>
+<dt>試験・実務への影響</dt><dd>セキュリティグループは許可ルールだけを書くステートフルなファイアウォールで、ルール数・ENI あたりの付与数はクォータで決まります。「クォータが原因でルールを追加できない」場面では、Service Quotas での引き上げに加えて、この個別設定も選択肢になります。</dd>
+<dt>関連するページ</dt><dd><a href="../services/vpc.html">Amazon VPC</a>、<a href="../terms/nacl-security-group.html">ネットワークACLとセキュリティグループ</a>、<a href="../terms/service-quotas.html">サービスクォータ</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/custom-rule-limits/">Amazon VPC now supports custom rule limits for individual security groups</a>(2026-12-21)</dd>
+</dl>
+</section>

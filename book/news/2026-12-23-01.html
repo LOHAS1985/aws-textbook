@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amazon VPC:セキュリティグループごとにルール数の上限を設定できる | 2026年12月23日のAWSニュース | AWS教科書</title>
+<meta name="description" content="セキュリティグループのルール数の上限を、アカウント共通ではなく1つずつ個別に決められるようになり、ネットワークインターフェイスにつけられるセキュリティグループの数を減らさずに済みます。">
+<script>
+// 表示設定(テーマ・文字サイズ・説明の詳しさ・フォント・行間・本文幅・表示言語など)を、画面が描かれる前に反映する(設定画面は js/site.js)
+try {
+  var s = JSON.parse(localStorage.getItem("aws-textbook-prefs") || "{}");
+  if (s.theme) document.documentElement.setAttribute("data-theme", s.theme);
+  if (s.size) document.documentElement.setAttribute("data-size", s.size);
+  if (s.level) document.documentElement.setAttribute("data-level", s.level);
+  ["font", "lh", "width", "ls", "dys"].forEach(function (k) {
+    if (s[k]) document.documentElement.setAttribute("data-" + k, s[k]);
+  });
+  if (s.lang === "en") { document.documentElement.setAttribute("lang", "en"); document.documentElement.setAttribute("data-lang", "en"); }
+  var hc = s.theme === "contrast" || (!s.theme && window.matchMedia && matchMedia("(prefers-contrast: more)").matches);
+  if (hc) document.documentElement.setAttribute("data-contrast", "1");
+  if (hc || s.cvd === "1") document.documentElement.setAttribute("data-cvd", "1");
+} catch (e) {}
+</script>
+<link rel="stylesheet" href="../css/style.css">
+<link rel="icon" type="image/png" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1d2127" media="(prefers-color-scheme: dark)">
+<script>
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  navigator.serviceWorker.register("../sw.js").catch(function () {});
+}
+</script>
+<script src="../js/site.js" defer></script>
+</head>
+<body>
+<header class="site-header" id="top">
+  <div class="inner">
+    <a class="site-title" href="../index.html" data-i18n="site.title">AWS教科書</a>
+    <nav class="site-nav"><a href="../services/index.html" data-i18n="nav.services">サービス</a><a href="../terms/index.html" data-i18n="nav.terms">用語</a><a href="../usecases/index.html" data-i18n="nav.usecases">運用シナリオ</a><a href="../news/index.html" class="current" data-i18n="nav.news">ニュース</a><a href="../exams/index.html" data-i18n="nav.exams">AWS認定資格</a><a href="../links.html" data-i18n="nav.links">公式リンク</a></nav>
+  </div>
+</header>
+<main>
+<div class="page-head hero">
+  <div class="hero-text">
+  <a class="category" href="index.html#cat1" data-i18n="cat.2026年12月">2026年12月</a>
+  <p class="news-date"><time datetime="2026-12-23" data-en="2026-12-23">2026年12月23日</time><span data-i18n="news.of">のAWSニュース</span></p>
+  <h1>Amazon VPC:セキュリティグループごとにルール数の上限を設定できる</h1>
+  <p class="lead">セキュリティグループのルール数の上限を、アカウント共通ではなく1つずつ個別に決められるようになり、ネットワークインターフェイスにつけられるセキュリティグループの数を減らさずに済みます。</p>
+  <div class="page-meta">
+  <p class="updated reading-time" data-i18n="meta.read" data-i18n-n="2">読む時間の目安:約2分</p>
+  <p class="updated"><span data-i18n="meta.updated">最終更新:</span><time datetime="2026-12-23">2026-12-23</time></p>
+  </div>
+  </div>
+</div>
+<section class="chapter">
+<h2 id="c1">1. 発表の内容<a class="anchor" href="#c1" aria-label="この見出しへのリンク">#</a></h2>
+<p>セキュリティグループは、EC2 インスタンスなどに付ける仮想のファイアウォールで、通してよい通信を「ルール」として並べて管理します。これまで、1つのセキュリティグループに書けるルール数の上限は、アカウント全体で共通の1つの値でした。この値はネットワークインターフェイス(ENI)ごとの枠にも数えられるため、一部のセキュリティグループのためにルール数の上限を引き上げると、ENI に付けられるセキュリティグループの数が少なくなってしまう、というトレードオフがありました。</p>
+<p>今回の発表で、セキュリティグループの作成時、または作成後に、インバウンド・アウトバウンドそれぞれのルール数の上限をセキュリティグループごとに設定できるようになりました。AWS CLI や SDK から設定します。ルールが多く必要なものだけ上限を大きくし、他は小さいままにできるので、ENI あたり最大16個のセキュリティグループを付けられます。追加料金はなく、すべてのリージョンで使えます。</p>
+<figure class="figure">
+<div class="fig-scroll">
+<svg viewBox="0 0 1546 116" style="max-width:1546px;min-width:1237px" role="img" aria-labelledby="dgnews-2026-12-23-01-1-t dgnews-2026-12-23-01-1-d"><title id="dgnews-2026-12-23-01-1-t">図1 セキュリティグループごとにルール数の上限を決め、ENI に多くのセキュリティグループを付けられる</title><desc id="dgnews-2026-12-23-01-1-d">構成要素は4個:これまで、SG A、SG B、ENI。つながりは3本:これまでからSG Aへ(今回の発表)(点線)、SG AからENIへ(適用)、SG BからENIへ(適用)。</desc><defs><marker id="dgnews-2026-12-23-01-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
+<g data-node="before">
+<rect x="34" y="40" width="240" height="52" rx="8" class="dg-box"/>
+<text x="154" y="62" text-anchor="middle" class="dg-t">これまで</text>
+<text x="154" y="80" text-anchor="middle" class="dg-s">上限はアカウント共通</text>
+</g>
+<g data-node="sg1">
+<rect x="450" y="40" width="240" height="52" rx="8" class="dg-accent"/>
+<g class="dg-bd dg-bd-ac" transform="translate(453 44)" aria-hidden="true"><circle r="9"/><polygon points="0,-6 1.8,-2 6,-1.8 2.8,1 3.7,5.5 0,3.2 -3.7,5.5 -2.8,1 -6,-1.8 -1.8,-2"/></g>
+<text x="570" y="62" text-anchor="middle" class="dg-tb">SG A</text>
+<text x="570" y="80" text-anchor="middle" class="dg-s">ルール多め</text>
+</g>
+<g data-node="sg2">
+<rect x="866" y="40" width="240" height="52" rx="8" class="dg-ok"/>
+<g class="dg-bd dg-bd-ok" transform="translate(869 44)" aria-hidden="true"><circle r="9"/><path d="M-4,0.5 L-1,3.5 L4.5,-3.5"/></g>
+<text x="986" y="62" text-anchor="middle" class="dg-t">SG B</text>
+<text x="986" y="80" text-anchor="middle" class="dg-s">ルール少なめ</text>
+</g>
+<g data-node="eni">
+<rect x="1282" y="40" width="240" height="52" rx="8" class="dg-blue"/>
+<g class="dg-bd dg-bd-bl" transform="translate(1285 44)" aria-hidden="true"><circle r="9"/><polygon points="-2.5,-4.5 4.5,0 -2.5,4.5"/></g>
+<text x="1402" y="62" text-anchor="middle" class="dg-t">ENI</text>
+<text x="1402" y="80" text-anchor="middle" class="dg-s">最大16個のSG</text>
+</g>
+<path d="M274.0,66.5 L450.0,66.5" class="dg-line dg-dash" marker-end="url(#dgnews-2026-12-23-01-1)"/>
+<text x="362" y="70" text-anchor="middle" class="dg-s dg-halo">今回の発表</text>
+<path d="M690.0,66.5 L1282.0,66.5" class="dg-line" marker-end="url(#dgnews-2026-12-23-01-1)"/>
+<text x="986" y="70" text-anchor="middle" class="dg-s dg-halo">適用</text>
+<path d="M1106.0,66.5 L1282.0,66.5" class="dg-line" marker-end="url(#dgnews-2026-12-23-01-1)"/>
+<text x="1194" y="70" text-anchor="middle" class="dg-s dg-halo">適用</text>
+</svg>
+</div>
+<figcaption>図1 セキュリティグループごとにルール数の上限を決め、ENI に多くのセキュリティグループを付けられる</figcaption>
+</figure>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/><g class="dg-bd dg-bd-ac" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="0,-6 1.8,-2 6,-1.8 2.8,1 3.7,5.5 0,3.2 -3.7,5.5 -2.8,1 -6,-1.8 -1.8,-2"/></g></svg> <span data-i18n="legend.accent">説明の中心</span></span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/><g class="dg-bd dg-bd-ok" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><path d="M-4,0.5 L-1,3.5 L4.5,-3.5"/></g></svg> <span data-i18n="legend.ok">成功・推奨・正常</span></span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/><g class="dg-bd dg-bd-bl" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="-2.5,-4.5 4.5,0 -2.5,4.5"/></g></svg> <span data-i18n="legend.blue">利用者・外部・送信元</span></span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> <span data-i18n="legend.box">その他の構成要素</span></span><span class="fig-item"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true" focusable="false" style="vertical-align:-1px"><line x1="1" y1="5" x2="21" y2="5" class="dg-line dg-dash"/></svg> <span data-i18n="legend.dash">点線の矢印(使われない・切り替え前・補足)</span></span></p>
+<dl>
+<dt>何がうれしいか</dt><dd>必要なセキュリティグループだけルール枠を広げられ、ENI の枠を無駄にしません。役割ごとにセキュリティグループを小さく分ける設計がしやすくなります。</dd>
+<dt>試験・実務への影響</dt><dd>セキュリティグループは許可ルールだけを書くステートフルなファイアウォールで、ルール数・ENI あたりの付与数はクォータで決まります。「クォータが原因でルールを追加できない」場面では、Service Quotas での引き上げに加えて、この個別設定も選択肢になります。</dd>
+<dt>関連するページ</dt><dd><a href="../services/vpc.html">Amazon VPC</a>、<a href="../terms/nacl-security-group.html">ネットワークACLとセキュリティグループ</a>、<a href="../terms/service-quotas.html">サービスクォータ</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/custom-rule-limits/">Amazon VPC now supports custom rule limits for individual security groups</a>(2026-12-21)</dd>
+</dl>
+</section>
+<nav class="pager">
+  <span class="prev empty"></span>
+  <a class="toc" href="index.html" data-i18n="pager.toc">目次へ戻る</a>
+  <a class="next" href="2026-12-23-02.html"><span class="label"><span data-i18n="pager.next">次へ →</span> <span data-en="2026-12-23">2026年12月23日</span></span><span>Amazon SQS:1メッセージに付けられるメッセージ属性が100個に</span></a>
+</nav>
+</main>
+<a class="to-top" href="#top" aria-label="ページの先頭へ">↑</a>
+</body>
+</html>

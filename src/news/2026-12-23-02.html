@@ -1,0 +1,25 @@
+<!-- title: Amazon SQS:1メッセージに付けられるメッセージ属性が100個に -->
+<!-- category: 2026年12月 -->
+<!-- lead: SQS のメッセージ属性の上限が1メッセージあたり10個から100個に増え、標準キューでも FIFO キューでも、より多くのメタデータを本文とは別に付けられます。 -->
+<section class="chapter">
+<h2>1. 発表の内容</h2>
+<p>Amazon SQS は、アプリケーション同士をつなぐ完全マネージドのメッセージキューです。メッセージには本文のほかに、メッセージ属性という名前と値の組を付けられます。ID・ルーティング情報・トレース情報などのメタデータを、本文を読み解かなくても受け取り側が参照できます。</p>
+<p>これまでは1メッセージあたり10個までで、足りない場合は複数の値を1つの属性にまとめたり、本文の中に入れたりする必要がありました。今回、上限が100個に増えました。標準キュー・FIFO キューの両方で、既存の SendMessage・SendMessageBatch API のまま使えます。メッセージ全体の最大サイズ(1 MiB)は変わりません。Amazon SNS から、raw メッセージ配信を有効にした SQS サブスクリプションへ送る場合も、100個まで届きます。</p>
+<figure class="figure" data-diagram>
+grid 260 85
+node before 0 0 box "これまで" "属性は10個まで"
+node prod 1.6 0 blue "送信側" "メタデータを付ける"
+node q 3.2 0 accent "SQS キュー" "属性は100個まで"
+node cons 4.8 0 ok "受信側" "本文を読まず判断"
+edge before prod "今回の発表" dash
+edge prod q "送信"
+edge q cons "受信"
+<figcaption>図1 属性の上限が10個から100個になり、本文に詰め込まずに済む</figcaption>
+</figure>
+<dl>
+<dt>何がうれしいか</dt><dd>共有のメッセージ基盤やマルチテナントのアプリで、テナント ID・種別・トレース ID などを属性として分けて持てます。受信側は本文を解析せずに処理を振り分けられます。</dd>
+<dt>試験・実務への影響</dt><dd>SQS は疎結合・非同期処理の基本です。メッセージ属性は本文とは別のメタデータで、本文やメッセージ全体のサイズ上限(1 MiB)とは別の制限があることを区別しておきましょう。</dd>
+<dt>関連するページ</dt><dd><a href="../services/sqs.html">Amazon SQS</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/amazon-sqs-100-message-attributes/">Amazon SQS now supports up to 100 message attributes</a>(2026-12-21)</dd>
+</dl>
+</section>
