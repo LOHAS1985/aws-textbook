@@ -11,7 +11,7 @@
 // ・用語のポップアップ:本文中のサービス・用語へのリンクに、マウスを重ねる(スマホは1回タップ)と説明を出す
 //   (内容は build.py が作る js/glossary.js)
 // ・しおり・学習メモ:ページ見出しの下のボタン。localStorage に保存し、ヘッダーの「しおり」からマイページ(js/mypage.js)で見返す
-// ・図の拡大:図の下のボタンで全画面に広げる。長いページの2章は、節(h3)ごとに開閉できる
+// ・図の拡大・全画面表示:図の下のボタンか図の押下でモーダルに広げる(拡大縮小・ピンチ・ダブルタップ・Fullscreen API)。長いページの2章は、節(h3)ごとに開閉できる
 // ・章の折りたたみ:章(h2)の見出しを押すと本文を開閉できる。ページ見出しの下のボタンで、章をまとめて開く・閉じる(印刷は全部開く)
 // ・読書の進捗バー:ページ上部に細く固定表示し、スクロール量に応じて伸びる(印刷では出さない)。
 //   あわせて、ページごとの読んだ位置を localStorage に保存し、再訪時に「前回の続きから読む」ボタンを出す(自動ではスクロールしない)
@@ -528,66 +528,275 @@
     tools.appendChild(note);
   }
 
-  // ---- 図の拡大表示(図の下のボタンで全画面にする。運用シナリオの構成演習は対象外) ----
+  // ---- 図の拡大表示・全画面表示(図の下のボタン、または図のクリック・タップで開く) ----
+  // 図(figure.figure の svg)をモーダルで大きく見せる。閉じるのは Esc・背景クリック・閉じるボタン。開いている間は Tab を中の操作に閉じ込め、
+  // 閉じたら開いたボタンへフォーカスを戻す。拡大縮小はボタン・+/−/0 キー・Ctrl+ホイール・ピンチ・ダブルタップ、移動はスクロール・ドラッグ・矢印キー。
+  // 全画面表示は Fullscreen API(使えない環境ではボタンを出さず、モーダルだけ)。
+  // 対象外:運用シナリオの構成演習の図(.ex-fill・.ex-free。sim.js が書き換える)、まとめ冊子・参考書(main.booklet)。印刷では CSS がボタンもモーダルも出さない。
+  // JavaScript が動かなくても、図はそのまま表示される(この機能が足すのはボタンだけ)。
+  var FIGZ_MIN = 0.25, FIGZ_MAX = 4, FIGZ_STEP = 1.25;  // 拡大率(図の元の大きさ=1)の範囲と、ボタン1回ぶんの倍率
   function setupFigures(main) {
+    if (main.classList.contains("booklet")) return;
     var figs = main.querySelectorAll("figure.figure");
     for (var i = 0; i < figs.length; i++) {
       var fig = figs[i];
       var svgEl = fig.querySelector("svg");
-      if (!svgEl || svgEl.classList.contains("ex-canvas") || fig.closest(".ex-free")) continue;
+      if (!svgEl || svgEl.classList.contains("ex-canvas") || fig.closest(".ex-fill, .ex-free") || fig.querySelector(".fig-tools")) continue;
+      var chap = fig.closest("section.chapter");
+      if (chap && chap.querySelector(".ex-item")) continue;  // 構成演習の章(sim.js が後から包み、図の文字を書き換える)
       var bar = el("div", "fig-tools");
       var b = el("button", "page-tool fig-open-btn", '<span aria-hidden="true">⤢</span> 図を拡大して見る');
       b.type = "button";
+      b.setAttribute("aria-haspopup", "dialog");
       b.addEventListener("click", openFigure.bind(null, fig, svgEl, b));
       bar.appendChild(b);
       fig.appendChild(bar);
+      // 図そのものを押しても開く(リンクの上・文字を選択しているときは開かない)
+      fig.classList.add("fig-zoomable");
+      svgEl.addEventListener("click", function (btn, f, s, e) {
+        if (e.target.closest && e.target.closest("a")) return;
+        var sel = window.getSelection && window.getSelection();
+        if (sel && !sel.isCollapsed) return;
+        openFigure(f, s, btn);
+      }.bind(null, b, fig, svgEl));
     }
   }
+  // 複製した図の id を付け替える(元の図と id が重ならないように。矢印の先 url(#…)・aria-labelledby の参照も合わせる)
+  function figUniqueIds(node, suffix) {
+    var map = {}, withId = node.querySelectorAll("[id]"), k;
+    for (k = 0; k < withId.length; k++) { map[withId[k].id] = withId[k].id + suffix; withId[k].id = map[withId[k].id]; }
+    var all = [node].concat(Array.prototype.slice.call(node.querySelectorAll("*")));
+    var urlAttrs = ["marker-start", "marker-mid", "marker-end", "fill", "stroke", "clip-path", "mask", "filter", "style"];
+    all.forEach(function (n) {
+      urlAttrs.forEach(function (a) {
+        var v = n.getAttribute(a);
+        if (v && v.indexOf("url(#") >= 0) n.setAttribute(a, v.replace(/url\(#([^)]+)\)/g, function (m, id) { return map[id] ? "url(#" + map[id] + ")" : m; }));
+      });
+      ["aria-labelledby", "aria-describedby"].forEach(function (a) {
+        var v = n.getAttribute(a);
+        if (v) n.setAttribute(a, v.split(/\s+/).map(function (id) { return map[id] || id; }).join(" "));
+      });
+    });
+  }
   function openFigure(fig, svgEl, opener) {
+    if (document.querySelector(".fig-overlay")) return;
+    var cap = fig.querySelector("figcaption");
     var ov = el("div", "fig-overlay");
     ov.setAttribute("role", "dialog");
     ov.setAttribute("aria-modal", "true");
     ov.setAttribute("aria-label", "図の拡大表示");
+    var panel = el("div", "fig-panel");
     var head = el("div", "fig-overlay-head");
-    var close = el("button", "fig-close", '<span aria-hidden="true">✕</span> 閉じる');
-    close.type = "button";
-    head.appendChild(close);
+    head.appendChild(el("p", "fig-ov-title", "図の拡大表示"));
+    var ctrls = el("div", "fig-ctrls");
+    function mk(cls, html, label) {
+      var b = el("button", "fig-btn " + cls, html);
+      b.type = "button";
+      if (label) b.setAttribute("aria-label", label);
+      ctrls.appendChild(b);
+      return b;
+    }
+    var out = mk("fig-out", '<span aria-hidden="true">−</span>', "縮小");
+    var level = el("span", "fig-level", "");
+    ctrls.appendChild(level);
+    var inn = mk("fig-in", '<span aria-hidden="true">＋</span>', "拡大");
+    var all = mk("fig-all", "全体表示", "図全体が見える大きさにする");
+    var canFs = !!(ov.requestFullscreen || ov.webkitRequestFullscreen) && !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+    var fsBtn = canFs ? mk("fig-fs", "全画面", "全画面表示にする") : null;
+    var close = mk("fig-close", '<span aria-hidden="true">✕</span> 閉じる');
+    head.appendChild(ctrls);
+
     var zoom = el("div", "fig-zoom");
     zoom.tabIndex = 0;
     zoom.setAttribute("role", "region");
-    zoom.setAttribute("aria-label", "図(横にスクロールできます)");
+    zoom.setAttribute("aria-label", "図(スクロール・拡大縮小できます)");
     var copy = svgEl.cloneNode(true);
     copy.removeAttribute("style");
+    copy.removeAttribute("width");
+    copy.removeAttribute("height");
     copy.setAttribute("class", "fig-zoom-svg");
+    figUniqueIds(copy, "-zoom");
     zoom.appendChild(copy);
-    ov.appendChild(head);
-    ov.appendChild(zoom);
-    var cap = fig.querySelector("figcaption");
-    if (cap) {
-      var capText = el("p", "fig-cap");
-      capText.textContent = cap.textContent.trim();
-      ov.appendChild(capText);
+    panel.appendChild(head);
+    panel.appendChild(zoom);
+    if (cap) panel.appendChild(el("p", "fig-cap")).textContent = cap.textContent.trim();
+    panel.appendChild(el("p", "fig-hint", "拡大縮小:ボタン・+/−キー・Ctrl+ホイール・ピンチ・ダブルタップ。移動:スクロール・ドラッグ・矢印キー。"));
+    ov.appendChild(panel);
+
+    // 図の大きさ(viewBox の幅・高さ)を 1 とした拡大率 scale で、svg の表示サイズを決める
+    var vb = copy.viewBox && copy.viewBox.baseVal;
+    var vbW = vb && vb.width ? vb.width : svgEl.getBoundingClientRect().width || 600;
+    var vbH = vb && vb.height ? vb.height : svgEl.getBoundingClientRect().height || 400;
+    var scale = 1, mode = "width";  // mode: width=幅に合わせる / all=全体表示 / free=利用者が拡大縮小した
+    function avail() {
+      var cs = getComputedStyle(zoom);
+      return { w: zoom.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight),
+               h: zoom.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) };
     }
+    function clampScale(s) { return Math.min(FIGZ_MAX, Math.max(FIGZ_MIN, s)); }
+    function widthScale() { var a = avail(); return clampScale(Math.max(a.w, window.innerWidth <= 600 ? 560 : 640) / vbW); }
+    function allScale() { var a = avail(); return clampScale(Math.min(a.w / vbW, a.h / vbH)); }
+    function setScale(s, cx, cy, m) {
+      s = clampScale(s);
+      var r = copy.getBoundingClientRect();
+      var ux = (cx - r.left) / scale, uy = (cy - r.top) / scale;  // 動かさない点(図の座標)
+      scale = s;
+      mode = m || "free";
+      copy.style.width = vbW * s + "px";
+      copy.style.height = vbH * s + "px";
+      var r2 = copy.getBoundingClientRect();
+      zoom.scrollLeft += r2.left + ux * s - cx;
+      zoom.scrollTop += r2.top + uy * s - cy;
+      level.textContent = Math.round(s * 100) + "%";
+      out.disabled = s <= FIGZ_MIN + 0.001;
+      inn.disabled = s >= FIGZ_MAX - 0.001;
+    }
+    function center() { var r = zoom.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }
+    function fit(m) {
+      setScale(m === "all" ? allScale() : widthScale(), 0, 0, m);
+      zoom.scrollLeft = 0;
+      zoom.scrollTop = 0;
+    }
+    function by(f, cx, cy) {
+      var c = center();
+      setScale(scale * f, cx === undefined ? c[0] : cx, cy === undefined ? c[1] : cy);
+    }
+    function toggleZoom(cx, cy) {
+      var w = widthScale();
+      if (scale <= w * 1.2) setScale(w * 2.2, cx, cy); else fit("width");
+    }
+
+    // 全画面表示(Fullscreen API)
+    function fsElement() { return document.fullscreenElement || document.webkitFullscreenElement; }
+    function leaveFs() {
+      var ex = document.exitFullscreen || document.webkitExitFullscreen;
+      if (ex) { var p = ex.call(document); if (p && p.catch) p.catch(function () {}); }
+    }
+    function syncFs() {
+      if (!fsBtn) return;
+      var on = fsElement() === ov;
+      fsBtn.textContent = on ? "全画面を終了" : "全画面";
+      fsBtn.setAttribute("aria-label", on ? "全画面表示を終了する" : "全画面表示にする");
+    }
+    if (fsBtn) fsBtn.addEventListener("click", function () {
+      if (fsElement()) { leaveFs(); return; }
+      var p = (ov.requestFullscreen || ov.webkitRequestFullscreen).call(ov);
+      if (p && p.catch) p.catch(function () {});  // 拒否されたときはモーダルのまま
+    });
+    function onFsChange() { syncFs(); if (mode !== "free") fit(mode); }
+    function onResize() { if (mode !== "free") fit(mode); }
+
+    // 背景を操作できなくする(Tab・読み上げの対象外にする)
+    var inerted = [];
+    Array.prototype.forEach.call(document.body.children, function (c) {
+      if (c.tagName !== "SCRIPT" && !c.inert) { c.inert = true; inerted.push(c); }
+    });
 
     function done() {
       document.removeEventListener("keydown", onKey, true);
+      document.removeEventListener("fullscreenchange", onFsChange);
+      document.removeEventListener("webkitfullscreenchange", onFsChange);
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("hashchange", done);
+      if (fsElement() === ov) leaveFs();
+      inerted.forEach(function (c) { c.inert = false; });
       document.documentElement.classList.remove("fig-open");
       ov.remove();
-      opener.focus();
+      var back = document.body.contains(opener) ? opener : fig;
+      if (back === fig) fig.tabIndex = -1;
+      back.focus();
     }
-    // Escape で閉じる。Tab は閉じるボタンと図の間だけで回す
+    function focusables() {
+      return Array.prototype.filter.call(ov.querySelectorAll("button, [tabindex='0']"), function (n) { return !n.disabled && n.offsetParent !== null; });
+    }
     function onKey(e) {
       if (e.key === "Escape") { e.preventDefault(); done(); return; }
-      if (e.key !== "Tab") return;
-      var f = document.activeElement;
-      if (e.shiftKey && f === close) { e.preventDefault(); zoom.focus(); }
-      else if (!e.shiftKey && f === zoom) { e.preventDefault(); close.focus(); }
-      else if (f !== close && f !== zoom) { e.preventDefault(); close.focus(); }
+      if (e.key === "Tab") {
+        var f = focusables(), first = f[0], last = f[f.length - 1];
+        if (!ov.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+        else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === "+" || e.key === "=") { e.preventDefault(); by(FIGZ_STEP); }
+      else if (e.key === "-" || e.key === "_") { e.preventDefault(); by(1 / FIGZ_STEP); }
+      else if (e.key === "0") { e.preventDefault(); fit("width"); }
     }
     close.addEventListener("click", done);
+    ov.addEventListener("click", function (e) { if (e.target === ov) done(); });  // 背景(図の外側)を押すと閉じる
+    inn.addEventListener("click", function () { by(FIGZ_STEP); });
+    out.addEventListener("click", function () { by(1 / FIGZ_STEP); });
+    all.addEventListener("click", function () { fit("all"); });
+
+    // ホイール(Ctrl+ホイール・トラックパッドのピンチ)
+    zoom.addEventListener("wheel", function (e) {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      by(Math.pow(1.002, -e.deltaY), e.clientX, e.clientY);
+    }, { passive: false });
+    // マウスのドラッグで移動、ダブルクリックで拡大・元に戻す
+    var drag = null, dragged = false, lastTouchDouble = 0;
+    zoom.addEventListener("pointerdown", function (e) {
+      if (e.pointerType !== "mouse" || e.button !== 0 || !copy.contains(e.target)) return;
+      drag = { x: e.clientX, y: e.clientY, sl: zoom.scrollLeft, st: zoom.scrollTop, id: e.pointerId, moved: false };
+    });
+    zoom.addEventListener("pointermove", function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 4) return;
+      if (!drag.moved) { drag.moved = true; zoom.setPointerCapture(e.pointerId); zoom.classList.add("fig-dragging"); }
+      zoom.scrollLeft = drag.sl - dx;
+      zoom.scrollTop = drag.st - dy;
+    });
+    function endDrag() {
+      if (drag && drag.moved) { dragged = true; setTimeout(function () { dragged = false; }, 0); }
+      drag = null;
+      zoom.classList.remove("fig-dragging");
+    }
+    zoom.addEventListener("pointerup", endDrag);
+    zoom.addEventListener("pointercancel", endDrag);
+    zoom.addEventListener("click", function (e) { if (dragged) { e.preventDefault(); e.stopPropagation(); } }, true);
+    zoom.addEventListener("dblclick", function (e) {
+      if (Date.now() - lastTouchDouble < 600 || e.target.closest("a")) return;
+      toggleZoom(e.clientX, e.clientY);
+    });
+    // タッチ:2本指のピンチで拡大縮小、ダブルタップで拡大・元に戻す(1本指のスクロールはブラウザに任せる)
+    var pinch = null, tap = null, lastTap = null;
+    function dist(t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); }
+    zoom.addEventListener("touchstart", function (e) {
+      if (e.touches.length === 2) { pinch = { d: dist(e.touches), s: scale }; tap = null; }
+      else if (e.touches.length === 1) tap = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
+      else tap = null;
+    }, { passive: true });
+    zoom.addEventListener("touchmove", function (e) {
+      if (pinch && e.touches.length === 2) {
+        e.preventDefault();
+        var cx = (e.touches[0].clientX + e.touches[1].clientX) / 2, cy = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+        setScale(pinch.s * dist(e.touches) / pinch.d, cx, cy);
+      } else if (tap && e.touches.length === 1 && Math.abs(e.touches[0].clientX - tap.x) + Math.abs(e.touches[0].clientY - tap.y) > 10) tap = null;
+    }, { passive: false });
+    zoom.addEventListener("touchend", function (e) {
+      if (e.touches.length < 2) pinch = null;
+      if (!tap || e.touches.length || Date.now() - tap.t > 300) { tap = null; return; }
+      var now = Date.now();
+      if (lastTap && now - lastTap.t < 350 && Math.abs(tap.x - lastTap.x) + Math.abs(tap.y - lastTap.y) < 40 && !(e.target.closest && e.target.closest("a"))) {
+        lastTouchDouble = now;
+        lastTap = null;
+        toggleZoom(tap.x, tap.y);
+      } else lastTap = { x: tap.x, y: tap.y, t: now };
+      tap = null;
+    }, { passive: true });
+
     document.body.appendChild(ov);
     document.documentElement.classList.add("fig-open");
     document.addEventListener("keydown", onKey, true);
+    document.addEventListener("fullscreenchange", onFsChange);
+    document.addEventListener("webkitfullscreenchange", onFsChange);
+    window.addEventListener("resize", onResize);
+    window.addEventListener("hashchange", done);
+    syncFs();
+    fit("width");
     close.focus();
   }
 

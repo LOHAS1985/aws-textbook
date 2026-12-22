@@ -109,6 +109,7 @@ ABSOLUTE_RE = re.compile(r"すべて|全て|いずれも|どれも")
 BLOCK_RE = re.compile(r"<(p|li|td|th|dd)\b[^>]*>(.*?)</\1>", re.S)
 HEADING_RE = re.compile(r"<(h[23])((?:\s[^>]*)?)>(.*?)</\1>", re.S)
 HREF_RE = re.compile(r'href="([^"]+)"')
+SVG_OPEN_RE = re.compile(r'<svg(\s[^>]*)?>(\s*<title\b)?')
 FIGURE_SRC_RE = re.compile(r'(<figure class="figure" data-diagram>).*?(<figcaption>)', re.S)
 
 
@@ -600,6 +601,13 @@ def _check_style_page(raw, where):
         warnings.append(f"{where}: 図の番号が順になっていません({', '.join(map(str, nums))})")
     if raw.count("<figcaption>") != len(nums):
         warnings.append(f"{where}: 「図N 説明」の形でないキャプションがあります")
+
+    # インラインSVGには代替テキスト(aria-label・aria-labelledby・title のどれか)を付ける(図の記法のSVGは diagrams.py が自動で付ける)
+    for m in SVG_OPEN_RE.finditer(raw):
+        attrs = m.group(1) or ""
+        if m.group(2) or re.search(r'\baria-(label|labelledby|hidden)=', attrs):
+            continue
+        warnings.append(f"{where}:{_line_of(raw, m.start())}: SVG に代替テキストがありません(role=\"img\" と aria-label か title を付ける)")
 
     text = _text_only(raw)
     for pattern, good in NOTATION:

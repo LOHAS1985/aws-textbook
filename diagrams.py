@@ -14,6 +14,8 @@ import re
 import shlex
 
 MARGIN = 24
+DESC_MAX_NODES = 12   # 代替テキストに並べるノード・矢印の上限(超えた分は「ほか○個」にまとめる)
+DESC_MAX_EDGES = 10
 OPTION_RE = re.compile(r"^(w|h|pad|cls|anchor|dy)=\S+$")
 STYLE_CLASS = {"box": "dg-box", "blue": "dg-blue", "accent": "dg-accent",
                "ok": "dg-ok", "ng": "dg-ng", "plain": None, "blank": "dg-blank"}
@@ -203,12 +205,54 @@ class Diagram:
             grow(x + text_width(l["text"], 12) / (2 if l["anchor"] == "middle" else 1), y + 6)
 
         W, H = maxx + MARGIN, maxy + MARGIN
-        aria = html.escape(re.sub(r"<[^>]+>", "", caption).strip())
+        title = caption_text(caption)
+        desc = self.describe()
+        tid, did = f"{mid}-t", f"{mid}-d"
         head = (f'<svg viewBox="0 0 {W:.0f} {H:.0f}" style="max-width:{W:.0f}px;min-width:{min(W, max(520, W * 0.8)):.0f}px" '
-                f'role="img" aria-label="{aria}">'
+                f'role="img" aria-labelledby="{tid} {did}">'
+                f'<title id="{tid}">{esc(title)}</title><desc id="{did}">{esc(desc)}</desc>'
                 f'<defs><marker id="{mid}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" '
                 f'orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>')
         return head + "\n" + "\n".join(out) + "\n</svg>"
+
+    # --- 代替テキスト(スクリーンリーダー向けの説明。ノードと矢印から作る) ---
+    def node_name(self, nid):
+        n = self.nodes[nid]
+        name = "".join(n["main"]).strip() or nid
+        return f"空欄{name}" if n["style"] == "blank" else name
+
+    def describe(self):
+        """図の説明文。「構成要素は N 個:A、B、C。つながりは M 本:A から B へ、…」の形。長くなりすぎないよう件数で切る。"""
+        names = [self.node_name(i) for i in self.nodes]
+        parts = []
+        if names:
+            shown = names[:DESC_MAX_NODES]
+            rest = len(names) - len(shown)
+            parts.append(f"構成要素は{len(names)}個:" + "、".join(shown) + (f"、ほか{rest}個" if rest else ""))
+        flows = []
+        for a, b, label, flags in self.edges:
+            fa, fb = self.node_name(a), self.node_name(b)
+            text = f"{fa}と{fb}の間(双方向)" if "both" in flags else f"{fa}から{fb}へ"
+            if label:
+                text += "(" + label.replace("\\n", " ") + ")"
+            if "dash" in flags:
+                text += "(点線)"
+            flows.append(text)
+        if flows:
+            shown = flows[:DESC_MAX_EDGES]
+            rest = len(flows) - len(shown)
+            parts.append(f"つながりは{len(flows)}本:" + "、".join(shown) + (f"、ほか{rest}本" if rest else ""))
+        groups = [g["label"] for g in self.groups if g["label"]]
+        if groups:
+            parts.append("囲み:" + "、".join(groups[:DESC_MAX_NODES]))
+        if any(n["style"] == "blank" for n in self.nodes.values()):
+            parts.append("空欄は問いに答えると埋まります")
+        return "。".join(parts) + "。" if parts else "図の説明はキャプションを参照してください。"
+
+
+def caption_text(caption):
+    """figcaption の中身から、タグを除いた文字列(図の title に使う)。"""
+    return html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", caption))).strip()
 
 
 def render_figures(body, where, warnings):
@@ -224,4 +268,29 @@ def render_figures(body, where, warnings):
         return (f'<figure class="figure">\n<div class="fig-scroll">\n{d.render(caption)}\n</div>\n'
                 f'{caption}\n</figure>')
 
-    return FIGURE_RE.sub(repl, body)
+    return add_inline_alt(FIGURE_RE.sub(repl, body))
+
+
+INLINE_FIG_RE = re.compile(r'<figure class="figure">(.*?)</figure>', re.S)
+SVG_OPEN_RE = re.compile(r'<svg(\s[^>]*)?>(\s*<title\b)?')
+ALT_ATTR_RE = re.compile(r'\b(aria-label|aria-labelledby|aria-hidden)=')
+
+
+def add_inline_alt(body):
+    """インラインSVGの図に代替テキストがなければ、キャプションを aria-label にして role="img" を付ける(最低限の保険)。
+    すでに aria-label・aria-labelledby・aria-hidden・title があるSVGには何もしない。"""
+    def fig(m):
+        cap = re.search(r'<figcaption>(.*?)</figcaption>', m.group(1), re.S)
+        if not cap:
+            return m.group(0)
+        label = html.escape(caption_text(cap.group(1)))
+
+        def svg(sm):
+            attrs = sm.group(1) or ""
+            if sm.group(2) or ALT_ATTR_RE.search(attrs):
+                return sm.group(0)
+            role = "" if "role=" in attrs else ' role="img"'
+            return f'<svg{attrs}{role} aria-label="{label}">'
+        return m.group(0).replace(m.group(1), SVG_OPEN_RE.sub(svg, m.group(1)), 1)
+
+    return INLINE_FIG_RE.sub(fig, body)
