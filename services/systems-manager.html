@@ -6,7 +6,7 @@
 <title>AWS Systems Manager | AWS教科書</title>
 <meta name="description" content="EC2・オンプレミスを含むシステム運用を一元管理・自動化する機能の集合体">
 <script>
-// 表示設定(テーマ・文字サイズ・説明の詳しさ・フォント・行間・本文幅など)を、画面が描かれる前に反映する(設定画面は js/site.js)
+// 表示設定(テーマ・文字サイズ・説明の詳しさ・フォント・行間・本文幅・表示言語など)を、画面が描かれる前に反映する(設定画面は js/site.js)
 try {
   var s = JSON.parse(localStorage.getItem("aws-textbook-prefs") || "{}");
   if (s.theme) document.documentElement.setAttribute("data-theme", s.theme);
@@ -15,6 +15,7 @@ try {
   ["font", "lh", "width", "ls", "dys"].forEach(function (k) {
     if (s[k]) document.documentElement.setAttribute("data-" + k, s[k]);
   });
+  if (s.lang === "en") { document.documentElement.setAttribute("lang", "en"); document.documentElement.setAttribute("data-lang", "en"); }
   var hc = s.theme === "contrast" || (!s.theme && window.matchMedia && matchMedia("(prefers-contrast: more)").matches);
   if (hc) document.documentElement.setAttribute("data-contrast", "1");
   if (hc || s.cvd === "1") document.documentElement.setAttribute("data-cvd", "1");
@@ -36,26 +37,26 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <body>
 <header class="site-header" id="top">
   <div class="inner">
-    <a class="site-title" href="../index.html">AWS教科書</a>
-    <nav class="site-nav"><a href="../services/index.html" class="current">サービス</a><a href="../terms/index.html">用語</a><a href="../usecases/index.html">運用シナリオ</a><a href="../news/index.html">ニュース</a><a href="../exams/index.html">AWS認定資格</a><a href="../links.html">公式リンク</a></nav>
+    <a class="site-title" href="../index.html" data-i18n="site.title">AWS教科書</a>
+    <nav class="site-nav"><a href="../services/index.html" class="current" data-i18n="nav.services">サービス</a><a href="../terms/index.html" data-i18n="nav.terms">用語</a><a href="../usecases/index.html" data-i18n="nav.usecases">運用シナリオ</a><a href="../news/index.html" data-i18n="nav.news">ニュース</a><a href="../exams/index.html" data-i18n="nav.exams">AWS認定資格</a><a href="../links.html" data-i18n="nav.links">公式リンク</a></nav>
   </div>
 </header>
 <main>
 <div class="page-head hero" style="--cat:#E7157B">
   <div class="hero-icon"><img class="svc-icon" src="../icons/services/systems-manager.svg" alt="" width="56" height="56" loading="lazy"></div>
   <div class="hero-text">
-  <a class="category" href="index.html#cat7">マネジメントとガバナンス</a>
+  <a class="category" href="index.html#cat7" data-i18n="cat.マネジメントとガバナンス">マネジメントとガバナンス</a>
   <h1>AWS Systems Manager</h1>
   <p class="lead">EC2・オンプレミスを含むシステム運用を一元管理・自動化する機能の集合体</p>
   <div class="page-meta">
-  <p class="updated reading-time">読む時間の目安:約21分</p>
-  <p class="updated">最終更新:<time datetime="2026-11-05">2026-11-05</time></p>
+  <p class="updated reading-time" data-i18n="meta.read" data-i18n-n="21">読む時間の目安:約21分</p>
+  <p class="updated"><span data-i18n="meta.updated">最終更新:</span><time datetime="2026-11-05">2026-11-05</time></p>
   </div>
   </div>
 </div>
-<nav class="page-toc" aria-label="ページ内目次">
+<nav class="page-toc" aria-label="ページ内目次" data-i18n-attr="aria-label:toc.aria">
 <details>
-<summary>このページの内容(15項目)</summary>
+<summary data-i18n="toc.summary" data-i18n-n="15">このページの内容(15項目)</summary>
 <ol>
 <li><a href="#c1">1. サービス概要</a></li>
 <li><a href="#c2">2. 主な機能・特徴</a><ul><li><a href="#c2-1">共通の仕組み:SSM AgentとSSMドキュメント</a></li><li><a href="#c2-2">EC2で各機能を使えるようにする手順</a></li><li><a href="#quick-setup">Quick Setup</a></li><li><a href="#c2-4">ノード管理の機能</a></li><li><a href="#c2-5">変更管理の機能</a></li><li><a href="#c2-6">アプリケーション管理の機能</a></li><li><a href="#c2-7">運用管理の機能</a></li></ul></li>
@@ -127,7 +128,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </div>
 <figcaption>図1 Systems Managerの仕組み。各ノードのSSM AgentがSystems ManagerへHTTPSで接続し、届いたタスクを実行して結果を返す。インバウンドのポートを開ける必要はない。</figcaption>
 </figure>
-<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/><g class="dg-bd dg-bd-ac" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="0,-6 1.8,-2 6,-1.8 2.8,1 3.7,5.5 0,3.2 -3.7,5.5 -2.8,1 -6,-1.8 -1.8,-2"/></g></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/><g class="dg-bd dg-bd-bl" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="-2.5,-4.5 4.5,0 -2.5,4.5"/></g></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/><g class="dg-bd dg-bd-ac" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="0,-6 1.8,-2 6,-1.8 2.8,1 3.7,5.5 0,3.2 -3.7,5.5 -2.8,1 -6,-1.8 -1.8,-2"/></g></svg> <span data-i18n="legend.accent">説明の中心</span></span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/><g class="dg-bd dg-bd-bl" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="-2.5,-4.5 4.5,0 -2.5,4.5"/></g></svg> <span data-i18n="legend.blue">利用者・外部・送信元</span></span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> <span data-i18n="legend.box">その他の構成要素</span></span></p>
 <p>Systems Managerで管理できるサーバーを<strong>管理対象ノード</strong>と呼びます。EC2を管理対象ノードにするには、次の3つがそろっている必要があります。</p>
 <ul>
 <li><strong>SSM Agent</strong>がインストールされ、起動している</li>
@@ -183,7 +184,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </div>
 <figcaption>図2 EC2を管理対象ノードにする手順。①権限を持つロールをインスタンスプロファイルで付け、②SSM Agentを動かし、③Systems Managerまでの通信経路を用意すると、④管理対象ノードとして表示され、⑤各機能が使えるようになる。</figcaption>
 </figure>
-<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/><g class="dg-bd dg-bd-ac" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="0,-6 1.8,-2 6,-1.8 2.8,1 3.7,5.5 0,3.2 -3.7,5.5 -2.8,1 -6,-1.8 -1.8,-2"/></g></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/><g class="dg-bd dg-bd-ok" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><path d="M-4,0.5 L-1,3.5 L4.5,-3.5"/></g></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/><g class="dg-bd dg-bd-bl" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="-2.5,-4.5 4.5,0 -2.5,4.5"/></g></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/><g class="dg-bd dg-bd-ac" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="0,-6 1.8,-2 6,-1.8 2.8,1 3.7,5.5 0,3.2 -3.7,5.5 -2.8,1 -6,-1.8 -1.8,-2"/></g></svg> <span data-i18n="legend.accent">説明の中心</span></span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/><g class="dg-bd dg-bd-ok" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><path d="M-4,0.5 L-1,3.5 L4.5,-3.5"/></g></svg> <span data-i18n="legend.ok">成功・推奨・正常</span></span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/><g class="dg-bd dg-bd-bl" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="-2.5,-4.5 4.5,0 -2.5,4.5"/></g></svg> <span data-i18n="legend.blue">利用者・外部・送信元</span></span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> <span data-i18n="legend.box">その他の構成要素</span></span></p>
 <ol>
 <li><strong>IAMロールを付ける</strong>:EC2用のロールにAWS管理ポリシー <code>AmazonSSMManagedInstanceCore</code> を付け、<a href="../terms/instance-profile.html">インスタンスプロファイル</a>としてインスタンスに付ける。起動中のインスタンスにも、停止せずに付けられる。インスタンスごとにロールを付けたくないときは、アカウント・リージョン単位の「<strong>デフォルトのホスト管理設定</strong>」を有効にすると、ロールのないインスタンスも管理対象になる(IMDSv2と、新しめのSSM Agentが必要)。</li>
 <li><strong>SSM Agentを確認する</strong>:Amazon Linux・Windows Server・Ubuntuなどの主要なAMIには最初から入っている。入っていないAMIでは、ユーザーデータなどでインストールする。Linuxでは <code>sudo systemctl status amazon-ssm-agent</code> で起動しているか確認できる。</li>
@@ -255,7 +256,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </div>
 <figcaption>図3 Session Managerでの接続。EC2側から外向きのHTTPSで接続しているため、インバウンドのポート22・3389を開けずに操作できる。操作の記録はS3やCloudWatch Logsに残せる。</figcaption>
 </figure>
-<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/><g class="dg-bd dg-bd-ac" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="0,-6 1.8,-2 6,-1.8 2.8,1 3.7,5.5 0,3.2 -3.7,5.5 -2.8,1 -6,-1.8 -1.8,-2"/></g></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/><g class="dg-bd dg-bd-ok" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><path d="M-4,0.5 L-1,3.5 L4.5,-3.5"/></g></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/><g class="dg-bd dg-bd-bl" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="-2.5,-4.5 4.5,0 -2.5,4.5"/></g></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span><span class="fig-item"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true" focusable="false" style="vertical-align:-1px"><line x1="1" y1="5" x2="21" y2="5" class="dg-line dg-dash"/></svg> 点線の矢印(使われない・切り替え前・補足)</span></p>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/><g class="dg-bd dg-bd-ac" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="0,-6 1.8,-2 6,-1.8 2.8,1 3.7,5.5 0,3.2 -3.7,5.5 -2.8,1 -6,-1.8 -1.8,-2"/></g></svg> <span data-i18n="legend.accent">説明の中心</span></span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/><g class="dg-bd dg-bd-ok" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><path d="M-4,0.5 L-1,3.5 L4.5,-3.5"/></g></svg> <span data-i18n="legend.ok">成功・推奨・正常</span></span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/><g class="dg-bd dg-bd-bl" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="-2.5,-4.5 4.5,0 -2.5,4.5"/></g></svg> <span data-i18n="legend.blue">利用者・外部・送信元</span></span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> <span data-i18n="legend.box">その他の構成要素</span></span><span class="fig-item"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true" focusable="false" style="vertical-align:-1px"><line x1="1" y1="5" x2="21" y2="5" class="dg-line dg-dash"/></svg> <span data-i18n="legend.dash">点線の矢印(使われない・切り替え前・補足)</span></span></p>
 </div>
 
 <div class="feature" id="f-run">
@@ -327,7 +328,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </div>
 <figcaption>図4 Patch Managerの構成要素。メンテナンスウィンドウで指定した日時に、パッチベースライン(どのパッチを当てるか)とパッチグループ(どのノードに当てるか)に従って、Run Commandがパッチを適用する。</figcaption>
 </figure>
-<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/><g class="dg-bd dg-bd-ac" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="0,-6 1.8,-2 6,-1.8 2.8,1 3.7,5.5 0,3.2 -3.7,5.5 -2.8,1 -6,-1.8 -1.8,-2"/></g></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/><g class="dg-bd dg-bd-ok" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><path d="M-4,0.5 L-1,3.5 L4.5,-3.5"/></g></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/><g class="dg-bd dg-bd-bl" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="-2.5,-4.5 4.5,0 -2.5,4.5"/></g></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span><span class="fig-item"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true" focusable="false" style="vertical-align:-1px"><line x1="1" y1="5" x2="21" y2="5" class="dg-line dg-dash"/></svg> 点線の矢印(使われない・切り替え前・補足)</span></p>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/><g class="dg-bd dg-bd-ac" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="0,-6 1.8,-2 6,-1.8 2.8,1 3.7,5.5 0,3.2 -3.7,5.5 -2.8,1 -6,-1.8 -1.8,-2"/></g></svg> <span data-i18n="legend.accent">説明の中心</span></span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/><g class="dg-bd dg-bd-ok" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><path d="M-4,0.5 L-1,3.5 L4.5,-3.5"/></g></svg> <span data-i18n="legend.ok">成功・推奨・正常</span></span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/><g class="dg-bd dg-bd-bl" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="-2.5,-4.5 4.5,0 -2.5,4.5"/></g></svg> <span data-i18n="legend.blue">利用者・外部・送信元</span></span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> <span data-i18n="legend.box">その他の構成要素</span></span><span class="fig-item"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true" focusable="false" style="vertical-align:-1px"><line x1="1" y1="5" x2="21" y2="5" class="dg-line dg-dash"/></svg> <span data-i18n="legend.dash">点線の矢印(使われない・切り替え前・補足)</span></span></p>
 </div>
 
 <div class="feature" id="f-inventory">
@@ -427,7 +428,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </div>
 <figcaption>図5 Automationの使われ方。Configのルール違反やEventBridgeのイベントをきっかけにランブックを実行し、AWSのAPIでリソースを修正する。必要に応じて途中で承認を挟める。</figcaption>
 </figure>
-<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/><g class="dg-bd dg-bd-ac" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="0,-6 1.8,-2 6,-1.8 2.8,1 3.7,5.5 0,3.2 -3.7,5.5 -2.8,1 -6,-1.8 -1.8,-2"/></g></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/><g class="dg-bd dg-bd-ok" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><path d="M-4,0.5 L-1,3.5 L4.5,-3.5"/></g></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/><g class="dg-bd dg-bd-bl" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="-2.5,-4.5 4.5,0 -2.5,4.5"/></g></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span><span class="fig-item"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true" focusable="false" style="vertical-align:-1px"><line x1="1" y1="5" x2="21" y2="5" class="dg-line dg-dash"/></svg> 点線の矢印(使われない・切り替え前・補足)</span></p>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/><g class="dg-bd dg-bd-ac" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="0,-6 1.8,-2 6,-1.8 2.8,1 3.7,5.5 0,3.2 -3.7,5.5 -2.8,1 -6,-1.8 -1.8,-2"/></g></svg> <span data-i18n="legend.accent">説明の中心</span></span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/><g class="dg-bd dg-bd-ok" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><path d="M-4,0.5 L-1,3.5 L4.5,-3.5"/></g></svg> <span data-i18n="legend.ok">成功・推奨・正常</span></span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/><g class="dg-bd dg-bd-bl" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="-2.5,-4.5 4.5,0 -2.5,4.5"/></g></svg> <span data-i18n="legend.blue">利用者・外部・送信元</span></span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> <span data-i18n="legend.box">その他の構成要素</span></span><span class="fig-item"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true" focusable="false" style="vertical-align:-1px"><line x1="1" y1="5" x2="21" y2="5" class="dg-line dg-dash"/></svg> <span data-i18n="legend.dash">点線の矢印(使われない・切り替え前・補足)</span></span></p>
 </div>
 
 <div class="feature" id="f-mw">
@@ -530,7 +531,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </div>
 <figcaption>図6 AppConfigによる設定変更の段階デプロイ。検証した設定を一部のクライアントから配り、CloudWatchアラームで異常を検知したら自動でロールバックする。</figcaption>
 </figure>
-<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/><g class="dg-bd dg-bd-ac" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="0,-6 1.8,-2 6,-1.8 2.8,1 3.7,5.5 0,3.2 -3.7,5.5 -2.8,1 -6,-1.8 -1.8,-2"/></g></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/><g class="dg-bd dg-bd-ok" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><path d="M-4,0.5 L-1,3.5 L4.5,-3.5"/></g></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ng"/><g class="dg-bd dg-bd-ng" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><path d="M-3.5,-3.5 L3.5,3.5 M3.5,-3.5 L-3.5,3.5"/></g></svg> 失敗・非推奨・障害</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/><g class="dg-bd dg-bd-bl" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="-2.5,-4.5 4.5,0 -2.5,4.5"/></g></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/><g class="dg-bd dg-bd-ac" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="0,-6 1.8,-2 6,-1.8 2.8,1 3.7,5.5 0,3.2 -3.7,5.5 -2.8,1 -6,-1.8 -1.8,-2"/></g></svg> <span data-i18n="legend.accent">説明の中心</span></span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/><g class="dg-bd dg-bd-ok" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><path d="M-4,0.5 L-1,3.5 L4.5,-3.5"/></g></svg> <span data-i18n="legend.ok">成功・推奨・正常</span></span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ng"/><g class="dg-bd dg-bd-ng" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><path d="M-3.5,-3.5 L3.5,3.5 M3.5,-3.5 L-3.5,3.5"/></g></svg> <span data-i18n="legend.ng">失敗・非推奨・障害</span></span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/><g class="dg-bd dg-bd-bl" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="-2.5,-4.5 4.5,0 -2.5,4.5"/></g></svg> <span data-i18n="legend.blue">利用者・外部・送信元</span></span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> <span data-i18n="legend.box">その他の構成要素</span></span></p>
 </div>
 
 <h3 id="c2-7">運用管理の機能<a class="anchor" href="#c2-7" aria-label="この見出しへのリンク">#</a></h3>
@@ -613,7 +614,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </ul>
 </section>
 <section class="chapter backlinks">
-<h2 id="c8">このサービスが登場する運用シナリオ<a class="anchor" href="#c8" aria-label="この見出しへのリンク">#</a></h2>
+<h2 data-i18n="bl.services" id="c8">このサービスが登場する運用シナリオ<a class="anchor" href="#c8" aria-label="この見出しへのリンク">#</a></h2>
 <ul class="backlink-list">
 <li><a href="../usecases/ec2-memory-monitoring.html"><span class="title">EC2のメモリ・ディスク使用率を監視する</span></a></li>
 <li><a href="../usecases/ec2-auto-recovery.html"><span class="title">EC2の障害を検知して自動で復旧する</span></a></li>
@@ -631,9 +632,9 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </section>
 
 <section class="chapter graph-chapter">
-<h2>このページのつながり</h2>
+<h2 data-i18n="graph.title">このページのつながり</h2>
 <details class="graph">
-<summary>つながり図を開く(リンク先 15件・リンク元 29件)</summary>
+<summary data-i18n="graph.summary" data-i18n-o="15" data-i18n-i="29">つながり図を開く(リンク先 15件・リンク元 29件)</summary>
 <figure class="figure">
 <div class="fig-scroll">
 <svg viewBox="0 0 784 906" style="max-width:784px;min-width:600px" role="img" aria-label="AWS Systems Managerとリンクでつながるページの図"><defs><marker id="gr-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
@@ -735,9 +736,9 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </details>
 </section>
 <nav class="pager">
-  <a class="prev" href="well-architected-tool.html"><span class="label">← 前へ</span>AWS Well-Architected Tool</a>
-  <a class="toc" href="index.html">目次へ戻る</a>
-  <a class="next" href="cloudformation.html"><span class="label">次へ →</span>AWS CloudFormation</a>
+  <a class="prev" href="well-architected-tool.html"><span class="label"><span data-i18n="pager.prev">← 前へ</span></span><span>AWS Well-Architected Tool</span></a>
+  <a class="toc" href="index.html" data-i18n="pager.toc">目次へ戻る</a>
+  <a class="next" href="cloudformation.html"><span class="label"><span data-i18n="pager.next">次へ →</span></span><span>AWS CloudFormation</span></a>
 </nav>
 </main>
 <a class="to-top" href="#top" aria-label="ページの先頭へ">↑</a>

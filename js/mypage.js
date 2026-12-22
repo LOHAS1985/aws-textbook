@@ -4,6 +4,9 @@
 (function () {
   var root = document.getElementById("my-root");
   if (!root) return;
+  // 表示言語(日本語/English)の文言は site.js の辞書(window.AWSB_I18N)から引く
+  var T = (window.AWSB_I18N && window.AWSB_I18N.t) || function (k) { return k; };
+  var EN = !!window.AWSB_I18N && window.AWSB_I18N.lang === "en";
   var BM_KEY = "aws-textbook-bookmarks", NOTE_KEY = "aws-textbook-notes", TN_KEY = "aws-textbook-textnotes";
   var FORMAT = "aws-textbook-my";  // 書き出しファイルの印
   var MAX_TEXT = 20000;
@@ -74,9 +77,9 @@
   function bookmarkSection() {
     var list = bookmarks();
     var sec = el("section", "my-section");
-    sec.appendChild(listHead("しおり", list.length));
+    sec.appendChild(listHead(T("my.bm.h"), list.length));
     if (!list.length) {
-      sec.appendChild(el("p", "my-empty", "しおりはまだありません。各ページの「☆ しおり」ボタンで追加できます。"));
+      sec.appendChild(el("p", "my-empty", T("my.bm.empty")));
       return sec;
     }
     var ul = el("ul", "my-list");
@@ -87,13 +90,13 @@
       a.href = b.url;
       li.appendChild(a);
       if (typeof b.lead === "string" && b.lead) li.appendChild(el("p", "my-lead", b.lead));
-      var del = el("button", "my-del", "削除");
+      var del = el("button", "my-del", T("common.delete"));
       del.type = "button";
-      del.setAttribute("aria-label", title + "のしおりを削除");
+      del.setAttribute("aria-label", T("my.bm.del.aria", { t: title }));
       del.addEventListener("click", function () {
         writeJSON(BM_KEY, bookmarks().filter(function (x) { return x.url !== b.url; }));
         changed();
-        render("しおりを削除しました");
+        render(T("my.bm.deleted"));
       });
       li.appendChild(del);
       ul.appendChild(li);
@@ -107,9 +110,9 @@
     var all = validNotes();
     var keys = Object.keys(all).sort();
     var sec = el("section", "my-section");
-    sec.appendChild(listHead("学習メモ", keys.length));
+    sec.appendChild(listHead(T("my.note.h"), keys.length));
     if (!keys.length) {
-      sec.appendChild(el("p", "my-empty", "メモはまだありません。各ページの「✎ メモ」ボタンで書けます。"));
+      sec.appendChild(el("p", "my-empty", T("my.note.empty")));
       return sec;
     }
     var ul = el("ul", "my-list");
@@ -121,15 +124,15 @@
       a.href = k;
       li.appendChild(a);
       li.appendChild(el("p", "my-note-text", n.text.slice(0, MAX_TEXT)));
-      var del = el("button", "my-del", "削除");
+      var del = el("button", "my-del", T("common.delete"));
       del.type = "button";
-      del.setAttribute("aria-label", title + "のメモを削除");
+      del.setAttribute("aria-label", T("my.note.del.aria", { t: title }));
       del.addEventListener("click", function () {
         var rest = validNotes();
         delete rest[k];
         writeJSON(NOTE_KEY, rest);
         changed();
-        render("メモを削除しました");
+        render(T("my.note.deleted"));
       });
       li.appendChild(del);
       ul.appendChild(li);
@@ -147,20 +150,20 @@
     var all = textNotes();
     var keys = Object.keys(all).sort();
     var sec = el("section", "my-section");
-    sec.appendChild(listHead("文章メモ", textNoteCount(all)));
+    sec.appendChild(listHead(T("my.tn.h"), textNoteCount(all)));
     if (!keys.length) {
-      sec.appendChild(el("p", "my-empty", "文章メモはまだありません。本文の文章を選ぶと出るバーの「メモ」で付けられます。"));
+      sec.appendChild(el("p", "my-empty", T("my.tn.empty")));
       return sec;
     }
-    var wipe = el("button", "my-btn my-wipe", "文章メモをすべて消す");
+    var wipe = el("button", "my-btn my-wipe", T("my.tn.wipe"));
     wipe.type = "button";
     wipe.addEventListener("click", function () {
       var n = textNoteCount(textNotes());
-      if (!window.confirm("すべてのページの文章メモ(" + n + "件)を消します。元に戻せません。よろしいですか?")) return;
+      if (!window.confirm(T("prefs.tn.confirm", { n: n }))) return;
       try { localStorage.removeItem(TN_KEY); } catch (e) {}
       changed();
       window.dispatchEvent(new Event("aws-textbook-textnotes-changed"));
-      render("文章メモをすべて消しました");
+      render(T("my.tn.wiped"));
     });
     sec.appendChild(wipe);
     keys.forEach(function (k) {
@@ -178,9 +181,9 @@
         q.href = k + (typeof r.h === "string" && r.h ? "#" + encodeURIComponent(r.h) : "");
         li.appendChild(q);
         li.appendChild(el("p", "my-note-text", r.x.slice(0, MAX_TEXT)));
-        var del = el("button", "my-del", "削除");
+        var del = el("button", "my-del", T("common.delete"));
         del.type = "button";
-        del.setAttribute("aria-label", title + "の文章メモを削除");
+        del.setAttribute("aria-label", T("my.tn.del.aria", { t: title }));
         del.addEventListener("click", function () {
           var cur = readJSON(TN_KEY, {});
           if (!cur || typeof cur !== "object" || Array.isArray(cur)) cur = {};
@@ -192,7 +195,7 @@
           writeJSON(TN_KEY, cur);
           changed();
           window.dispatchEvent(new Event("aws-textbook-textnotes-changed"));
-          render("文章メモを削除しました");
+          render(T("my.tn.deleted"));
         });
         li.appendChild(del);
         ul.appendChild(li);
@@ -232,11 +235,10 @@
   // ---- 書き出し・読み込み ----
   function dataSection() {
     var sec = el("section", "my-section");
-    sec.appendChild(el("h2", "", "書き出し・読み込み"));
-    sec.appendChild(el("p", "my-empty",
-      "しおり・メモ・文章メモは、この端末のブラウザにだけ保存されています。機種変更や閲覧データの削除の前に書き出しておくと、読み込みで戻せます。"));
+    sec.appendChild(el("h2", "", T("my.data.h")));
+    sec.appendChild(el("p", "my-empty", T("my.data.p")));
 
-    var exp = el("button", "my-btn", "書き出す(JSON)");
+    var exp = el("button", "my-btn", T("my.export"));
     exp.type = "button";
     exp.addEventListener("click", function () {
       var data = {
@@ -256,19 +258,19 @@
       a.click();
       a.remove();
       setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-      msg("書き出しました");
+      msg(T("my.exported"));
     });
     sec.appendChild(exp);
 
-    var txt = el("button", "my-btn", "メモを書き出す(テキスト)");
+    var txt = el("button", "my-btn", T("my.export.txt"));
     txt.type = "button";
     txt.addEventListener("click", function () {
       download("aws-textbook-memo-" + new Date().toISOString().slice(0, 10) + ".txt", allMemoText(), "text/plain;charset=utf-8");
-      msg("メモをテキストで書き出しました");
+      msg(T("my.exported.txt"));
     });
     sec.appendChild(txt);
 
-    var label = el("label", "my-file-label", "読み込む(書き出したJSONを選ぶ)");
+    var label = el("label", "my-file-label", T("my.import"));
     label.setAttribute("for", "my-import");
     var input = el("input");
     input.type = "file";
@@ -277,10 +279,10 @@
     input.addEventListener("change", function () {
       var file = input.files && input.files[0];
       if (!file) return;
-      if (file.size > 2000000) { msg("ファイルが大きすぎます(2MBまで)"); input.value = ""; return; }
+      if (file.size > 2000000) { msg(T("my.err.big")); input.value = ""; return; }
       var reader = new FileReader();
       reader.onload = function () { importText(String(reader.result)); input.value = ""; };
-      reader.onerror = function () { msg("ファイルを読めませんでした"); input.value = ""; };
+      reader.onerror = function () { msg(T("my.err.read")); input.value = ""; };
       reader.readAsText(file);
     });
     sec.appendChild(label);
@@ -291,9 +293,9 @@
   // 読み込みは、同じページのしおり・メモが既にあれば残す(上書きしない)
   function importText(text) {
     var data;
-    try { data = JSON.parse(text); } catch (e) { msg("JSON として読めませんでした"); return; }
+    try { data = JSON.parse(text); } catch (e) { msg(T("my.err.json")); return; }
     if (!data || typeof data !== "object" || data.format !== FORMAT) {
-      msg("このサイトで書き出したファイルではありません");
+      msg(T("my.err.fmt"));
       return;
     }
     var added = 0, addedNotes = 0;
@@ -347,13 +349,13 @@
     writeJSON(TN_KEY, tnAll);
     changed();
     window.dispatchEvent(new Event("aws-textbook-textnotes-changed"));
-    render("しおり" + added + "件、メモ" + addedNotes + "件、文章メモ" + addedText + "件を読み込みました");
+    render(T("my.imported", { a: added, b: addedNotes, c: addedText }));
   }
 
   // 一覧を描き直す(削除や読み込みのあと)。見出しにフォーカスを戻す
   function render(message) {
     root.textContent = "";
-    root.appendChild(el("p", "my-empty", "しおり・メモ・文章メモは、この端末のブラウザにだけ保存されています。"));
+    root.appendChild(el("p", "my-empty", T("my.intro")));
     status = el("p", "my-status");
     status.setAttribute("role", "status");
     root.appendChild(status);

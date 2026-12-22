@@ -16,6 +16,9 @@
 //   要件ごとに「満たした」「満たさなかった」を分けて示す。付けていない問いは要件に数えない
 // 選択肢・部品は表示のたびに並べ替える。結果は閲覧者のブラウザ(localStorage)にだけ保存する。
 (function () {
+  // 表示言語(日本語/English)の文言は site.js の辞書(window.AWSB_I18N)から引く
+  var T = (window.AWSB_I18N && window.AWSB_I18N.t) || function (k) { return k; };
+  var EN = !!window.AWSB_I18N && window.AWSB_I18N.lang === "en";
   var KEY = "aws-textbook-ex:", FREE_KEY = "aws-textbook-free:";
   var SVGNS = "http://www.w3.org/2000/svg";
 
@@ -63,12 +66,12 @@
       var r = store(KEY + slug), f = store(FREE_KEY + slug);
       if (r) {
         var b = el("span", "ex-badge" + (r.score === r.total ? " ex-badge-ok" : ""));
-        b.textContent = "穴埋め " + r.score + "/" + r.total;
+        b.textContent = T("sim.badge.fill", { s: r.score, t: r.total });
         name.appendChild(b);
       }
       if (f && f.ok) {
         var c = el("span", "ex-badge ex-badge-ok");
-        c.textContent = "自由構成 ✓";
+        c.textContent = T("sim.badge.free");
         name.appendChild(c);
       }
     }
@@ -100,7 +103,7 @@
     box.hidden = !mapped;
     if (!mapped) return;
     var nums = Object.keys(state).map(Number).sort(function (a, b) { return a - b; });
-    var groups = [["満たした要件", true, "ok"], ["満たさなかった要件", false, "ng"]];
+    var groups = [[T("sim.req.ok"), true, "ok"], [T("sim.req.ng"), false, "ng"]];
     groups.forEach(function (g) {
       var list = nums.filter(function (n) { return state[n] === g[1]; });
       if (!list.length) return;
@@ -164,9 +167,9 @@
     }
 
     var bar = el("div", "ex-actions",
-      '<button type="button" class="ex-check">答え合わせ</button>'
-      + '<button type="button" class="ex-reset" hidden>もう一度解く</button>'
-      + '<button type="button" class="ex-to-read ex-sub" hidden>解説を読む</button>'
+      '<button type="button" class="ex-check">' + T("sim.check") + '</button>'
+      + '<button type="button" class="ex-reset" hidden>' + T("sim.reset") + '</button>'
+      + '<button type="button" class="ex-to-read ex-sub" hidden>' + T("sim.toread") + '</button>'
       + '<p class="ex-result" role="status"></p>');
     bar.querySelector(".ex-to-read").addEventListener("click", toRead);
     var reqBox = el("div", "ex-reqs");
@@ -175,7 +178,7 @@
     items[items.length - 1].parentNode.insertBefore(bar, items[items.length - 1].nextSibling);
     var result = bar.querySelector(".ex-result");
     var prev = store(KEY + slug);
-    if (prev) result.textContent = "前回:" + prev.total + "問中" + prev.score + "問正解(" + prev.date + ")";
+    if (prev) result.textContent = T("sim.prev", { t: prev.total, s: prev.score, d: prev.date });
 
     function choiceHtml(li) {
       var label = li.querySelector("label").cloneNode(true);
@@ -202,7 +205,7 @@
           fb += chosenLi
             ? '<p><span class="ex-mark ng">×</span>' + choiceHtml(chosenLi) + ":"
               + chosenLi.querySelector(".ex-why").innerHTML + "</p>"
-            : '<p><span class="ex-mark ng">×</span>未回答</p>';
+            : '<p><span class="ex-mark ng">×</span>' + T("sim.noanswer") + '</p>';
         }
         fb += '<p><span class="ex-mark ok">○</span>' + choiceHtml(answer) + ":"
           + answer.querySelector(".ex-why").innerHTML + "</p>";
@@ -211,8 +214,8 @@
       }
       showRequirements(items, reqBox);
       store(KEY + slug, { score: score, total: items.length, date: today() });
-      result.textContent = items.length + "問中" + score + "問正解"
-        + (score === items.length ? "。「解説を読む」で、構成全体の考え方も確かめましょう。" : "。各問の下の解説で、正解との違いを確かめましょう。");
+      result.textContent = T("sim.result", { t: items.length, s: score })
+        + (score === items.length ? T("sim.result.all") : T("sim.result.some"));
       this.hidden = true;
       bar.querySelector(".ex-reset").hidden = false;
       bar.querySelector(".ex-to-read").hidden = false;
@@ -248,21 +251,21 @@
     var byId = {};
     graph.nodes.forEach(function (n) { byId[n.id] = n; });
 
-    box.innerHTML = '<p class="ex-free-help">要件を満たすように、下の部品から必要なものだけを置き、'
-      + '<strong>2つを順にタップすると矢印でつながります</strong>(同じ2つをもう一度で解除)。部品はドラッグで動かせます。</p>'
+    box.innerHTML = '<p class="ex-free-help">' + T("sim.free.a")
+      + '<strong>' + T("sim.free.b") + '</strong>' + T("sim.free.c") + '</p>'
       + '<div class="ex-palette"></div>'
       + '<div class="fig-scroll ex-canvas-wrap"></div>'
-      + '<div class="ex-actions"><button type="button" class="ex-judge">判定する</button>'
-      + '<button type="button" class="ex-del ex-sub">選んだ部品を外す</button>'
-      + '<button type="button" class="ex-clear ex-sub">すべて消す</button>'
-      + '<button type="button" class="ex-show ex-sub">正解を表示</button>'
-      + '<button type="button" class="ex-to-read ex-sub" hidden>解説を読む</button></div>'
+      + '<div class="ex-actions"><button type="button" class="ex-judge">' + T("sim.judge") + '</button>'
+      + '<button type="button" class="ex-del ex-sub">' + T("sim.del") + '</button>'
+      + '<button type="button" class="ex-clear ex-sub">' + T("sim.clear") + '</button>'
+      + '<button type="button" class="ex-show ex-sub">' + T("sim.show") + '</button>'
+      + '<button type="button" class="ex-to-read ex-sub" hidden>' + T("sim.toread") + '</button></div>'
       + '<ul class="ex-free-result" role="status"></ul>';
     var readBtn = box.querySelector(".ex-to-read");
     readBtn.addEventListener("click", toRead);
     var palette = box.querySelector(".ex-palette");
     var canvas = svg("svg", { "class": "ex-canvas", viewBox: "0 0 " + W + " " + H,
-      style: "max-width:" + W + "px;min-width:" + Math.min(W, 480) + "px", role: "img", "aria-label": "自由構成の作業エリア" });
+      style: "max-width:" + W + "px;min-width:" + Math.min(W, 480) + "px", role: "img", "aria-label": T("sim.canvas.aria") });
     var defs = svg("defs", {});
     var marker = svg("marker", { id: "exfree-head", viewBox: "0 0 10 10", refX: 9, refY: 5,
       markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" });
@@ -417,7 +420,7 @@
       });
       graph.edges.forEach(function (e) { links.push({ a: made[e[0]], b: made[e[1]], dash: e[2] }); });
       drawLinks();
-      resultList.innerHTML = '<li>正解の構成です(点線は補足的なつながり)。「すべて消す」で、もう一度組み立てられます。</li>';
+      resultList.innerHTML = '<li>' + T("sim.shown") + '</li>';
       readBtn.hidden = false;
     });
 
@@ -430,10 +433,10 @@
         n.rect.setAttribute("class", need[n.label] ? "dg-ok" : "dg-ng");
       });
       graph.nodes.forEach(function (n) {
-        if (!have[n.label]) { ok = false; out.push(["ng", "「" + n.label + "」が足りません"]); }
+        if (!have[n.label]) { ok = false; out.push(["ng", T("sim.missing", { l: n.label })]); }
       });
       placed.forEach(function (n) {
-        if (!need[n.label]) { ok = false; out.push(["ng", "「" + n.label + "」はこの要件では使いません"]); }
+        if (!need[n.label]) { ok = false; out.push(["ng", T("sim.extra", { l: n.label })]); }
       });
       var userLinks = {};
       links.forEach(function (l) { userLinks[l.a.label + "→" + l.b.label] = true; });
@@ -446,17 +449,17 @@
         if (userLinks[a + "→" + b] || (e[3] && userLinks[b + "→" + a])) return;
         ok = false;
         out.push(["ng", userLinks[b + "→" + a]
-          ? "「" + a + "」と「" + b + "」の矢印の向きが逆です"
-          : "「" + a + "」から「" + b + "」へのつながりが足りません"]);
+          ? T("sim.rev", { a: a, b: b })
+          : T("sim.nolink", { a: a, b: b })]);
       });
       links.forEach(function (l) {
         var k = l.a.label + "→" + l.b.label;
         if (known[k] || known[l.b.label + "→" + l.a.label]) return;
         if (!need[l.a.label] || !need[l.b.label]) return;  // 不要な部品のつながりは、部品の指摘だけにする
         ok = false;
-        out.push(["ng", "「" + l.a.label + "」から「" + l.b.label + "」へのつながりは不要です"]);
+        out.push(["ng", T("sim.xlink", { a: l.a.label, b: l.b.label })]);
       });
-      if (ok) out.push(["ok", "正解です。部品もつながりも、要件を満たしています。"]);
+      if (ok) out.push(["ok", T("sim.correct")]);
       resultList.innerHTML = out.map(function (o) {
         return '<li class="' + o[0] + '"><span class="ex-mark ' + o[0] + '">' + (o[0] === "ok" ? "○" : "×") + "</span>" + o[1] + "</li>";
       }).join("");
@@ -488,15 +491,15 @@
   var graph = graphEl ? JSON.parse(graphEl.textContent) : null;
   var free = el("div", "ex-free");
   var panels = [];
-  if (graph) panels.push(["自由に組み立てる", free]);
-  panels.push(["穴埋めで解く", fill]);
-  panels.push(["解説を読む", null]);
+  if (graph) panels.push([T("sim.tab.free"), free]);
+  panels.push([T("sim.tab.fill"), fill]);
+  panels.push([T("sim.tab.read"), null]);
   var READ = panels.length - 1;
   var tabs = el("div", "ex-tabs", panels.map(function (p) {
     return '<button type="button" class="ex-tab">' + p[0] + "</button>";
   }).join(""));
   tabs.setAttribute("role", "group");
-  tabs.setAttribute("aria-label", "学び方");
+  tabs.setAttribute("aria-label", T("sim.tabs.aria"));
   section.insertBefore(tabs, fill);
   if (graph) section.appendChild(free);
   var built = false;

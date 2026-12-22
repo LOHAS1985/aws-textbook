@@ -82,6 +82,7 @@
       Array.prototype.slice.call(src.childNodes).forEach(function (n) {
         box.appendChild(document.importNode(n, true));
       });
+      if (window.AWSB_I18N && window.AWSB_I18N.apply) window.AWSB_I18N.apply(box);  // 読み込んだ本文の中の表示言語の切り替えも反映する
     }).catch(function () {
       // 読み込めなかったときは、元のページへのリンクを出す(noscript と同じ案内)
       while (box.firstChild) box.removeChild(box.firstChild);
@@ -89,10 +90,11 @@
       p.className = "booklet-help";
       var a = document.createElement("a");
       a.href = box.getAttribute("data-src");
-      a.textContent = "元のページ";
-      p.appendChild(document.createTextNode("本文を読み込めませんでした。"));
+      var T = (window.AWSB_I18N && window.AWSB_I18N.t) || function (k) { return k; };
+      a.textContent = T("ref.orig");
+      p.appendChild(document.createTextNode(T("ref.fail")));
       p.appendChild(a);
-      p.appendChild(document.createTextNode("で読めます。"));
+      p.appendChild(document.createTextNode(T("ref.tail")));
       box.appendChild(p);
     });
   }
