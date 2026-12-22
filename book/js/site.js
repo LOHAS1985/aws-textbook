@@ -29,6 +29,7 @@
 // ・下部ナビゲーション:スマホ幅(720px以下)だけ、画面の下に固定のバー(前へ・目次・検索・表示設定・次へ)を出す(setupBottomNav。独立した機能)。
 //   下にスクロールすると隠れ、上にスクロールすると出る。入力欄にフォーカス中・文章の選択中・運用シナリオの構成演習が見えている間は隠す。
 //   表示設定の「下部ナビゲーション」でオフにできる(prefs.bnav = "off")。CSS は style.css 末尾のブロックと CSS 変数 --bottom-nav-h
+// ・表示言語(日本語/English):表示設定の「表示言語」。UI の文言は辞書 I18N で一元管理し、T() と data-i18n・data-en で切り替える(下の「表示言語」ブロックを参照)。
 // JavaScript が動かない環境では、どのボタンも表示されない(ページはそのまま読める)。
 (function () {
   var PREFS = "aws-textbook-prefs";
@@ -49,6 +50,556 @@
     if (cls) e.className = cls;
     if (html !== undefined) e.innerHTML = html;
     return e;
+  }
+
+  // ---- 表示言語(日本語/English)。独立したブロック(辞書 I18N・T()・applyLang) ----
+  // 表示設定の「表示言語」(prefs.lang = "en" のとき English。既定は日本語。ブラウザの言語が英語でも自動では切り替えない)。
+  // ・UI の文言は、この辞書 I18N(キー→[日本語, English])で一元管理する。JavaScript が作る文言は T(キー, {値}) で引く({値} は文言の {名前} に入る)
+  // ・build.py が出す静的な文言は、要素の data-i18n="キー"(値は data-i18n-名前、属性は data-i18n-attr="属性:キー;…")で切り替える。
+  //   サービス・用語の英語名と日付は、辞書ではなく data-en="English" に持つ。日本語のときは何もしない(HTML のまま)。JavaScript が動かなければ日本語のまま
+  // ・html の lang・data-lang を表示言語に合わせる(描画前の反映は build.py の head のスクリプト)。本文は日本語のままなので、英語表示のときは本文の要素に lang="ja" を付ける
+  // ・言語を切り替えると、JavaScript が作る部品をすべて組み直すためページを読み込み直す(表示設定のパネルは開いたまま)
+  // ・window.AWSB_I18N = { lang, t(キー, 値) } を他のスクリプト(sim.js・quiz.js・mypage.js・reference.js)も使う。
+  //   読み上げ(Web Speech)の lang は、本文が日本語のままなので ja-JP のまま。本文を英語表記にする機能(用語の日英切り替え)を作るときは、lang を見て切り替える
+  var LANG = prefs.lang === "en" ? "en" : "ja";
+  var I18N = {
+    // -- 共通 --
+    "common.on": ["オン", "On"],
+    "common.off": ["オフ", "Off"],
+    "common.standard": ["標準", "Standard"],
+    "common.default": ["既定", "Default"],
+    "common.auto": ["自動", "Auto"],
+    "common.close": ["閉じる", "Close"],
+    "common.edit": ["編集", "Edit"],
+    "common.delete": ["削除", "Delete"],
+    "common.save": ["保存", "Save"],
+    "common.cancel": ["キャンセル", "Cancel"],
+    "common.show": ["表示", "Show"],
+    "common.hide": ["隠す", "Hide"],
+    "common.back": ["戻る", "Back"],
+    // -- 静的な文言(build.py が data-i18n で付ける) --
+    "site.title": ["AWS教科書", "AWS Textbook"],
+    "nav.services": ["サービス", "Services"],
+    "nav.terms": ["用語", "Terms"],
+    "nav.usecases": ["運用シナリオ", "Scenarios"],
+    "nav.news": ["ニュース", "News"],
+    "nav.exams": ["AWS認定資格", "Certifications"],
+    "nav.links": ["公式リンク", "Links"],
+    "col.services": ["サービス", "Services"],
+    "col.terms": ["用語", "Terms"],
+    "col.usecases": ["運用シナリオ", "Operations scenarios"],
+    "col.news": ["ニュース", "News"],
+    "col.exams": ["AWS認定資格", "AWS Certifications"],
+    "col.links": ["公式リンク", "Official links"],
+    "col.questions": ["問題集", "Practice questions"],
+    "pager.prev": ["← 前へ", "← Previous"],
+    "pager.next": ["次へ →", "Next →"],
+    "pager.toc": ["目次へ戻る", "Back to contents"],
+    "refpager.prev": ["← 前の項目", "← Previous topic"],
+    "refpager.next": ["次の項目 →", "Next topic →"],
+    "refpager.toc": ["ロードマップへ戻る", "Back to the roadmap"],
+    "news.of": ["のAWSニュース", " AWS news"],
+    "meta.read": ["読む時間の目安:約{n}分", "Reading time: about {n} min"],
+    "meta.updated": ["最終更新:", "Last updated: "],
+    "meta.verified": ["内容の確認:{d}", "Content verified: {d}"],
+    "toc.aria": ["ページ内目次", "Contents of this page"],
+    "toc.summary": ["このページの内容({n}項目)", "In this page ({n} sections)"],
+    "a11y.anchor": ["この見出しへのリンク", "Link to this heading"],
+    "a11y.top": ["ページの先頭へ", "Back to top"],
+    "list.booklet": ["まとめて印刷・PDFに保存(全{n}ページを1つに)", "Print or save as PDF all at once ({n} pages in one)"],
+    "list.soon": ["準備中です。", "Coming soon."],
+    "list.none": ["該当するページがありません。", "No matching pages."],
+    "list.hits": ["{a} / {b}件", "{a} / {b} results"],
+    "list.filter": ["絞り込み", "Filter"],
+    "search.services": ["サービス名・キーワードで絞り込み(例: VPN、ログ、コンテナ)", "Filter by service name or keyword (e.g. VPN, logs)"],
+    "search.terms": ["用語・キーワードで絞り込み(例: IP、暗号化、DNS)", "Filter by term or keyword (e.g. IP, DNS)"],
+    "search.usecases": ["やりたいこと・サービス名で絞り込み(例: バックアップ、パッチ)", "Filter by goal or service (e.g. backup)"],
+    "search.news": ["サービス名・キーワードで絞り込み(例: Lambda、料金、東京リージョン)", "Filter by service or keyword (e.g. Lambda)"],
+    "uc.domain": ["分野{n}", "Domain {n}"],
+    "top.search": ["全ページを検索(例: ロードバランサー、IMDSv2、DR)", "Search all pages (e.g. IMDSv2, DR)"],
+    "top.search.aria": ["全ページを検索", "Search all pages"],
+    "top.kinds": ["種類で絞り込み", "Filter by type"],
+    "kind.all": ["すべて", "All"],
+    "kind.services": ["サービス", "Services"],
+    "kind.terms": ["用語", "Terms"],
+    "kind.usecases": ["運用シナリオ", "Scenarios"],
+    "kind.news": ["ニュース", "News"],
+    "kind.exams": ["AWS認定資格・問題集", "Certifications and questions"],
+    "top.common": ["AWS共通", "Common to AWS"],
+    "top.exams": ["AWS認定資格", "AWS Certifications"],
+    "top.pages": ["ページ", "pages"],
+    "top.soon": ["準備中", "Coming soon"],
+    "top.studyby": ["資格ごとの学習", "Study by certification"],
+    "top.certs": ["資格", "certifications"],
+    "top.recent": ["最近更新したページ", "Recently updated pages"],
+    "sr.title": ["タイトル", "Title"],
+    "sr.en": ["英語名", "English name"],
+    "sr.uses": ["関連サービス", "Related services"],
+    "sr.heading": ["小見出し", "Subheading"],
+    "sr.term": ["用語", "Term"],
+    "sr.lead": ["説明", "Description"],
+    "sr.category": ["カテゴリ", "Category"],
+    "sr.other": ["その他", "Other"],
+    "sr.body": ["本文", "Body"],
+    "sr.syn": ["言い換え「{a}→{b}」・", "Synonym “{a} → {b}” · "],
+    "sr.quote": ["「{t}」", " “{t}”"],
+    "sr.phrase": ["句「{p}」({f})", "Phrase “{p}” ({f})"],
+    "sr.hits": ["{n}件", "{n} results"],
+    "sr.first30": ["(先頭30件を表示)", " (showing the first 30)"],
+    "sr.why": ["根拠: ", "Match: "],
+    "booklet.print": ["印刷・PDFに保存", "Print / save as PDF"],
+    "booklet.toc": ["目次", "Contents"],
+    "booklet.toc.aria": ["冊子の目次", "Booklet contents"],
+    "links.service": ["サービス", "Service"],
+    "links.product": ["製品ページ", "Product page"],
+    "links.docs": ["ドキュメント", "Documentation"],
+    "links.official": ["公式", "Official"],
+    "exam.guide": ["公式の試験ガイド", "Official exam guide"],
+    "exam.guide.tail": ["で最新の内容を確認できます。", " has the latest details."],
+    "exam.back": ["試験の一覧へ戻る", "Back to the list of exams"],
+    "examtop.scope": ["学習範囲", "Study scope"],
+    "examtop.scope.desc": ["分野・配点・タスク", "Domains, weights, and tasks"],
+    "examtop.roadmap": ["学習ロードマップと参考書", "Study roadmap and reference books"],
+    "examtop.roadmap.desc": ["学ぶ順番と項目ごとの参考書", "Learning order and a reference book for each topic"],
+    "examtop.questions": ["問題集", "Practice questions"],
+    "examtop.questions.desc": ["シナリオ型の問題で理解を確認", "Check your understanding with scenario-based questions"],
+    "examtop.coverage": ["カバレッジ", "Coverage"],
+    "examtop.coverage.desc": ["スキル番号ごとの問題数と対応ページ・未カバーの一覧", "Questions per skill number, matching pages, and uncovered skills"],
+    "level.foundational": ["基礎", "Foundational"],
+    "level.associate": ["アソシエイト", "Associate"],
+    "level.professional": ["プロフェッショナル", "Professional"],
+    "level.specialty": ["スペシャリティ", "Specialty"],
+    "status.beta": ["ベータ版(試験の内容は変わることがあります)", "Beta (exam content may change)"],
+    "status.retiring": ["廃止予定", "Being retired"],
+    "status.retired": ["廃止済み", "Retired"],
+    "progress.studying": ["学習中", "Studying"],
+    "progress.passed": ["合格済み", "Passed"],
+    "idx.title": ["用語・サービスの索引", "Index of terms and services"],
+    "idx.lead": ["サービスと用語を、名前の読みの順に引けます", "Look up services and terms in the order of their names"],
+    "idx.note": ["「Amazon」「AWS」を除いた名前で並べています。読みが分からない見出しは「その他」に入ります。", "Sorted by name without the “Amazon” or “AWS” prefix. Headings whose reading is unknown are listed under “Other”."],
+    "idx.none": ["該当する見出しはありません。", "No matching headings."],
+    "cmp.title": ["サービスの比較表", "Service comparison"],
+    "cmp.lead.page": ["2〜3個のサービスを選んで、一言説明・料金の考え方・最終確認日を並べて比べます", "Pick 2 or 3 services to compare their summary, pricing approach, and last verified date side by side"],
+    "cmp.nojs": ["JavaScript が動くと、2〜3件を選んで比較表を出せます。料金・上限などの数値は、各サービスのページで確認してください。", "When JavaScript is available, you can pick 2 or 3 services to see a comparison table. Check each service page for figures such as prices and limits."],
+    "cmp.filter": ["サービス名で絞り込み", "Filter by service name"],
+    "cmp.status": ["選択中 {n}/{max}件(2〜3件を選ぶと比べられます)", "Selected {n}/{max} (pick 2 or 3 to compare)"],
+    "cmp.need": ["2件以上選ぶと比較表が出ます。", "Pick at least 2 to see the comparison table."],
+    "cmp.item": ["項目", "Item"],
+    "cmp.lead": ["一言説明", "Summary"],
+    "cmp.price": ["料金の考え方", "Pricing"],
+    "cmp.verified": ["最終確認日", "Last verified"],
+    "cmp.note": ["数値(料金・上限など)は各ページで確認してください。", "Check each page for figures such as prices and limits."],
+    "chs.title": ["選び方診断", "Service chooser"],
+    "chs.lead": ["いくつかの質問に答えると、目的に合うサービスの候補を絞り込みます", "Answer a few questions to narrow down candidate services for your goal"],
+    "chs.nojs": ["JavaScript が動くと、質問に答えて候補を絞り込めます。候補は代表的な例です。要件に合うかは、各サービスのページで確認してください。", "When JavaScript is available, you can answer questions to narrow down candidates. The candidates are typical examples; check each service page to see whether it meets your requirements."],
+    "chs.questions": ["質問", "Questions"],
+    "chs.candidates": ["候補のサービス", "Candidate services"],
+    "chs.first": ["まず「何をしたいですか」を選んでください。", "First, choose what you want to do."],
+    "chs.found": ["候補({n}件)", "Candidates ({n})"],
+    "chs.none": ["条件に合うサービスがありません。「指定しない」を選ぶか、条件を変えてみてください。", "No service matches. Choose “Not specified” or change the conditions."],
+    "my.title": ["しおり・メモ", "Bookmarks and notes"],
+    "my.lead": ["このブラウザーに保存したしおり・学習メモ・文章メモを、一覧で見返せます", "Review the bookmarks, study notes, and text notes saved in this browser"],
+    "bl.services": ["このサービスが登場する運用シナリオ", "Operations scenarios that use this service"],
+    "bl.terms": ["この用語が出てくるページ", "Pages that mention this term"],
+    "graph.title": ["このページのつながり", "Connections of this page"],
+    "graph.summary": ["つながり図を開く(リンク先 {o}件・リンク元 {i}件)", "Open the connection diagram ({o} outgoing, {i} incoming)"],
+    "legend.accent": ["説明の中心", "Focus of the explanation"],
+    "legend.ok": ["成功・推奨・正常", "Success, recommended, normal"],
+    "legend.ng": ["失敗・非推奨・障害", "Failure, not recommended, fault"],
+    "legend.blue": ["利用者・外部・送信元", "User, external, source"],
+    "legend.box": ["その他の構成要素", "Other components"],
+    "legend.blank": ["空欄(問いで答える)", "Blank (answer in the question)"],
+    "legend.dash": ["点線の矢印(使われない・切り替え前・補足)", "Dashed arrow (unused, before switching, supplementary)"],
+    // -- カテゴリ(サービス) --
+    "cat.コンピューティング": ["コンピューティング", "Compute"],
+    "cat.コンテナ": ["コンテナ", "Containers"],
+    "cat.ストレージ": ["ストレージ", "Storage"],
+    "cat.データベース": ["データベース", "Databases"],
+    "cat.ネットワークとコンテンツ配信": ["ネットワークとコンテンツ配信", "Networking and Content Delivery"],
+    "cat.セキュリティ、アイデンティティ、コンプライアンス": ["セキュリティ、アイデンティティ、コンプライアンス", "Security, Identity, and Compliance"],
+    "catshort.セキュリティ、アイデンティティ、コンプライアンス": ["セキュリティ", "Security"],
+    "cat.マネジメントとガバナンス": ["マネジメントとガバナンス", "Management and Governance"],
+    "cat.クラウド財務管理": ["クラウド財務管理", "Cloud Financial Management"],
+    "cat.アプリケーション統合": ["アプリケーション統合", "Application Integration"],
+    "cat.デベロッパーツール": ["デベロッパーツール", "Developer Tools"],
+    "cat.フレームワーク": ["フレームワーク", "Frameworks"],
+    "cat.ライブラリ": ["ライブラリ", "Libraries"],
+    "cat.分析": ["分析", "Analytics"],
+    "cat.機械学習と人工知能": ["機械学習と人工知能", "Machine Learning and AI"],
+    "cat.移行と転送": ["移行と転送", "Migration and Transfer"],
+    "cat.ビジネスアプリケーション": ["ビジネスアプリケーション", "Business Applications"],
+    // -- カテゴリ(用語・運用シナリオ) --
+    "cat.AWSの基礎": ["AWSの基礎", "AWS Basics"],
+    "cat.ネットワーク": ["ネットワーク", "Networking"],
+    "cat.セキュリティ・認証": ["セキュリティ・認証", "Security and Authentication"],
+    "cat.設計・運用": ["設計・運用", "Design and Operations"],
+    "cat.サービスの選び方": ["サービスの選び方", "Choosing Services"],
+    "cat.監視・ログ・自動修復": ["監視・ログ・自動修復", "Monitoring, Logging, and Auto-Remediation"],
+    "cat.信頼性・事業継続": ["信頼性・事業継続", "Reliability and Business Continuity"],
+    "cat.デプロイ・自動化": ["デプロイ・自動化", "Deployment and Automation"],
+    "cat.セキュリティ・コンプライアンス": ["セキュリティ・コンプライアンス", "Security and Compliance"],
+    "cat.ネットワーク・コンテンツ配信": ["ネットワーク・コンテンツ配信", "Networking and Content Delivery"],
+    "catdesc.コンピューティング": ["仮想サーバー・関数など、プログラムを動かす基盤", "Virtual servers, functions, and other platforms that run programs"],
+    "catdesc.コンテナ": ["コンテナの実行・オーケストレーション・イメージの保管", "Running, orchestrating, and storing images of containers"],
+    "catdesc.ストレージ": ["オブジェクト・ブロック・ファイルの保存とバックアップ", "Storing and backing up objects, blocks, and files"],
+    "catdesc.データベース": ["リレーショナル・NoSQL・インメモリのデータベース", "Relational, NoSQL, and in-memory databases"],
+    "catdesc.ネットワークとコンテンツ配信": ["VPC・オンプレミスとの接続・DNS・負荷分散・配信", "VPC, on-premises connectivity, DNS, load balancing, and content delivery"],
+    "catdesc.セキュリティ、アイデンティティ、コンプライアンス": ["認証・権限・暗号化・証明書・脅威の検出", "Authentication, permissions, encryption, certificates, and threat detection"],
+    "catdesc.マネジメントとガバナンス": ["監視・ログ・構成管理・自動化・複数アカウントの統制", "Monitoring, logging, configuration management, automation, and multi-account governance"],
+    "catdesc.クラウド財務管理": ["料金の分析・詳細な請求データ・割引の購入", "Cost analysis, detailed billing data, and purchasing discounts"],
+    "catdesc.アプリケーション統合": ["キュー・通知・イベント・ワークフローでサービスをつなぐ", "Connecting services with queues, notifications, events, and workflows"],
+    "catdesc.デベロッパーツール": ["ビルド・デプロイ・CI/CD・トレース・開発環境", "Build, deploy, CI/CD, tracing, and development environments"],
+    "catdesc.フレームワーク": ["サーバーレスアプリの定義・AWSを操作するプログラムの開発", "Defining serverless apps and developing programs that operate AWS"],
+    "catdesc.ライブラリ": ["アプリに組み込んで使う暗号化などのライブラリ", "Libraries, such as encryption, that you embed in your apps"],
+    "catdesc.分析": ["ログやストリームデータの検索・分析・配送", "Searching, analyzing, and delivering logs and streaming data"],
+    "catdesc.機械学習と人工知能": ["機械学習・生成AIのデータ準備、モデル、検索", "Data preparation, models, and search for machine learning and generative AI"],
+    "catdesc.移行と転送": ["オンプレミスなどからのデータの移行", "Migrating data from on-premises and elsewhere"],
+    "catdesc.ビジネスアプリケーション": ["メール送信などの業務向けサービス", "Business services such as sending email"],
+    "catdesc.監視・ログ・自動修復": ["メトリクス・ログ・トレースで異常を見つけ、通知や自動修復・性能の改善につなげる", "Find anomalies with metrics, logs, and traces, then lead to notifications, auto-remediation, and performance improvements"],
+    "catdesc.信頼性・事業継続": ["スケーリング・高可用性・バックアップ・災害対策", "Scaling, high availability, backup, and disaster recovery"],
+    "catdesc.デプロイ・自動化": ["イメージの作成・IaCの安全な更新・構成管理・安全なリリース・定時の自動化", "Building images, safely updating IaC, configuration management, safe releases, and scheduled automation"],
+    "catdesc.セキュリティ・コンプライアンス": ["権限・暗号化・ガードレール・脅威と脆弱性への対応・Webの保護", "Permissions, encryption, guardrails, responding to threats and vulnerabilities, and protecting web apps"],
+    "catdesc.ネットワーク・コンテンツ配信": ["VPCの設計と接続・DNS・通信の制限・リモートアクセス・配信・トラブル調査", "VPC design and connectivity, DNS, restricting traffic, remote access, content delivery, and troubleshooting"],
+    // -- 表示設定 --
+    "prefs.title": ["表示設定", "Display settings"],
+    "prefs.tip": ["表示設定(テーマ・文字サイズ・説明の詳しさ・フォント・行間・本文の幅・読み上げの速さと声)", "Display settings (language, theme, text size, level of detail, font, line spacing, text width, reading speed and voice)"],
+    "prefs.lang": ["表示言語(Language)", "Display language (表示言語)"],
+    "prefs.lang.hint": ["メニューやボタンの表示が切り替わります。本文は日本語のままで、サービス・用語の英語名は見出しの下に表示されます。", "Menus and buttons switch language. The body text stays in Japanese, and English names of services and terms appear under the page heading."],
+    "prefs.theme": ["テーマ", "Theme"],
+    "theme.light": ["ライト", "Light"],
+    "theme.dark": ["ダーク", "Dark"],
+    "theme.contrast": ["高コントラスト", "High contrast"],
+    "prefs.cvd": ["色以外でも区別する", "Distinguish without color"],
+    "prefs.cvd.hint": ["図を枠の形と記号(✓ ✕ ★ ▶)でも区別し、強調に下線を付けます。高コントラストでは常にオン。", "Distinguishes figures by outline shape and symbols (✓ ✕ ★ ▶) and underlines emphasis. Always on in high contrast."],
+    "prefs.size": ["文字サイズ", "Text size"],
+    "size.s": ["小", "Small"],
+    "size.l": ["大", "Large"],
+    "size.xl": ["特大", "Extra large"],
+    "prefs.level": ["説明の詳しさ", "Level of detail"],
+    "level.beginner": ["初学者向け", "Beginner"],
+    "level.advanced": ["上級者向け", "Advanced"],
+    "prefs.level.hint": ["初学者向けは試験向けの詳しい説明を、上級者向けは入門の補足を隠します。標準はすべて表示します。", "Beginner hides detailed exam-oriented explanations; Advanced hides introductory notes. Standard shows everything."],
+    "prefs.font": ["フォント", "Font"],
+    "font.gothic": ["ゴシック", "Sans-serif"],
+    "font.mincho": ["明朝", "Serif"],
+    "font.ud": ["読みやすさ重視", "Readability"],
+    "prefs.lh": ["行間", "Line spacing"],
+    "lh.tight": ["狭め", "Tight"],
+    "lh.loose": ["広め", "Loose"],
+    "prefs.width": ["本文の幅", "Text width"],
+    "width.narrow": ["狭い", "Narrow"],
+    "width.wide": ["広い", "Wide"],
+    "prefs.ls": ["文字の間隔", "Letter spacing"],
+    "ls.wide": ["広め", "Wide"],
+    "prefs.dys": ["ディスレクシア向け", "Dyslexia-friendly"],
+    "prefs.dys.hint": ["端末にある読みやすい書体に変え、文字・行の間隔を広げて、左揃えにし、斜体と下線を控えます。", "Switches to a readable typeface available on your device, widens letter and line spacing, aligns text to the left, and reduces italics and underlines."],
+    "prefs.rate": ["読み上げの速さ", "Reading speed"],
+    "rate.slow": ["ゆっくり", "Slow"],
+    "rate.fast": ["速く", "Fast"],
+    "rate.faster": ["とても速く", "Very fast"],
+    "prefs.review": ["復習モード(強調語だけを表示)", "Review mode (show only emphasized terms)"],
+    "prefs.review.aria": ["復習モード", "Review mode"],
+    "prefs.swipe": ["スワイプでページ移動", "Swipe to change pages"],
+    "prefs.swipe.hint": ["本文を左右にスワイプすると前後のページへ移動します。表・図・コード・画面の左右の端では動きません。", "Swipe the text left or right to go to the previous or next page. It does not work on tables, figures, code, or the left and right edges of the screen."],
+    "prefs.bnav": ["下部ナビゲーション", "Bottom navigation"],
+    "prefs.bnav.hint": ["スマホの画面幅のときだけ、画面の下に前へ・目次・検索・表示設定・次へのバーを出します。下にスクロールすると隠れます。", "On phone-width screens only, shows a bar at the bottom with Previous, Contents, Search, Settings, and Next. It hides when you scroll down."],
+    "prefs.marks": ["本文のマーカー", "Highlights in the text"],
+    "prefs.marks.clear": ["すべてのページのマーカーを消す({n}件)", "Delete highlights on all pages ({n})"],
+    "prefs.marks.confirm": ["すべてのページのマーカー({n}件)を消します。元に戻せません。よろしいですか?", "This deletes all highlights on all pages ({n}) and cannot be undone. Continue?"],
+    "prefs.tn": ["選択した文章へのメモ", "Notes on selected text"],
+    "prefs.tn.clear": ["すべてのページの文章メモを消す({n}件)", "Delete text notes on all pages ({n})"],
+    "prefs.tn.confirm": ["すべてのページの文章メモ({n}件)を消します。元に戻せません。よろしいですか?", "This deletes all text notes on all pages ({n}) and cannot be undone. Continue?"],
+    "hdr.mine": ["しおり・メモ", "Bookmarks and notes"],
+    "hdr.mine.tip": ["しおり・メモ(この端末に保存)", "Bookmarks and notes (saved on this device)"],
+    // -- ページ見出しの下のボタン・メモ --
+    "tool.read": ["読み上げ", "Read aloud"],
+    "tool.print": ["印刷", "Print"],
+    "tool.print.tip": ["このページを印刷・PDFに保存", "Print this page or save it as PDF"],
+    "tool.review": ["復習モード", "Review mode"],
+    "tool.review.tip": ["強調語だけを目立たせて復習する(章ごとに強調語の一覧も出ます)", "Review by highlighting only the emphasized terms (a list per chapter is also shown)"],
+    "tool.bookmark": ["しおり", "Bookmark"],
+    "tool.bookmark.tip": ["このページをしおりに追加・解除", "Add or remove a bookmark for this page"],
+    "tool.note": ["メモ", "Note"],
+    "note.label": ["このページのメモ", "Notes for this page"],
+    "note.ph": ["気づいたことや覚えておきたいことを書けます(自動で保存されます)", "Write what you notice or want to remember (saved automatically)"],
+    "note.hint": ["メモはこの端末のブラウザにだけ保存されます。ヘッダーの「しおり」で見返せます。", "Notes are saved only in this device's browser. Review them from the bookmark icon in the header."],
+    "tts.region": ["読み上げ", "Read aloud"],
+    "tts.pause": ["一時停止", "Pause"],
+    "tts.resume": ["再開", "Resume"],
+    "tts.prev": ["前の段落", "Previous paragraph"],
+    "tts.next": ["次の段落", "Next paragraph"],
+    "tts.stop": ["読み上げを終了", "Stop reading aloud"],
+    "tts.slower": ["読み上げを遅くする", "Slow down reading"],
+    "tts.faster": ["読み上げを速くする", "Speed up reading"],
+    "tts.rate.aria": ["読み上げの速さ(0.75〜2.0倍)", "Reading speed (0.75x to 2.0x)"],
+    "tts.times": ["{n}倍", "{n}x"],
+    "tts.voice.aria": ["読み上げの声", "Reading voice"],
+    "tts.online": ["(オンライン)", " (online)"],
+    "prefs.tts.hint": ["0.75〜2.0倍。読み上げ中に変えると、次の文から反映します。", "0.75x to 2.0x. Changes made while reading apply from the next sentence."],
+    "prefs.voice": ["読み上げの声(日本語)", "Reading voice (Japanese)"],
+    "tts.page.tip": ["このページを最初から(少しスクロールしているときは画面の段落から)読み上げる。章ごとの「この章を読む」もあります", "Read this page aloud from the start (or from the paragraph on screen if you have scrolled a little). Each chapter also has a “Read this chapter” button."],
+    "tts.stop.page": ["読み上げを止める", "Stop reading aloud"],
+    "tts.chap.long": ["この章を読む", "Read this chapter"],
+    "tts.chap.short": ["読む", "Read"],
+    "tts.chap.stop.short": ["止める", "Stop"],
+    "tts.set": ["速さ・声の設定", "Speed and voice settings"],
+    "tts.set.rate": ["速さ", "Speed"],
+    "tts.set.voice": ["声", "Voice"],
+    "tts.scope.page": ["ページ全体", "Whole page"],
+    "tts.scope.chap": ["この章", "This chapter"],
+    "tts.chap.tip": ["この章だけを読み上げる(閉じている章は開きます)", "Read only this chapter aloud (a closed chapter is opened)"],
+    "tts.unavailable": ["この端末では読み上げできません", "Reading aloud is not available on this device"],
+    "fold.open": ["すべて開く", "Open all"],
+    "fold.close": ["すべて閉じる", "Close all"],
+    "fold.chapters.open": ["章をすべて開く", "Open all chapters"],
+    "fold.chapters.close": ["章をすべて閉じる", "Close all chapters"],
+    "review.list": ["この章の強調語", "Emphasized terms in this chapter"],
+    // -- 図の拡大表示 --
+    "fig.open": ["図を拡大して見る", "View figure enlarged"],
+    "fig.title": ["図の拡大表示", "Enlarged figure"],
+    "fig.out": ["縮小", "Zoom out"],
+    "fig.in": ["拡大", "Zoom in"],
+    "fig.all": ["全体表示", "Fit to view"],
+    "fig.all.aria": ["図全体が見える大きさにする", "Fit the whole figure in view"],
+    "fig.fs": ["全画面", "Fullscreen"],
+    "fig.fs.aria": ["全画面表示にする", "Switch to fullscreen"],
+    "fig.fs.exit": ["全画面を終了", "Exit fullscreen"],
+    "fig.fs.exit.aria": ["全画面表示を終了する", "Exit fullscreen"],
+    "fig.zoom.aria": ["図(スクロール・拡大縮小できます)", "Figure (you can scroll and zoom)"],
+    "fig.hint": ["拡大縮小:ボタン・+/−キー・Ctrl+ホイール・ピンチ・ダブルタップ。移動:スクロール・ドラッグ・矢印キー。", "Zoom: buttons, +/− keys, Ctrl+wheel, pinch, or double-tap. Move: scroll, drag, or arrow keys."],
+    // -- 前回の位置・ポップアップ・スワイプ・下部ナビ --
+    "resume.region": ["前回の位置から再開", "Resume from your last position"],
+    "resume.go": ["前回の続きから読む", "Continue where you left off"],
+    "pop.open": ["ページを開く →", "Open page →"],
+    "swipe.prev": ["← 前のページ", "← Previous page"],
+    "swipe.next": ["次のページ →", "Next page →"],
+    "bn.aria": ["ページ下部のナビゲーション", "Bottom navigation"],
+    "bn.prev": ["前へ", "Prev"],
+    "bn.toc": ["目次", "Contents"],
+    "bn.home": ["ホーム", "Home"],
+    "bn.search": ["検索", "Search"],
+    "bn.prefs": ["表示設定", "Settings"],
+    "bn.next": ["次へ", "Next"],
+    "bn.w.prev": ["前のページ", "Previous page"],
+    "bn.w.next": ["次のページ", "Next page"],
+    "bn.with": ["{w}:{t}", "{w}: {t}"],
+    "bn.none": ["{w}はありません", "No {w}"],
+    "bn.home.aria": ["トップページへ", "Go to the top page"],
+    "bn.search.aria": ["全ページを検索", "Search all pages"],
+    // -- マーカー --
+    "mk.c.y": ["黄", "Yellow"],
+    "mk.c.g": ["緑", "Green"],
+    "mk.c.b": ["青", "Blue"],
+    "mk.c.p": ["ピンク", "Pink"],
+    "mk.color": ["{c}色のマーカー", "{c} highlighter"],
+    "mk.name": ["マーカー", "Highlights"],
+    "mk.sel.aria": ["選択した文章への操作", "Actions for the selected text"],
+    "mk.erase": ["消す", "Remove"],
+    "mk.erase.one": ["このマーカーを消す", "Remove this highlight"],
+    "mk.erase.sel": ["選択した範囲のマーカーを消す", "Remove highlights in the selection"],
+    "mk.lost": ["本文が変わったため、位置を見つけられないマーカーが{n}件あります(表示されません)。", "{n} highlight(s) could not be placed because the text has changed (not shown)."],
+    "mk.empty": ["まだマーカーはありません。", "No highlights yet."],
+    "mk.list.tip": ["このページのマーカーの一覧", "List of highlights on this page"],
+    "mk.hint": ["本文の文章を選ぶ(スマホは長押し)と、マーカーの色を選ぶバーが出ます。引いたマーカーはこの端末のブラウザにだけ保存されます。", "Select text (long-press on a phone) to show a bar for choosing a highlight color. Highlights are saved only in this device's browser."],
+    "mk.wipe": ["このページのマーカーをすべて消す", "Remove all highlights on this page"],
+    "mk.wipe.confirm": ["このページのマーカーをすべて消します。よろしいですか?", "Remove all highlights on this page?"],
+    // -- 文章メモ --
+    "tn.pin": ["この文章のメモを開く", "Open the note for this text"],
+    "tn.pop.aria": ["選択した文章へのメモ", "Note on the selected text"],
+    "tn.input.aria": ["この文章へのメモ", "Note for this text"],
+    "tn.input.ph": ["この文章について覚えておきたいことを書けます(複数行も可)", "Write what you want to remember about this text (multiple lines allowed)"],
+    "tn.hint": ["メモはこの端末のブラウザにだけ保存されます。", "Notes are saved only in this device's browser."],
+    "tn.del.confirm": ["この文章のメモを消します。よろしいですか?", "Delete the note for this text?"],
+    "tn.group": ["メモ", "Note"],
+    "tn.add": ["メモ", "Note"],
+    "tn.view": ["メモを見る", "View note"],
+    "tn.view.tip": ["選択範囲に重なるメモを開く", "Open the note that overlaps the selection"],
+    "tn.add.tip": ["選択した文章にメモを付ける", "Add a note to the selected text"],
+    "tn.erase.one": ["このメモを消す", "Delete this note"],
+    "tn.lost": ["本文が変わったため、位置を見つけられないメモが{n}件あります(表示されません)。", "{n} note(s) could not be placed because the text has changed (not shown)."],
+    "tn.empty": ["まだ文章メモはありません。", "No text notes yet."],
+    "tn.name": ["文章メモ", "Text notes"],
+    "tn.list.tip": ["このページの文章メモの一覧", "List of text notes on this page"],
+    "tn.panel.hint": ["本文の文章を選ぶ(スマホは長押し)と出るバーの「メモ」で、その文章にメモを付けられます。メモはこの端末のブラウザにだけ保存されます。ページ全体のメモは「メモ」ボタンへ。", "Select text (long-press on a phone) and use “Note” in the bar to add a note to it. Notes are saved only in this device's browser. For a note on the whole page, use the “Note” button."],
+    "tn.export": ["このページの文章メモを書き出す(テキスト)", "Export this page's text notes (text)"],
+    "tn.wipe": ["このページの文章メモをすべて消す", "Delete all text notes on this page"],
+    "tn.wipe.confirm": ["このページの文章メモをすべて消します。よろしいですか?", "Delete all text notes on this page?"],
+    // -- 問題集(quiz.js) --
+    "quiz.best": ["最高得点 {b}/{t}問 ({a}回挑戦)", "Best score {b}/{t} ({a} attempts)"],
+    "quiz.err.data": ["保存済みの成績データが正しくありません。", "The saved score data is invalid."],
+    "quiz.err.load": ["保存済みの成績を読み込めませんでした: {m}", "Could not load the saved score: {m}"],
+    "quiz.err.index": ["保存済みの成績を読み込めませんでした。問題集の採点結果はこのブラウザーに保存されます。", "Could not load the saved scores. Quiz results are saved in this browser."],
+    "quiz.setup.aria": ["問題の選択", "Choose questions"],
+    "quiz.lobby.h": ["どのスタイルで挑戦しますか？", "Which style do you want to try?"],
+    "quiz.lobby.p": ["目的に合わせて出題方法を選べます。", "Choose how questions are presented to suit your goal."],
+    "quiz.sel.h": ["出題する問題を選択", "Choose the questions"],
+    "quiz.sel.p": ["復習したい問題にチェックを入れてください。", "Check the questions you want to review."],
+    "quiz.sel.count": ["{n} 問選択中", "{n} selected"],
+    "quiz.sel.all": ["すべて選択", "Select all"],
+    "quiz.sel.none": ["すべて解除", "Clear all"],
+    "quiz.sel.wrong": ["間違えた問題を選択", "Select questions I got wrong"],
+    "quiz.random": ["ランダム", "Random"],
+    "quiz.choose": ["問題を選ぶ", "Choose questions"],
+    "quiz.start": ["選んだ問題を始める", "Start the selected questions"],
+    "quiz.need": ["解く問題を1問以上選んでください。", "Select at least one question."],
+    "quiz.q.label": [" 問{n} — {t}", " Q{n} — {t}"],
+    "quiz.progress": ["問題 {i} / {n}", "Question {i} / {n}"],
+    "quiz.next": ["次の問題", "Next question"],
+    "quiz.results": ["結果を見る", "See results"],
+    "quiz.prev": ["前の問題", "Previous question"],
+    "quiz.finish": ["勉強を終了する", "End this session"],
+    "quiz.mode.mock": ["模擬試験", "Mock exam"],
+    "quiz.mode.random.desc": ["全{n}問からランダムに出題。試験のようにまとめて挑戦できます。", "Questions drawn at random from all {n}. Take them together like a real exam."],
+    "quiz.mode.count": ["{n} 問", "{n} questions"],
+    "quiz.mode.weak": ["弱点を復習", "Review weak points"],
+    "quiz.mode.choose.desc": ["解きたい問題だけを選択。間違えた問題の復習にも使えます。", "Pick only the questions you want. Also useful for reviewing the ones you got wrong."],
+    "quiz.mode.free": ["自由に選択", "Free choice"],
+    "quiz.mode.aria": ["{t}。 {d}", "{t}. {d}"],
+    "quiz.score": ["{s} / {n}問正解です。不正解・未回答: {w}問 (未回答 {u}問)。", "{s} / {n} correct. Incorrect or unanswered: {w} (unanswered: {u})."],
+    "quiz.err.save": [" 成績を保存できませんでした: {m}", " Could not save the score: {m}"],
+    "quiz.qn": ["問{n}", "Q{n}"],
+    "quiz.diff.基礎": ["基礎", "Basic"],
+    "quiz.diff.標準": ["標準", "Standard"],
+    "quiz.diff.応用": ["応用", "Advanced"],
+    "quiz.answer.show": ["答えと解説を確認", "Show the answer and explanation"],
+    "quiz.correct": ["正解: {a}", "Correct answer: {a}"],
+    "quiz.result.h": ["結果", "Results"],
+    "quiz.return": ["問題選択に戻る", "Back to question selection"],
+    // -- 運用シナリオの構成演習(sim.js) --
+    "sim.badge.fill": ["穴埋め {s}/{t}", "Fill-in {s}/{t}"],
+    "sim.badge.free": ["自由構成 ✓", "Free build ✓"],
+    "sim.req.ok": ["満たした要件", "Requirements met"],
+    "sim.req.ng": ["満たさなかった要件", "Requirements not met"],
+    "sim.check": ["答え合わせ", "Check answers"],
+    "sim.reset": ["もう一度解く", "Try again"],
+    "sim.toread": ["解説を読む", "Read the explanation"],
+    "sim.prev": ["前回:{t}問中{s}問正解({d})", "Last time: {s} of {t} correct ({d})"],
+    "sim.noanswer": ["未回答", "No answer"],
+    "sim.result": ["{t}問中{s}問正解", "{s} of {t} correct"],
+    "sim.result.all": ["。「解説を読む」で、構成全体の考え方も確かめましょう。", ". Use “Read the explanation” to check the thinking behind the whole design too."],
+    "sim.result.some": ["。各問の下の解説で、正解との違いを確かめましょう。", ". Check the explanation under each question to see how it differs from the correct answer."],
+    "sim.free.a": ["要件を満たすように、下の部品から必要なものだけを置き、", "Place only the parts you need to meet the requirements. "],
+    "sim.free.b": ["2つを順にタップすると矢印でつながります", "Tap two parts in turn to connect them with an arrow"],
+    "sim.free.c": ["(同じ2つをもう一度で解除)。部品はドラッグで動かせます。", " (tap the same two again to remove it). You can drag parts to move them."],
+    "sim.judge": ["判定する", "Judge"],
+    "sim.del": ["選んだ部品を外す", "Remove selected part"],
+    "sim.clear": ["すべて消す", "Clear all"],
+    "sim.show": ["正解を表示", "Show the answer"],
+    "sim.canvas.aria": ["自由構成の作業エリア", "Free build workspace"],
+    "sim.shown": ["正解の構成です(点線は補足的なつながり)。「すべて消す」で、もう一度組み立てられます。", "This is the correct design (dotted lines are supplementary connections). Use “Clear all” to build it again."],
+    "sim.missing": ["「{l}」が足りません", "“{l}” is missing"],
+    "sim.extra": ["「{l}」はこの要件では使いません", "“{l}” is not used for these requirements"],
+    "sim.rev": ["「{a}」と「{b}」の矢印の向きが逆です", "The arrow between “{a}” and “{b}” points the wrong way"],
+    "sim.nolink": ["「{a}」から「{b}」へのつながりが足りません", "The connection from “{a}” to “{b}” is missing"],
+    "sim.xlink": ["「{a}」から「{b}」へのつながりは不要です", "The connection from “{a}” to “{b}” is not needed"],
+    "sim.correct": ["正解です。部品もつながりも、要件を満たしています。", "Correct. Both the parts and the connections meet the requirements."],
+    "sim.tab.free": ["自由に組み立てる", "Build freely"],
+    "sim.tab.fill": ["穴埋めで解く", "Fill in the blanks"],
+    "sim.tab.read": ["解説を読む", "Read the explanation"],
+    "sim.tabs.aria": ["学び方", "How to learn"],
+    // -- マイページ(mypage.js)・参考書(reference.js) --
+    "my.intro": ["しおり・メモ・文章メモは、この端末のブラウザにだけ保存されています。", "Bookmarks, notes, and text notes are saved only in this device's browser."],
+    "my.bm.h": ["しおり", "Bookmarks"],
+    "my.bm.empty": ["しおりはまだありません。各ページの「☆ しおり」ボタンで追加できます。", "No bookmarks yet. Add one with the “☆ Bookmark” button on each page."],
+    "my.bm.del.aria": ["{t}のしおりを削除", "Delete the bookmark for {t}"],
+    "my.bm.deleted": ["しおりを削除しました", "Bookmark deleted"],
+    "my.note.h": ["学習メモ", "Study notes"],
+    "my.note.empty": ["メモはまだありません。各ページの「✎ メモ」ボタンで書けます。", "No notes yet. Write one with the “✎ Note” button on each page."],
+    "my.note.del.aria": ["{t}のメモを削除", "Delete the note for {t}"],
+    "my.note.deleted": ["メモを削除しました", "Note deleted"],
+    "my.tn.h": ["文章メモ", "Text notes"],
+    "my.tn.empty": ["文章メモはまだありません。本文の文章を選ぶと出るバーの「メモ」で付けられます。", "No text notes yet. Select text in the body and use “Note” in the bar that appears."],
+    "my.tn.wipe": ["文章メモをすべて消す", "Delete all text notes"],
+    "my.tn.wiped": ["文章メモをすべて消しました", "All text notes deleted"],
+    "my.tn.del.aria": ["{t}の文章メモを削除", "Delete the text note for {t}"],
+    "my.tn.deleted": ["文章メモを削除しました", "Text note deleted"],
+    "my.data.h": ["書き出し・読み込み", "Export and import"],
+    "my.data.p": ["しおり・メモ・文章メモは、この端末のブラウザにだけ保存されています。機種変更や閲覧データの削除の前に書き出しておくと、読み込みで戻せます。", "Bookmarks, notes, and text notes are saved only in this device's browser. Export them before changing devices or clearing browsing data, and you can restore them by importing."],
+    "my.export": ["書き出す(JSON)", "Export (JSON)"],
+    "my.exported": ["書き出しました", "Exported"],
+    "my.export.txt": ["メモを書き出す(テキスト)", "Export notes (text)"],
+    "my.exported.txt": ["メモをテキストで書き出しました", "Notes exported as text"],
+    "my.import": ["読み込む(書き出したJSONを選ぶ)", "Import (choose an exported JSON file)"],
+    "my.err.big": ["ファイルが大きすぎます(2MBまで)", "The file is too large (up to 2 MB)"],
+    "my.err.read": ["ファイルを読めませんでした", "Could not read the file"],
+    "my.err.json": ["JSON として読めませんでした", "Could not parse the file as JSON"],
+    "my.err.fmt": ["このサイトで書き出したファイルではありません", "This is not a file exported from this site"],
+    "my.imported": ["しおり{a}件、メモ{b}件、文章メモ{c}件を読み込みました", "Imported {a} bookmark(s), {b} note(s), and {c} text note(s)"],
+    "ref.fail": ["本文を読み込めませんでした。", "Could not load the text. "],
+    "ref.orig": ["元のページ", "the original page"],
+    "ref.tail": ["で読めます。", " has the full text."]
+  };
+  function T(key, vars) {
+    var e = I18N[key], s = e ? e[LANG === "en" ? 1 : 0] : key;
+    if (vars) s = s.replace(/\{(\w+)\}/g, function (m, k) { return vars[k] !== undefined ? vars[k] : m; });
+    return s;
+  }
+  window.AWSB_I18N = { lang: LANG, t: T };
+  var MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  // 要素の文言を差し替える(最初の文字を持つ子ノードだけ。見出しのアンカーなど中の要素は残す)
+  function setText(node, text) {
+    var kids = node.childNodes;
+    for (var i = 0; i < kids.length; i++) {
+      if (kids[i].nodeType === 3 && kids[i].nodeValue.trim()) { kids[i].nodeValue = text; return; }
+    }
+    node.insertBefore(document.createTextNode(text), node.firstChild);
+  }
+  function i18nVars(node) {
+    var v = {}, a = node.attributes;
+    for (var i = 0; i < a.length; i++) {
+      var m = /^data-i18n-(\w+)$/.exec(a[i].name);
+      if (m && m[1] !== "attr") v[m[1]] = a[i].value;
+    }
+    return v;
+  }
+  // 静的な文言(data-i18n・data-i18n-attr・data-en)を表示言語にする。日本語のときは HTML のまま。
+  // scope は範囲(省略時はページ全体)。参考書など、あとから本文を入れるスクリプトは AWSB_I18N.apply(入れた要素) で呼ぶ
+  function applyIn(scope) {
+    if (LANG !== "en") return;
+    var nodes = scope.querySelectorAll("[data-i18n]"), i;
+    for (i = 0; i < nodes.length; i++) {
+      var key = nodes[i].getAttribute("data-i18n");
+      if (I18N[key]) { setText(nodes[i], T(key, i18nVars(nodes[i]))); continue; }
+      var mo = /^cat\.(\d{4})年(\d{1,2})月$/.exec(key);  // ニュースの月(2026年12月 → December 2026)
+      if (mo && MONTHS_EN[+mo[2] - 1]) setText(nodes[i], MONTHS_EN[+mo[2] - 1] + " " + mo[1]);
+    }
+    nodes = scope.querySelectorAll("[data-i18n-attr]");
+    for (i = 0; i < nodes.length; i++) {
+      nodes[i].getAttribute("data-i18n-attr").split(";").forEach(function (pair) {
+        var c = pair.indexOf(":");
+        if (c > 0 && I18N[pair.slice(c + 1)]) this.setAttribute(pair.slice(0, c), T(pair.slice(c + 1)));
+      }, nodes[i]);
+    }
+    nodes = scope.querySelectorAll("[data-en]");
+    for (i = 0; i < nodes.length; i++) setText(nodes[i], nodes[i].getAttribute("data-en"));
+    nodes = scope.querySelectorAll(".anchor");
+    for (i = 0; i < nodes.length; i++) nodes[i].setAttribute("aria-label", T("a11y.anchor"));
+    nodes = scope.querySelectorAll(".to-top");
+    for (i = 0; i < nodes.length; i++) nodes[i].setAttribute("aria-label", T("a11y.top"));
+  }
+  function applyLang() {
+    root.setAttribute("lang", LANG);
+    if (LANG !== "en") { root.removeAttribute("data-lang"); return; }
+    root.setAttribute("data-lang", "en");
+    applyIn(document);
+    // 本文・ページ見出し・説明は日本語のまま(スクリーンリーダーが日本語として読めるように)
+    var nodes = document.querySelectorAll("main .page-head h1, main .page-head .lead, main section.chapter:not(.backlinks):not(.graph-chapter), main .quiz-q");
+    for (var i = 0; i < nodes.length; i++) nodes[i].setAttribute("lang", "ja");
+  }
+  window.AWSB_I18N.apply = applyIn;
+  // 表示設定の「表示言語」。切り替えるとページを読み込み直す(設定パネルは開いたまま)
+  var LANG_REOPEN = "aws-textbook-reopen-prefs";
+  function langRow() {
+    var row = choiceRow(T("prefs.lang"), "lang", [["", "日本語"], ["en", "English"]]);
+    row.className += " prefs-row-lang";
+    row.addEventListener("click", function (e) {
+      if (!e.target.closest("button")) return;
+      if ((prefs.lang === "en" ? "en" : "ja") === LANG) return;
+      try { sessionStorage.setItem(LANG_REOPEN, "1"); } catch (x) {}
+      location.reload();
+    });
+    row.appendChild(el("span", "prefs-hint", T("prefs.lang.hint")));
+    return row;
   }
 
   // ---- しおり・メモの保存(この端末のブラウザにだけ保存する) ----
@@ -74,9 +625,9 @@
   function changed() { window.dispatchEvent(new Event("aws-textbook-change")); }
 
   // ---- 表示設定 ----
-  var THEMES = [["", "自動"], ["light", "ライト"], ["dark", "ダーク"], ["contrast", "高コントラスト"]];
-  var SIZES = [["s", "小"], ["", "標準"], ["l", "大"], ["xl", "特大"]];
-  var LEVELS = [["beginner", "初学者向け"], ["", "標準"], ["advanced", "上級者向け"]];
+  var THEMES = [["", T("common.auto")], ["light", T("theme.light")], ["dark", T("theme.dark")], ["contrast", T("theme.contrast")]];
+  var SIZES = [["s", T("size.s")], ["", T("common.standard")], ["l", T("size.l")], ["xl", T("size.xl")]];
+  var LEVELS = [["beginner", T("level.beginner")], ["", T("common.standard")], ["advanced", T("level.advanced")]];
 
   // ---- 復習モード:強調語だけを目立たせる(対象の章は init で決める。対象がないページでは何もしない) ----
   var reviewChapters = [];
@@ -131,7 +682,7 @@
       sec.classList.add("rv-target");
       var groups = strongList(sec);
       var box = el("div", "rv-list");
-      box.appendChild(el("p", "rv-title", "この章の強調語"));
+      box.appendChild(el("p", "rv-title", T("review.list")));
       groups.forEach(function (g) {
         var wrap = el("div", "rv-group");
         if (g.title) {
@@ -158,23 +709,23 @@
 
   // ---- 読みやすさの設定(フォント・行間・本文の幅・文字間隔・ディスレクシア向け)。値は html の data 属性に出し、見た目は CSS が決める ----
   var READ_KEYS = ["font", "lh", "width", "ls", "dys"];
-  var FONTS = [["", "既定"], ["gothic", "ゴシック"], ["mincho", "明朝"], ["ud", "読みやすさ重視"]];
-  var LINE_HEIGHTS = [["tight", "狭め"], ["", "標準"], ["loose", "広め"]];
-  var WIDTHS = [["narrow", "狭い"], ["", "標準"], ["wide", "広い"]];
-  var SPACINGS = [["", "標準"], ["wide", "広め"]];
-  var DYSLEXIA = [["", "オフ"], ["on", "オン"]];
+  var FONTS = [["", T("common.default")], ["gothic", T("font.gothic")], ["mincho", T("font.mincho")], ["ud", T("font.ud")]];
+  var LINE_HEIGHTS = [["tight", T("lh.tight")], ["", T("common.standard")], ["loose", T("lh.loose")]];
+  var WIDTHS = [["narrow", T("width.narrow")], ["", T("common.standard")], ["wide", T("width.wide")]];
+  var SPACINGS = [["", T("common.standard")], ["wide", T("ls.wide")]];
+  var DYSLEXIA = [["", T("common.off")], ["on", T("common.on")]];
   function applyReadability() {
     READ_KEYS.forEach(function (k) {
       if (prefs[k]) root.setAttribute("data-" + k, prefs[k]); else root.removeAttribute("data-" + k);
     });
   }
   function addReadabilityRows(panel) {
-    panel.appendChild(choiceRow("フォント", "font", FONTS));
-    panel.appendChild(choiceRow("行間", "lh", LINE_HEIGHTS));
-    panel.appendChild(choiceRow("本文の幅", "width", WIDTHS));
-    panel.appendChild(choiceRow("文字の間隔", "ls", SPACINGS));
-    var dys = choiceRow("ディスレクシア向け", "dys", DYSLEXIA);
-    dys.appendChild(el("span", "prefs-hint", "端末にある読みやすい書体に変え、文字・行の間隔を広げて、左揃えにし、斜体と下線を控えます。"));
+    panel.appendChild(choiceRow(T("prefs.font"), "font", FONTS));
+    panel.appendChild(choiceRow(T("prefs.lh"), "lh", LINE_HEIGHTS));
+    panel.appendChild(choiceRow(T("prefs.width"), "width", WIDTHS));
+    panel.appendChild(choiceRow(T("prefs.ls"), "ls", SPACINGS));
+    var dys = choiceRow(T("prefs.dys"), "dys", DYSLEXIA);
+    dys.appendChild(el("span", "prefs-hint", T("prefs.dys.hint")));
     panel.appendChild(dys);
   }
 
@@ -242,20 +793,21 @@
     var tools = el("div", "site-tools");
     var btn = el("button", "tool-btn tool-aa", "Aa");
     btn.type = "button";
-    btn.setAttribute("aria-label", "表示設定");
+    btn.setAttribute("aria-label", T("prefs.title"));
     btn.setAttribute("aria-expanded", "false");
-    btn.title = "表示設定(テーマ・文字サイズ・説明の詳しさ・フォント・行間・本文の幅・読み上げの速さと声)";
+    btn.title = T("prefs.tip");
     var panel = el("div", "prefs-panel");
     panel.hidden = true;
     panel.setAttribute("role", "dialog");
-    panel.setAttribute("aria-label", "表示設定");
-    panel.appendChild(choiceRow("テーマ", "theme", THEMES));
-    var cvdRow = choiceRow("色以外でも区別する", "cvd", [["", "オフ"], ["1", "オン"]]);
-    cvdRow.appendChild(el("span", "prefs-hint", "図を枠の形と記号(✓ ✕ ★ ▶)でも区別し、強調に下線を付けます。高コントラストでは常にオン。"));
+    panel.setAttribute("aria-label", T("prefs.title"));
+    panel.appendChild(langRow());
+    panel.appendChild(choiceRow(T("prefs.theme"), "theme", THEMES));
+    var cvdRow = choiceRow(T("prefs.cvd"), "cvd", [["", T("common.off")], ["1", T("common.on")]]);
+    cvdRow.appendChild(el("span", "prefs-hint", T("prefs.cvd.hint")));
     panel.appendChild(cvdRow);
-    panel.appendChild(choiceRow("文字サイズ", "size", SIZES));
-    var levelRow = choiceRow("説明の詳しさ", "level", LEVELS);
-    levelRow.appendChild(el("span", "prefs-hint", "初学者向けは試験向けの詳しい説明を、上級者向けは入門の補足を隠します。標準はすべて表示します。"));
+    panel.appendChild(choiceRow(T("prefs.size"), "size", SIZES));
+    var levelRow = choiceRow(T("prefs.level"), "level", LEVELS);
+    levelRow.appendChild(el("span", "prefs-hint", T("prefs.level.hint")));
     panel.appendChild(levelRow);
     addReadabilityRows(panel);
     if (ttsOK) ttsPrefsRows(panel);
@@ -263,11 +815,11 @@
     if (reviewChapters.length) {
       // 復習モード(強調だけを目立たせる)。ページ見出しの下のボタンとも連動する
       var row = el("div", "prefs-row");
-      row.appendChild(el("span", "prefs-label", "復習モード(強調語だけを表示)"));
+      row.appendChild(el("span", "prefs-label", T("prefs.review")));
       var seg = el("div", "prefs-seg");
       seg.setAttribute("role", "group");
-      seg.setAttribute("aria-label", "復習モード");
-      var offB = el("button", "", "オフ"), onB = el("button", "", "オン");
+      seg.setAttribute("aria-label", T("prefs.review.aria"));
+      var offB = el("button", "", T("common.off")), onB = el("button", "", T("common.on"));
       offB.type = onB.type = "button";
       offB.addEventListener("click", function () { setReview(false); });
       onB.addEventListener("click", function () { setReview(true); });
@@ -292,8 +844,8 @@
     var mine = el("a", "tool-btn tool-mine",
       '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span class="tool-count" hidden></span>');
     mine.href = base + "mypage.html";
-    mine.setAttribute("aria-label", "しおり・メモ");
-    mine.title = "しおり・メモ(この端末に保存)";
+    mine.setAttribute("aria-label", T("hdr.mine"));
+    mine.title = T("hdr.mine.tip");
     var count = mine.querySelector(".tool-count");
     syncers.push(function () {
       var n = bookmarks().length;
@@ -304,6 +856,10 @@
     tools.appendChild(btn);
     tools.appendChild(panel);
     inner.appendChild(tools);
+    // 表示言語を切り替えて読み込み直したときは、設定パネルを開いたままにする
+    var reopen = false;
+    try { reopen = sessionStorage.getItem(LANG_REOPEN) === "1"; sessionStorage.removeItem(LANG_REOPEN); } catch (e) {}
+    if (reopen) toggle(true);
   }
 
   // ---- 読み上げ(位置のハイライト・章単位の再生・速さと声の選択。ここだけで完結する独立したブロック) ----
@@ -362,11 +918,11 @@
     var minus = el("button", "tts-step", "−"), plus = el("button", "tts-step", "+");
     var inp = el("input"), out = el("output", "tts-rate-val");
     minus.type = plus.type = "button";
-    minus.setAttribute("aria-label", "読み上げを遅くする");
-    plus.setAttribute("aria-label", "読み上げを速くする");
+    minus.setAttribute("aria-label", T("tts.slower"));
+    plus.setAttribute("aria-label", T("tts.faster"));
     inp.type = "range";
     inp.min = TTS_MIN; inp.max = TTS_MAX; inp.step = TTS_STEP;
-    inp.setAttribute("aria-label", "読み上げの速さ(0.75〜2.0倍)");
+    inp.setAttribute("aria-label", T("tts.rate.aria"));
     minus.addEventListener("click", function () { ttsSetRate(ttsRate() - TTS_STEP); });
     plus.addEventListener("click", function () { ttsSetRate(ttsRate() + TTS_STEP); });
     inp.addEventListener("input", function () { ttsSetRate(parseFloat(inp.value)); });
@@ -377,7 +933,7 @@
     ttsSyncers.push(function () {
       var r = ttsRate();
       inp.value = r;
-      out.textContent = r.toFixed(2).replace(/(\.\d)0$/, "$1") + "倍";
+      out.textContent = T("tts.times", { n: r.toFixed(2).replace(/(\.\d)0$/, "$1") });
       inp.setAttribute("aria-valuetext", out.textContent);
     });
     return box;
@@ -385,7 +941,7 @@
   // 声(端末にある日本語の声から選ぶ。声が見つからないときは行ごと出さない)
   function ttsVoiceSelect() {
     var sel = el("select", "tts-voice");
-    sel.setAttribute("aria-label", "読み上げの声");
+    sel.setAttribute("aria-label", T("tts.voice.aria"));
     sel.addEventListener("change", function () {
       if (sel.value) prefs.voice = sel.value; else delete prefs.voice;
       save(prefs);
@@ -393,13 +949,13 @@
     });
     ttsSyncers.push(function () {
       sel.innerHTML = "";
-      var auto = el("option", "", "自動");
+      var auto = el("option", "", T("common.auto"));
       auto.value = "";
       sel.appendChild(auto);
       ttsVoices.forEach(function (v) {
         var o = el("option");
         o.value = v.voiceURI;
-        o.textContent = v.name + (v.localService ? "" : "(オンライン)");
+        o.textContent = v.name + (v.localService ? "" : T("tts.online"));
         sel.appendChild(o);
       });
       sel.value = prefs.voice && ttsVoices.some(function (v) { return v.voiceURI === prefs.voice; }) ? prefs.voice : "";
@@ -409,12 +965,12 @@
   }
   function ttsPrefsRows(panel) {
     var row = el("div", "prefs-row");
-    row.appendChild(el("span", "prefs-label", "読み上げの速さ"));
+    row.appendChild(el("span", "prefs-label", T("prefs.rate")));
     row.appendChild(ttsRateInput());
-    row.appendChild(el("span", "prefs-hint", "0.75〜2.0倍。読み上げ中に変えると、次の文から反映します。"));
+    row.appendChild(el("span", "prefs-hint", T("prefs.tts.hint")));
     panel.appendChild(row);
     var vrow = el("div", "prefs-row tts-voice-row");
-    vrow.appendChild(el("span", "prefs-label", "読み上げの声(日本語)"));
+    vrow.appendChild(el("span", "prefs-label", T("prefs.voice")));
     vrow.appendChild(ttsVoiceSelect());
     panel.appendChild(vrow);
     ttsSync();
@@ -567,18 +1123,18 @@
     var chapBtns = [];
     var btn = el("button", "page-tool", "");
     btn.type = "button";
-    btn.title = "このページを最初から(少しスクロールしているときは画面の段落から)読み上げる。章ごとの「この章を読む」もあります";
+    btn.title = T("tts.page.tip");
     tools.appendChild(btn);
 
     function active() { return !!bar && !bar.hidden; }
     function syncButtons() {
       var pageOn = active() && st.page;
-      btn.innerHTML = pageOn ? '<span aria-hidden="true">■</span> 読み上げを止める' : '<span aria-hidden="true">▶</span> 読み上げ';
+      btn.innerHTML = pageOn ? '<span aria-hidden="true">■</span> ' + T("tts.stop.page") : '<span aria-hidden="true">▶</span> ' + T("tool.read");
       chapBtns.forEach(function (c) {
         var on = active() && st.sec === c.sec;
         c.btn.setAttribute("aria-pressed", on);
-        c.btn.querySelector(".tts-chap-long").textContent = on ? "読み上げを止める" : "この章を読む";
-        c.btn.querySelector(".tts-chap-short").textContent = on ? "止める" : "読む";
+        c.btn.querySelector(".tts-chap-long").textContent = on ? T("tts.stop.page") : T("tts.chap.long");
+        c.btn.querySelector(".tts-chap-short").textContent = on ? T("tts.chap.stop.short") : T("tts.chap.short");
         c.btn.firstChild.textContent = on ? "■" : "▶";
       });
     }
@@ -644,7 +1200,7 @@
         if (my !== st.token) return;
         if (ev.error === "interrupted" || ev.error === "canceled") return;
         // 音声が使えない環境では何度も失敗するので、止めて知らせる
-        if (++st.failures >= 3) { pause(); status.textContent = "この端末では読み上げできません"; return; }
+        if (++st.failures >= 3) { pause(); status.textContent = T("tts.unavailable"); return; }
         if (st.ci + 1 < b.chunks.length) { st.ci++; speakChunk(); } else go(st.ui + 1, 0, 1);
       };
       st.utt = u;  // 読み上げ中に Chrome が回収して終了イベントが来なくなるのを防ぐ
@@ -668,8 +1224,8 @@
     function setPlaying(on) {
       st.playing = on;
       playBtn.innerHTML = on ? "❚❚" : "▶";
-      playBtn.setAttribute("aria-label", on ? "一時停止" : "再開");
-      playBtn.title = on ? "一時停止" : "再開";
+      playBtn.setAttribute("aria-label", on ? T("tts.pause") : T("tts.resume"));
+      playBtn.title = on ? T("tts.pause") : T("tts.resume");
     }
     function play() { setPlaying(true); st.token++; synth.cancel(); speakChunk(); }
     function pause() { setPlaying(false); st.token++; synth.cancel(); ttsHL("tts-word", null); }
@@ -696,7 +1252,7 @@
       bar = el("div", "tts-bar");
       bar.hidden = true;
       bar.setAttribute("role", "region");
-      bar.setAttribute("aria-label", "読み上げ");
+      bar.setAttribute("aria-label", T("tts.region"));
       var row = el("div", "tts-row");
       function b(label, text, fn, cls) {
         var x = el("button", cls || "", text);
@@ -707,28 +1263,28 @@
         row.appendChild(x);
         return x;
       }
-      b("前の段落", "⏮", function () { skip(-1); });
-      playBtn = b("一時停止", "❚❚", function () { if (st.playing) pause(); else play(); }, "tts-play");
-      b("次の段落", "⏭", function () { skip(1); });
+      b(T("tts.prev"), "⏮", function () { skip(-1); });
+      playBtn = b(T("tts.pause"), "❚❚", function () { if (st.playing) pause(); else play(); }, "tts-play");
+      b(T("tts.next"), "⏭", function () { skip(1); });
       var info = el("span", "tts-info");
       scopeLbl = el("span", "tts-scope");
       status = el("span", "tts-status");
       info.appendChild(scopeLbl);
       info.appendChild(status);
       row.appendChild(info);
-      setBtn = b("速さ・声の設定", "⚙", function () {
+      setBtn = b(T("tts.set"), "⚙", function () {
         setPanel.hidden = !setPanel.hidden;
         setBtn.setAttribute("aria-expanded", !setPanel.hidden);
       });
       setBtn.setAttribute("aria-expanded", "false");
-      b("読み上げを終了", "✕", stop);
+      b(T("tts.stop"), "✕", stop);
       bar.appendChild(row);
       setPanel = el("div", "tts-set");
       setPanel.hidden = true;
-      var rl = el("div", "tts-set-row", '<span class="tts-set-label">速さ</span>');
+      var rl = el("div", "tts-set-row", '<span class="tts-set-label">' + T("tts.set.rate") + '</span>');
       rl.appendChild(ttsRateInput());
       setPanel.appendChild(rl);
-      var vl = el("div", "tts-set-row tts-voice-row", '<span class="tts-set-label">声</span>');
+      var vl = el("div", "tts-set-row tts-voice-row", '<span class="tts-set-label">' + T("tts.set.voice") + '</span>');
       vl.appendChild(ttsVoiceSelect());
       setPanel.appendChild(vl);
       bar.appendChild(setPanel);
@@ -764,7 +1320,7 @@
           if (units[i].el.getBoundingClientRect().bottom > 80) { first = i; break; }
         }
       }
-      begin(units, "ページ全体", first, true, null);
+      begin(units, T("tts.scope.page"), first, true, null);
     }
     function playChapter(sec) {
       if (active() && st.sec === sec) { stop(); return; }
@@ -773,7 +1329,7 @@
       var h2 = sec.querySelector("h2");
       var name = h2 ? h2.cloneNode(true) : null;
       if (name) { var an = name.querySelector(".anchor"); if (an) an.remove(); }
-      begin(ttsUnits(sec, false), name ? name.textContent.trim() : "この章", 0, false, sec);
+      begin(ttsUnits(sec, false), name ? name.textContent.trim() : T("tts.scope.chap"), 0, false, sec);
     }
     btn.addEventListener("click", startPage);
     syncButtons();
@@ -800,9 +1356,9 @@
       var h2 = sec.querySelector(":scope > h2, :scope > .chap-fold > summary > h2");
       if (!h2 || sec.querySelector(".ex-item, .ex-tabs")) return;  // 運用シナリオの構成演習の章は読み上げの対象外
       var b = el("button", "tts-chap",
-        '<span aria-hidden="true">▶</span><span class="tts-chap-long">この章を読む</span><span class="tts-chap-short" aria-hidden="true">読む</span>');
+        '<span aria-hidden="true">▶</span><span class="tts-chap-long">' + T("tts.chap.long") + '</span><span class="tts-chap-short" aria-hidden="true">' + T("tts.chap.short") + '</span>');
       b.type = "button";
-      b.title = "この章だけを読み上げる(閉じている章は開きます)";
+      b.title = T("tts.chap.tip");
       b.setAttribute("aria-pressed", "false");
       b.addEventListener("click", function (e) {
         e.preventDefault();  // 見出し(summary)の開閉にはしない
@@ -822,15 +1378,15 @@
     if (!text) return;
     var tools = el("div", "page-tools");
     setupReader(main, tools);
-    var print = el("button", "page-tool", '<span aria-hidden="true">⎙</span> 印刷');
+    var print = el("button", "page-tool", '<span aria-hidden="true">⎙</span> ' + T("tool.print"));
     print.type = "button";
-    print.title = "このページを印刷・PDFに保存";
+    print.title = T("tool.print.tip");
     print.addEventListener("click", function () { window.print(); });
     tools.appendChild(print);
     if (reviewChapters.length) {
-      var rv = el("button", "page-tool", '<span aria-hidden="true">✓</span> 復習モード');
+      var rv = el("button", "page-tool", '<span aria-hidden="true">✓</span> ' + T("tool.review"));
       rv.type = "button";
-      rv.title = "強調語だけを目立たせて復習する(章ごとに強調語の一覧も出ます)";
+      rv.title = T("tool.review.tip");
       rv.addEventListener("click", function () { setReview(!reviewOn()); });
       reviewSyncers.push(function () { rv.setAttribute("aria-pressed", reviewOn()); });
       tools.appendChild(rv);
@@ -844,7 +1400,7 @@
     var url = location.pathname;
     var mark = el("button", "page-tool");
     mark.type = "button";
-    mark.title = "このページをしおりに追加・解除";
+    mark.title = T("tool.bookmark.tip");
     mark.addEventListener("click", function () {
       var list = bookmarks();
       var at = -1;
@@ -858,19 +1414,19 @@
     note.type = "button";
     note.setAttribute("aria-expanded", "false");
     note.setAttribute("aria-controls", "note-panel");
-    note.innerHTML = '<span aria-hidden="true">✎</span> メモ';
+    note.innerHTML = '<span aria-hidden="true">✎</span> ' + T("tool.note");
     var panel = el("div", "note-panel");
     panel.id = "note-panel";
     panel.hidden = true;
-    var label = el("label", "note-label", "このページのメモ");
+    var label = el("label", "note-label", T("note.label"));
     label.setAttribute("for", "note-text");
     var ta = el("textarea", "note-text");
     ta.id = "note-text";
     ta.rows = 5;
-    ta.placeholder = "気づいたことや覚えておきたいことを書けます(自動で保存されます)";
+    ta.placeholder = T("note.ph");
     panel.appendChild(label);
     panel.appendChild(ta);
-    panel.appendChild(el("p", "note-hint", "メモはこの端末のブラウザにだけ保存されます。ヘッダーの「しおり」で見返せます。"));
+    panel.appendChild(el("p", "note-hint", T("note.hint")));
     note.addEventListener("click", function () {
       var open = panel.hidden;
       panel.hidden = !open;
@@ -888,7 +1444,7 @@
     syncers.push(function () {
       var on = bookmarks().some(function (b) { return b.url === url; });
       mark.setAttribute("aria-pressed", on);
-      mark.innerHTML = '<span aria-hidden="true">' + (on ? "★" : "☆") + "</span> しおり";
+      mark.innerHTML = '<span aria-hidden="true">' + (on ? "★" : "☆") + "</span> " + T("tool.bookmark");
       var n = notes()[url];
       var has = !!(n && typeof n.text === "string" && n.text.trim());
       note.classList.toggle("has-note", has);
@@ -915,7 +1471,7 @@
       var chap = fig.closest("section.chapter");
       if (chap && chap.querySelector(".ex-item")) continue;  // 構成演習の章(sim.js が後から包み、図の文字を書き換える)
       var bar = el("div", "fig-tools");
-      var b = el("button", "page-tool fig-open-btn", '<span aria-hidden="true">⤢</span> 図を拡大して見る');
+      var b = el("button", "page-tool fig-open-btn", '<span aria-hidden="true">⤢</span> ' + T("fig.open"));
       b.type = "button";
       b.setAttribute("aria-haspopup", "dialog");
       b.addEventListener("click", openFigure.bind(null, fig, svgEl, b));
@@ -954,10 +1510,10 @@
     var ov = el("div", "fig-overlay");
     ov.setAttribute("role", "dialog");
     ov.setAttribute("aria-modal", "true");
-    ov.setAttribute("aria-label", "図の拡大表示");
+    ov.setAttribute("aria-label", T("fig.title"));
     var panel = el("div", "fig-panel");
     var head = el("div", "fig-overlay-head");
-    head.appendChild(el("p", "fig-ov-title", "図の拡大表示"));
+    head.appendChild(el("p", "fig-ov-title", T("fig.title")));
     var ctrls = el("div", "fig-ctrls");
     function mk(cls, html, label) {
       var b = el("button", "fig-btn " + cls, html);
@@ -966,20 +1522,20 @@
       ctrls.appendChild(b);
       return b;
     }
-    var out = mk("fig-out", '<span aria-hidden="true">−</span>', "縮小");
+    var out = mk("fig-out", '<span aria-hidden="true">−</span>', T("fig.out"));
     var level = el("span", "fig-level", "");
     ctrls.appendChild(level);
-    var inn = mk("fig-in", '<span aria-hidden="true">＋</span>', "拡大");
-    var all = mk("fig-all", "全体表示", "図全体が見える大きさにする");
+    var inn = mk("fig-in", '<span aria-hidden="true">＋</span>', T("fig.in"));
+    var all = mk("fig-all", T("fig.all"), T("fig.all.aria"));
     var canFs = !!(ov.requestFullscreen || ov.webkitRequestFullscreen) && !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
-    var fsBtn = canFs ? mk("fig-fs", "全画面", "全画面表示にする") : null;
-    var close = mk("fig-close", '<span aria-hidden="true">✕</span> 閉じる');
+    var fsBtn = canFs ? mk("fig-fs", T("fig.fs"), T("fig.fs.aria")) : null;
+    var close = mk("fig-close", '<span aria-hidden="true">✕</span> ' + T("common.close"));
     head.appendChild(ctrls);
 
     var zoom = el("div", "fig-zoom");
     zoom.tabIndex = 0;
     zoom.setAttribute("role", "region");
-    zoom.setAttribute("aria-label", "図(スクロール・拡大縮小できます)");
+    zoom.setAttribute("aria-label", T("fig.zoom.aria"));
     var copy = svgEl.cloneNode(true);
     copy.removeAttribute("style");
     copy.removeAttribute("width");
@@ -990,7 +1546,7 @@
     panel.appendChild(head);
     panel.appendChild(zoom);
     if (cap) panel.appendChild(el("p", "fig-cap")).textContent = cap.textContent.trim();
-    panel.appendChild(el("p", "fig-hint", "拡大縮小:ボタン・+/−キー・Ctrl+ホイール・ピンチ・ダブルタップ。移動:スクロール・ドラッグ・矢印キー。"));
+    panel.appendChild(el("p", "fig-hint", T("fig.hint")));
     ov.appendChild(panel);
 
     // 図の大きさ(viewBox の幅・高さ)を 1 とした拡大率 scale で、svg の表示サイズを決める
@@ -1045,8 +1601,8 @@
     function syncFs() {
       if (!fsBtn) return;
       var on = fsElement() === ov;
-      fsBtn.textContent = on ? "全画面を終了" : "全画面";
-      fsBtn.setAttribute("aria-label", on ? "全画面表示を終了する" : "全画面表示にする");
+      fsBtn.textContent = on ? T("fig.fs.exit") : T("fig.fs");
+      fsBtn.setAttribute("aria-label", on ? T("fig.fs.exit.aria") : T("fig.fs.aria"));
     }
     if (fsBtn) fsBtn.addEventListener("click", function () {
       if (fsElement()) { leaveFs(); return; }
@@ -1235,8 +1791,8 @@
     }
     function setAll(on) { for (var k = 0; k < folds.length; k++) folds[k].open = on; }
     var tools = el("div", "fold-tools");
-    var openAll = el("button", "page-tool", "すべて開く");
-    var closeAll = el("button", "page-tool", "すべて閉じる");
+    var openAll = el("button", "page-tool", T("fold.open"));
+    var closeAll = el("button", "page-tool", T("fold.close"));
     openAll.type = closeAll.type = "button";
     openAll.addEventListener("click", function () { setAll(true); });
     closeAll.addEventListener("click", function () { setAll(false); });
@@ -1284,8 +1840,8 @@
       // すべて開くときは、2章の節(h3)の折りたたみも開く
       if (on) allFolds.forEach(function (d) { d.open = true; });
     }
-    var openAll = el("button", "page-tool", '<span aria-hidden="true">▾</span> 章をすべて開く');
-    var closeAll = el("button", "page-tool", '<span aria-hidden="true">▸</span> 章をすべて閉じる');
+    var openAll = el("button", "page-tool", '<span aria-hidden="true">▾</span> ' + T("fold.chapters.open"));
+    var closeAll = el("button", "page-tool", '<span aria-hidden="true">▸</span> ' + T("fold.chapters.close"));
     openAll.type = closeAll.type = "button";
     openAll.addEventListener("click", function () { setAll(true); });
     closeAll.addEventListener("click", function () { setAll(false); });
@@ -1403,13 +1959,13 @@
       pending = true;
       resumeEl = el("div", "read-resume");
       resumeEl.setAttribute("role", "region");
-      resumeEl.setAttribute("aria-label", "前回の位置から再開");
-      var go = el("button", "read-resume-go", "<b>前回の続きから読む</b>" + (label ? '<span class="read-resume-where"></span>' : ""));
+      resumeEl.setAttribute("aria-label", T("resume.region"));
+      var go = el("button", "read-resume-go", "<b>" + T("resume.go") + "</b>" + (label ? '<span class="read-resume-where"></span>' : ""));
       go.type = "button";
       if (label) go.querySelector(".read-resume-where").textContent = label;
       var close = el("button", "read-resume-close", "×");
       close.type = "button";
-      close.setAttribute("aria-label", "閉じる");
+      close.setAttribute("aria-label", T("common.close"));
       go.addEventListener("click", function () {
         var t2 = resume;
         hideResume();
@@ -1486,10 +2042,11 @@
       clearTimeout(hideTimer);
       var d = data[a.getAttribute("data-pop")];
       current = a;
-      pop.innerHTML = '<div class="term-pop-head"><span class="badge">' + esc(d.c) + "</span>" +
+      pop.innerHTML = '<div class="term-pop-head"><span class="badge">' + esc(T("col." + a.getAttribute("data-pop").split("/")[0])) + "</span>" +
         (d.i ? '<img src="' + base + "icons/services/" + a.getAttribute("data-pop").split("/")[1] + '.svg" alt="" width="20" height="20">' : "") +
-        "<strong>" + esc(d.t) + "</strong></div>" + (d.d ? "<p>" + esc(d.d) + "</p>" : "") +
-        '<a class="term-pop-go" href="' + a.href + '">ページを開く →</a>';
+        "<strong>" + esc(d.t) + "</strong></div>" + (d.e && d.e !== d.t ? '<p class="term-pop-en" lang="en">' + esc(d.e) + "</p>" : "") +
+        (d.d ? "<p>" + esc(d.d) + "</p>" : "") +
+        '<a class="term-pop-go" href="' + a.href + '">' + esc(T("pop.open")) + "</a>";
       pop.hidden = false;
       a.setAttribute("aria-describedby", "term-pop");
       var r = a.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
@@ -1544,7 +2101,7 @@
   // 文字の位置は、対象の本文(章の中の文字列。見出し・図・フォーム・演習は除く)をつなげた文字列で数える。
   // 復元は、見出しの位置+オフセットに最も近い q を探す(本文が変わって見つからないものは、保存したまま静かに無視する)。
   var MARK_KEY = "aws-textbook-marks";
-  var MARK_COLORS = [["y", "黄"], ["g", "緑"], ["b", "青"], ["p", "ピンク"]];
+  var MARK_COLORS = [["y", T("mk.c.y")], ["g", T("mk.c.g")], ["b", T("mk.c.b")], ["p", T("mk.c.p")]];
   var MARK_EXCLUDE = "h1, h2, h3, h4, h5, h6, summary, figure, svg, input, textarea, select, button, option, script, style, noscript, " +
     ".anchor, .fold-tools, .fig-tools, .page-toc, .backlinks, .graph-chapter, .ex-tabs, .ex-free, .ex-item, .ex-actions, " +
     ".quiz-q, .term-pop, .note-panel, .mk-panel, .rv-list, [contenteditable]";
@@ -1573,18 +2130,18 @@
     applyMarkVisibility();
     var panel = document.querySelector(".prefs-panel");
     if (!panel) return;
-    var row = choiceRow("本文のマーカー", "marks", [["", "表示"], ["off", "隠す"]]);
+    var row = choiceRow(T("prefs.marks"), "marks", [["", T("common.show")], ["off", T("common.hide")]]);
     row.addEventListener("click", applyMarkVisibility);
     var clear = el("button", "prefs-clear");
     clear.type = "button";
     function label() {
       var n = markTotal();
-      clear.textContent = "すべてのページのマーカーを消す(" + n + "件)";
+      clear.textContent = T("prefs.marks.clear", { n: n });
       clear.disabled = !n;
     }
     clear.addEventListener("click", function () {
       var n = markTotal();
-      if (!n || !window.confirm("すべてのページのマーカー(" + n + "件)を消します。元に戻せません。よろしいですか?")) return;
+      if (!n || !window.confirm(T("prefs.marks.confirm", { n: n }))) return;
       try { localStorage.removeItem(MARK_KEY); } catch (e) {}
       window.dispatchEvent(new Event("aws-textbook-marks-reset"));
       label();
@@ -1603,7 +2160,7 @@
     var bar = el("div", "sel-bar");
     bar.hidden = true;
     bar.setAttribute("role", "toolbar");
-    bar.setAttribute("aria-label", "選択した文章への操作");
+    bar.setAttribute("aria-label", T("mk.sel.aria"));
     document.body.appendChild(bar);
     var groups = [], current = null, interacting = false, interTimer = 0, selTimer = 0;
 
@@ -1882,13 +2439,13 @@
       }
       var g = el("div", "sel-bar-group");
       g.setAttribute("role", "group");
-      g.setAttribute("aria-label", "マーカー");
+      g.setAttribute("aria-label", T("mk.name"));
       MARK_COLORS.forEach(function (c) {
         var b = el("button", "sel-sw");
         b.type = "button";
         b.setAttribute("data-c", c[0]);
-        b.setAttribute("aria-label", c[1] + "色のマーカー");
-        b.title = c[1] + "色のマーカー";
+        b.setAttribute("aria-label", T("mk.color", { c: c[1] }));
+        b.title = T("mk.color", { c: c[1] });
         if (hit) b.setAttribute("aria-pressed", hit.c === c[0]);
         b.addEventListener("click", function () {
           act(function () {
@@ -1900,9 +2457,9 @@
       });
       var touches = hit || items.some(function (it) { return it.s < pos.e && it.e > pos.s; });
       if (touches) {
-        var del = el("button", "sel-erase", "消す");
+        var del = el("button", "sel-erase", T("mk.erase"));
         del.type = "button";
-        del.title = hit ? "このマーカーを消す" : "選択した範囲のマーカーを消す";
+        del.title = hit ? T("mk.erase.one") : T("mk.erase.sel");
         del.addEventListener("click", function () {
           act(function () {
             if (hit) items = items.filter(function (it) { return it.id !== hit.id; });
@@ -1967,35 +2524,35 @@
         go.addEventListener("click", function () { jump(it); });
         var del = el("button", "mk-del", "×");
         del.type = "button";
-        del.setAttribute("aria-label", "このマーカーを消す");
-        del.title = "このマーカーを消す";
+        del.setAttribute("aria-label", T("mk.erase.one"));
+        del.title = T("mk.erase.one");
         del.addEventListener("click", function () { act(function () { items = items.filter(function (x) { return x.id !== it.id; }); }); });
         li.appendChild(go);
         li.appendChild(del);
         list.appendChild(li);
       });
       if (orphans.length) {
-        list.appendChild(el("li", "mk-lost", "本文が変わったため、位置を見つけられないマーカーが" + orphans.length + "件あります(表示されません)。"));
+        list.appendChild(el("li", "mk-lost", T("mk.lost", { n: orphans.length })));
       }
-      if (!items.length && !orphans.length) list.appendChild(el("li", "mk-empty", "まだマーカーはありません。"));
+      if (!items.length && !orphans.length) list.appendChild(el("li", "mk-empty", T("mk.empty")));
     }
     if (tools) {
-      btn = el("button", "page-tool", '<span class="mk-dot" data-c="y" aria-hidden="true"></span> マーカー <span class="mk-count" hidden></span>');
+      btn = el("button", "page-tool", '<span class="mk-dot" data-c="y" aria-hidden="true"></span> ' + T("mk.name") + ' <span class="mk-count" hidden></span>');
       btn.type = "button";
       btn.setAttribute("aria-expanded", "false");
       btn.setAttribute("aria-controls", "mk-panel");
-      btn.title = "このページのマーカーの一覧";
+      btn.title = T("mk.list.tip");
       countEl = btn.querySelector(".mk-count");
       panel = el("div", "mk-panel");
       panel.id = "mk-panel";
       panel.hidden = true;
-      panel.appendChild(el("p", "mk-hint", "本文の文章を選ぶ(スマホは長押し)と、マーカーの色を選ぶバーが出ます。引いたマーカーはこの端末のブラウザにだけ保存されます。"));
+      panel.appendChild(el("p", "mk-hint", T("mk.hint")));
       list = el("ul", "mk-list");
       panel.appendChild(list);
-      wipe = el("button", "page-tool mk-wipe", "このページのマーカーをすべて消す");
+      wipe = el("button", "page-tool mk-wipe", T("mk.wipe"));
       wipe.type = "button";
       wipe.addEventListener("click", function () {
-        if (window.confirm("このページのマーカーをすべて消します。よろしいですか?")) act(function () { items = []; orphans = []; });
+        if (window.confirm(T("mk.wipe.confirm"))) act(function () { items = []; orphans = []; });
       });
       panel.appendChild(wipe);
       btn.addEventListener("click", function () {
@@ -2062,17 +2619,17 @@
     var panel = document.querySelector(".prefs-panel");
     if (!panel) return;
     var row = el("div", "prefs-row");
-    row.appendChild(el("span", "prefs-label", "選択した文章へのメモ"));
+    row.appendChild(el("span", "prefs-label", T("prefs.tn")));
     var clear = el("button", "prefs-clear");
     clear.type = "button";
     function label() {
       var n = tnTotal();
-      clear.textContent = "すべてのページの文章メモを消す(" + n + "件)";
+      clear.textContent = T("prefs.tn.clear", { n: n });
       clear.disabled = !n;
     }
     clear.addEventListener("click", function () {
       var n = tnTotal();
-      if (!n || !window.confirm("すべてのページの文章メモ(" + n + "件)を消します。元に戻せません。よろしいですか?")) return;
+      if (!n || !window.confirm(T("prefs.tn.confirm", { n: n }))) return;
       try { localStorage.removeItem(TN_KEY); } catch (e) {}
       window.dispatchEvent(new Event("aws-textbook-textnotes-reset"));
       label();
@@ -2212,8 +2769,8 @@
       var pin = el("button", "usr-note-pin");
       pin.type = "button";
       pin.setAttribute("data-nid", it.id);
-      pin.setAttribute("aria-label", "この文章のメモを開く");
-      pin.title = "この文章のメモを開く";
+      pin.setAttribute("aria-label", T("tn.pin"));
+      pin.title = T("tn.pin");
       var at = last.closest("a") || last;  // リンクの中にボタンを入れない
       at.parentNode.insertBefore(pin, at.nextSibling);
     }
@@ -2266,7 +2823,7 @@
       var s = it ? it.s : target.s, e = it ? it.e : target.e;
       pop = el("div", "tn-pop");
       pop.setAttribute("role", "dialog");
-      pop.setAttribute("aria-label", "選択した文章へのメモ");
+      pop.setAttribute("aria-label", T("tn.pop.aria"));
       var q = el("blockquote", "tn-quote");
       q.textContent = snippet(s, e, 120);
       pop.appendChild(q);
@@ -2288,13 +2845,13 @@
         var p = el("p", "tn-text");
         p.textContent = it.x;
         body.appendChild(p);
-        btn("編集", "", function () { edit(); });
-        btn("削除", "tn-danger", function () {
-          if (!window.confirm("この文章のメモを消します。よろしいですか?")) return;
+        btn(T("common.edit"), "", function () { edit(); });
+        btn(T("common.delete"), "tn-danger", function () {
+          if (!window.confirm(T("tn.del.confirm"))) return;
           update(function () { items = items.filter(function (x) { return x.id !== it.id; }); });
           closePop();
         });
-        btn("閉じる", "", closePop);
+        btn(T("common.close"), "", closePop);
       }
       function edit() {
         pop.setAttribute("data-edit", "1");
@@ -2304,11 +2861,11 @@
         ta.rows = 4;
         ta.maxLength = TN_MAX;
         ta.value = it ? it.x : "";
-        ta.setAttribute("aria-label", "この文章へのメモ");
-        ta.placeholder = "この文章について覚えておきたいことを書けます(複数行も可)";
+        ta.setAttribute("aria-label", T("tn.input.aria"));
+        ta.placeholder = T("tn.input.ph");
         body.appendChild(ta);
-        body.appendChild(el("p", "tn-hint", "メモはこの端末のブラウザにだけ保存されます。"));
-        var save = btn("保存", "tn-primary", function () {
+        body.appendChild(el("p", "tn-hint", T("tn.hint")));
+        var save = btn(T("common.save"), "tn-primary", function () {
           var v = ta.value.slice(0, TN_MAX);
           if (!v.trim()) { ta.focus(); return; }
           if (it) {
@@ -2320,7 +2877,7 @@
           }
           view();
         });
-        btn("キャンセル", "", function () { if (it) view(); else closePop(); });
+        btn(T("common.cancel"), "", function () { if (it) view(); else closePop(); });
         ta.addEventListener("input", function () { save.disabled = !ta.value.trim(); });
         save.disabled = !ta.value.trim();
         setTimeout(function () { ta.focus(); }, 0);
@@ -2348,11 +2905,11 @@
       var hit = overlapping(pos);
       var g = el("div", "sel-bar-group");
       g.setAttribute("role", "group");
-      g.setAttribute("aria-label", "メモ");
+      g.setAttribute("aria-label", T("tn.group"));
       var b = el("button", "sel-note");
       b.type = "button";
-      b.innerHTML = '<span aria-hidden="true">✎</span> ' + (hit ? "メモを見る" : "メモ");
-      b.title = hit ? "選択範囲に重なるメモを開く" : "選択した文章にメモを付ける";
+      b.innerHTML = '<span aria-hidden="true">✎</span> ' + (hit ? T("tn.view") : T("tn.add"));
+      b.title = hit ? T("tn.view.tip") : T("tn.add.tip");
       var rects = ctx.rects;
       b.addEventListener("click", function () {
         sbar.clearSelection();
@@ -2422,47 +2979,47 @@
         go.appendChild(q);
         go.appendChild(x);
         go.addEventListener("click", function () { jump(it); });
-        var ed = el("button", "tn-small", "編集");
+        var ed = el("button", "tn-small", T("common.edit"));
         ed.type = "button";
         ed.addEventListener("click", function () { openNote({ id: it.id }, rectsOfNote(it.id), true); });
         var del = el("button", "mk-del", "×");
         del.type = "button";
-        del.setAttribute("aria-label", "このメモを消す");
-        del.title = "このメモを消す";
+        del.setAttribute("aria-label", T("tn.erase.one"));
+        del.title = T("tn.erase.one");
         del.addEventListener("click", function () {
-          if (window.confirm("この文章のメモを消します。よろしいですか?")) update(function () { items = items.filter(function (v) { return v.id !== it.id; }); });
+          if (window.confirm(T("tn.del.confirm"))) update(function () { items = items.filter(function (v) { return v.id !== it.id; }); });
         });
         li.appendChild(go);
         li.appendChild(ed);
         li.appendChild(del);
         list.appendChild(li);
       });
-      if (orphans.length) list.appendChild(el("li", "mk-lost", "本文が変わったため、位置を見つけられないメモが" + orphans.length + "件あります(表示されません)。"));
-      if (!items.length && !orphans.length) list.appendChild(el("li", "mk-empty", "まだ文章メモはありません。"));
+      if (orphans.length) list.appendChild(el("li", "mk-lost", T("tn.lost", { n: orphans.length })));
+      if (!items.length && !orphans.length) list.appendChild(el("li", "mk-empty", T("tn.empty")));
     }
     if (tools) {
-      btnEl = el("button", "page-tool", '<span aria-hidden="true">✎</span> 文章メモ <span class="mk-count" hidden></span>');
+      btnEl = el("button", "page-tool", '<span aria-hidden="true">✎</span> ' + T("tn.name") + ' <span class="mk-count" hidden></span>');
       btnEl.type = "button";
       btnEl.setAttribute("aria-expanded", "false");
       btnEl.setAttribute("aria-controls", "tn-panel");
-      btnEl.title = "このページの文章メモの一覧";
+      btnEl.title = T("tn.list.tip");
       countEl = btnEl.querySelector(".mk-count");
       var panel = el("div", "mk-panel tn-panel");
       panel.id = "tn-panel";
       panel.hidden = true;
-      panel.appendChild(el("p", "mk-hint", "本文の文章を選ぶ(スマホは長押し)と出るバーの「メモ」で、その文章にメモを付けられます。メモはこの端末のブラウザにだけ保存されます。ページ全体のメモは「メモ」ボタンへ。"));
+      panel.appendChild(el("p", "mk-hint", T("tn.panel.hint")));
       list = el("ul", "mk-list");
       panel.appendChild(list);
-      exp = el("button", "page-tool", "このページの文章メモを書き出す(テキスト)");
+      exp = el("button", "page-tool", T("tn.export"));
       exp.type = "button";
       exp.addEventListener("click", function () {
         tnDownload("aws-textbook-memo.txt", tnToText([{ path: url, title: pageTitle(), recs: items.map(toRec) }]));
       });
       panel.appendChild(exp);
-      wipe = el("button", "page-tool mk-wipe", "このページの文章メモをすべて消す");
+      wipe = el("button", "page-tool mk-wipe", T("tn.wipe"));
       wipe.type = "button";
       wipe.addEventListener("click", function () {
-        if (window.confirm("このページの文章メモをすべて消します。よろしいですか?")) { closePop(); update(function () { items = []; orphans = []; }); }
+        if (window.confirm(T("tn.wipe.confirm"))) { closePop(); update(function () { items = []; orphans = []; }); }
       });
       panel.appendChild(wipe);
       btnEl.addEventListener("click", function () {
@@ -2509,8 +3066,8 @@
     if (!swipeTouchCapable()) return;
     var panel = document.querySelector(".prefs-panel");
     if (!panel) return;
-    var row = choiceRow("スワイプでページ移動", "swipe", [["", "オン"], ["off", "オフ"]]);
-    row.appendChild(el("span", "prefs-hint", "本文を左右にスワイプすると前後のページへ移動します。表・図・コード・画面の左右の端では動きません。"));
+    var row = choiceRow(T("prefs.swipe"), "swipe", [["", T("common.on")], ["off", T("common.off")]]);
+    row.appendChild(el("span", "prefs-hint", T("prefs.swipe.hint")));
     panel.appendChild(row);
   }
 
@@ -2545,7 +3102,7 @@
       if (shownDir !== dir) {
         shownDir = dir;
         hint.setAttribute("data-dir", dir);
-        hintDir.textContent = dir === "prev" ? "← 前のページ" : "次のページ →";
+        hintDir.textContent = dir === "prev" ? T("swipe.prev") : T("swipe.next");
         hintTitle.textContent = destTitle(a);
       }
       hint.hidden = false;
@@ -2657,8 +3214,8 @@
   function bnavWanted() { return prefs.bnav !== "off" && !!bnavQuery && bnavQuery.matches; }
   function bnApply() { if (bnav) bnav.refresh(); }
   function bnavPrefRow() {
-    var row = choiceRow("下部ナビゲーション", "bnav", [["", "オン"], ["off", "オフ"]]);
-    row.appendChild(el("span", "prefs-hint", "スマホの画面幅のときだけ、画面の下に前へ・目次・検索・表示設定・次へのバーを出します。下にスクロールすると隠れます。"));
+    var row = choiceRow(T("prefs.bnav"), "bnav", [["", T("common.on")], ["off", T("common.off")]]);
+    row.appendChild(el("span", "prefs-hint", T("prefs.bnav.hint")));
     return row;
   }
   function bnIcon(d) {
@@ -2676,7 +3233,7 @@
     if (!bnavQuery || document.querySelector(".bottom-nav")) return;
     var pager = document.querySelector("nav.pager");
     var nav = el("nav", "bottom-nav");
-    nav.setAttribute("aria-label", "ページ下部のナビゲーション");
+    nav.setAttribute("aria-label", T("bn.aria"));
     function cell(tag, label, icon, aria) {
       var c = el(tag, "bn-item", bnIcon(icon) + '<span class="bn-label">' + label + "</span>");
       if (tag === "button") c.type = "button";
@@ -2692,11 +3249,11 @@
     function pageCell(sel, label, icon, word) {
       var a = pager ? pager.querySelector(sel) : null;
       if (a) {
-        var c = cell("a", label, icon, word + ":" + linkTitle(a));
+        var c = cell("a", label, icon, T("bn.with", { w: word, t: linkTitle(a) }));
         c.href = a.href;
         return c;
       }
-      var d = cell("span", label, icon, word + "はありません");
+      var d = cell("span", label, icon, T("bn.none", { w: word }));
       d.setAttribute("role", "link");
       d.setAttribute("aria-disabled", "true");
       d.classList.add("is-disabled");
@@ -2705,14 +3262,14 @@
     var toc = pager ? pager.querySelector("a.toc") : null;
     var onTop = !!document.getElementById("site-q");
     if (toc) {
-      pageCell("a.prev", "前へ", BN_ICONS.prev, "前のページ");
-      var t = cell("a", "目次", BN_ICONS.toc, linkTitle(toc));
+      pageCell("a.prev", T("bn.prev"), BN_ICONS.prev, T("bn.w.prev"));
+      var t = cell("a", T("bn.toc"), BN_ICONS.toc, linkTitle(toc));
       t.href = toc.href;
     } else if (!onTop) {
-      var h = cell("a", "ホーム", BN_ICONS.home, "トップページへ");
+      var h = cell("a", T("bn.home"), BN_ICONS.home, T("bn.home.aria"));
       h.href = base + "index.html";
     }
-    var s = cell("a", "検索", BN_ICONS.search, "全ページを検索");
+    var s = cell("a", T("bn.search"), BN_ICONS.search, T("bn.search.aria"));
     s.href = base + "index.html#search";
     s.addEventListener("click", function (e) {
       var q = document.getElementById("site-q");
@@ -2724,14 +3281,14 @@
     var aa = document.querySelector(".site-tools .tool-aa");
     var pb = null;
     if (aa) {
-      pb = cell("button", "表示設定", BN_ICONS.prefs, "表示設定");
+      pb = cell("button", T("bn.prefs"), BN_ICONS.prefs, T("prefs.title"));
       pb.setAttribute("aria-expanded", "false");
       pb.addEventListener("click", function (e) {
         e.stopPropagation();  // document の「外を押したら閉じる」に、開いた直後に閉じられないようにする
         aa.click();
       });
     }
-    if (toc) pageCell("a.next", "次へ", BN_ICONS.next, "次のページ");
+    if (toc) pageCell("a.next", T("bn.next"), BN_ICONS.next, T("bn.w.next"));
     nav.style.setProperty("--bn-cols", nav.children.length);
     document.body.appendChild(nav);
 
@@ -2799,6 +3356,7 @@
   }
 
   function init() {
+    applyLang();
     reviewChapters = findReviewChapters(document.querySelector("main"));
     ttsInit();
     apply();

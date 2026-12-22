@@ -24,7 +24,7 @@ import unicodedata
 from pathlib import Path
 
 import buildcache
-from checks import check_pages, check_question_data, thin_page_report
+from checks import JAPANESE_RE, check_pages, check_question_data, thin_page_report
 from coverage import build_coverage
 from diagrams import render_figures as _render_figures, text_width, badge as _dg_badge
 
@@ -51,6 +51,39 @@ EXAM_COL = {"key": "exams", "label": "AWS認定資格", "desc": "AWS認定の試
 QUESTION_COL = {"key": "questions", "label": "問題集", "desc": "試験別のシナリオ型問題で、AWSの知識と選択理由を確認",
                 "categories": [], "script": "quiz.js", "order": None}
 SITE_TITLE = "AWS教科書"
+
+
+# ---- 表示言語(日本語/English)の切り替え ----
+# UI の文言は HTML に日本語で書き、英語の訳は js/site.js の辞書 I18N(キー→[日本語, English])に持つ。
+# 切り替えたい要素に data-i18n="キー" を付けると、site.js が表示言語に合わせて中身を差し替える
+# (値の入る文言は data-i18n-n="3" のように data-i18n-名前 で渡す。属性は data-i18n-attr="placeholder:キー;aria-label:キー")。
+# 内容から決まる英語(サービス・用語の英語名・日付)は、辞書ではなく data-en="English" に持つ。JavaScript が動かないときは日本語のまま
+def i18n(key, **vars):
+    """data-i18n 属性(先頭に空白付き)。vars は data-i18n-名前 になる。"""
+    return f' data-i18n="{html.escape(key)}"' + "".join(f' data-i18n-{k}="{html.escape(str(v))}"' for k, v in vars.items())
+
+
+def i18n_attr(**pairs):
+    """属性の文言を切り替える data-i18n-attr(例: i18n_attr(placeholder="top.search", **{"aria-label": "top.search.aria"}))。"""
+    return ' data-i18n-attr="' + ";".join(f"{k}:{v}" for k, v in pairs.items()) + '"'
+
+
+def title_en_of(p):
+    """公式の英語名。title_en がなければ title(すでに英語名のとき)を使う。"""
+    return p.get("title_en") or p["title"]
+
+
+def list_en(p):
+    """一覧・検索結果・前へ/次へなどで、英語表示のときに名前を差し替える英語名。title に日本語を含むページ(用語など)だけ。
+    title がすでに英語名(Amazon S3 など)のページは、長くなる正式名称ではなく短い title のまま(正式名称は見出しの下に出す)。"""
+    en = title_en_of(p)
+    return en if en != p["title"] and JAPANESE_RE.search(p["title"]) else ""
+
+
+def data_en(p):
+    """英語表示のときに名前を list_en に差し替えるための data-en 属性(差し替えないページは空)。"""
+    en = list_en(p)
+    return f' data-en="{html.escape(en)}"' if en else ""
 
 # key がフォルダ名(src/{key}/ → book/{key}/)。
 # categories は目次の並び順、order はページの並び順(= 前へ/次へ の順番)。
@@ -214,7 +247,7 @@ EXAM_DOMAINS = [
 TOC_MIN_H3 = 5  # 小見出し(h3)がこの数以上あるページにだけページ内目次を付ける
 STACK_MIN_COLS = 4  # この列数以上の表は、スマホで行ごとのカード表示にする
 
-META_RE = re.compile(r"<!--\s*(title|category|lead|verified):\s*(.*?)\s*-->\s*")
+META_RE = re.compile(r"<!--\s*(title|title_en|category|lead|verified):\s*(.*?)\s*-->\s*")
 
 
 def git_updated():
@@ -268,6 +301,7 @@ def load_pages(col, warnings, updated):
         pages.append({
             "slug": slug,
             "title": meta.get("title", slug),
+            "title_en": meta.get("title_en"),  # 公式の英語名(任意。なければ None。省略時は title を英語名として扱う。title_of_en 参照)
             "category": meta.get("category", "その他"),
             "lead": meta.get("lead", ""),
             "verified": meta.get("verified", ""),  # 料金・上限などを公式ドキュメントで確認した日(YYYY-MM-DD)
@@ -421,6 +455,7 @@ BACKLINKS = [
     ("services", ["usecases"], "このサービスが登場する運用シナリオ"),
     ("terms", ["services", "usecases"], "この用語が出てくるページ"),
 ]
+BACKLINK_KEYS = {"services": "bl.services", "terms": "bl.terms"}  # 見出しの表示言語の切り替えのキー
 
 
 def add_backlinks(loaded):
@@ -434,11 +469,11 @@ def add_backlinks(loaded):
             if not refs:
                 continue
             items = "".join(
-                f'<li><a href="../{key}/{q["slug"]}.html"><span class="title">{html.escape(q["title"])}</span>'
-                + (f'<span class="kind">{labels[key]}</span>' if len(sources) > 1 else "")
+                f'<li><a href="../{key}/{q["slug"]}.html"><span class="title"{data_en(q)}>{html.escape(q["title"])}</span>'
+                + (f'<span class="kind"{i18n("col." + key)}>{labels[key]}</span>' if len(sources) > 1 else "")
                 + (f'<span class="desc">{q["lead"]}</span>' if q["lead"] else "") + "</a></li>\n"
                 for key, q in refs)
-            p["body"] += (f'\n<section class="chapter backlinks">\n<h2>{heading}</h2>\n'
+            p["body"] += (f'\n<section class="chapter backlinks">\n<h2{i18n(BACKLINK_KEYS[target])}>{heading}</h2>\n'
                           f'<ul class="backlink-list">\n{items}</ul>\n</section>\n')
 
 
@@ -465,7 +500,7 @@ def head(title, prefix, description=""):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(title)}</title>
 {desc}<script>
-// 表示設定(テーマ・文字サイズ・説明の詳しさ・フォント・行間・本文幅など)を、画面が描かれる前に反映する(設定画面は js/site.js)
+// 表示設定(テーマ・文字サイズ・説明の詳しさ・フォント・行間・本文幅・表示言語など)を、画面が描かれる前に反映する(設定画面は js/site.js)
 try {{
   var s = JSON.parse(localStorage.getItem("aws-textbook-prefs") || "{{}}");
   if (s.theme) document.documentElement.setAttribute("data-theme", s.theme);
@@ -474,6 +509,7 @@ try {{
   ["font", "lh", "width", "ls", "dys"].forEach(function (k) {{
     if (s[k]) document.documentElement.setAttribute("data-" + k, s[k]);
   }});
+  if (s.lang === "en") {{ document.documentElement.setAttribute("lang", "en"); document.documentElement.setAttribute("data-lang", "en"); }}
   var hc = s.theme === "contrast" || (!s.theme && window.matchMedia && matchMedia("(prefers-contrast: more)").matches);
   if (hc) document.documentElement.setAttribute("data-contrast", "1");
   if (hc || s.cvd === "1") document.documentElement.setAttribute("data-cvd", "1");
@@ -535,8 +571,8 @@ def page_toc(items):
 
     def link(item):
         return f'<a href="#{item[1]}">{html.escape(item[2])}</a>'
-    out = ['<nav class="page-toc" aria-label="ページ内目次">\n<details>\n'
-           f'<summary>このページの内容({len(items)}項目)</summary>\n<ol>\n']
+    out = [f'<nav class="page-toc" aria-label="ページ内目次"{i18n_attr(**{"aria-label": "toc.aria"})}>\n<details>\n'
+           f'<summary{i18n("toc.summary", n=len(items))}>このページの内容({len(items)}項目)</summary>\n<ol>\n']
     for h2, subs in chapters:
         sub_list = "".join(f"<li>{link(s)}</li>" for s in subs)
         out.append(f"<li>{link(h2)}" + (f"<ul>{sub_list}</ul>" if subs else "") + "</li>\n")
@@ -591,13 +627,13 @@ def fmt_date(ts):
 def header(prefix, current=None):
     cur = ' class="current"'
     links = "".join(
-        f'<a href="{prefix}{c["key"]}/index.html"{cur if c["key"] == current else ""}>'
+        f'<a href="{prefix}{c["key"]}/index.html"{cur if c["key"] == current else ""}{i18n("nav." + c["key"])}>'
         f'{c["label"]}</a>' for c in COLLECTIONS if c.get("nav", True))
-    links += f'<a href="{prefix}exams/index.html"{cur if current == "exams" else ""}>AWS認定資格</a>'
-    links += f'<a href="{prefix}links.html"{cur if current == "links" else ""}>公式リンク</a>'
+    links += f'<a href="{prefix}exams/index.html"{cur if current == "exams" else ""}{i18n("nav.exams")}>AWS認定資格</a>'
+    links += f'<a href="{prefix}links.html"{cur if current == "links" else ""}{i18n("nav.links")}>公式リンク</a>'
     return f"""<header class="site-header" id="top">
   <div class="inner">
-    <a class="site-title" href="{prefix}index.html">{SITE_TITLE}</a>
+    <a class="site-title" href="{prefix}index.html"{i18n("site.title")}>{SITE_TITLE}</a>
     <nav class="site-nav">{links}</nav>
   </div>
 </header>
@@ -612,14 +648,20 @@ def pager(prev, nxt):
     def link(p, cls, label):
         if p is None:
             return f'<span class="{cls} empty"></span>'
+        date = f' <span{data_en_date(p)}>{p["date"]}</span>' if p["date"] else ""
         return (f'<a class="{cls}" href="{p["slug"]}.html">'
-                f'<span class="label">{label}{" " + p["date"] if p["date"] else ""}</span>'
-                f'{html.escape(p["title"])}</a>')
+                f'<span class="label"><span{i18n("pager." + cls)}>{label}</span>{date}</span>'
+                f'<span{data_en(p)}>{html.escape(p["title"])}</span></a>')
     return ('<nav class="pager">\n'
             f'  {link(prev, "prev", "← 前へ")}\n'
-            '  <a class="toc" href="index.html">目次へ戻る</a>\n'
+            f'  <a class="toc" href="index.html"{i18n("pager.toc")}>目次へ戻る</a>\n'
             f'  {link(nxt, "next", "次へ →")}\n'
             '</nav>\n')
+
+
+def data_en_date(p):
+    """ニュースの日付(2026年12月22日)の英語表示は ISO 形式(2026-12-22)。ニュース以外は空。"""
+    return f' data-en="{p["slug"][:10]}"' if p.get("date") else ""
 
 
 def verified_label(ymd):
@@ -649,6 +691,14 @@ def reading_minutes(core):
     return max(1, round(seconds / 60))
 
 
+def title_en_html(p):
+    """ページ見出しの下の英語名(小さく表示する)。title_en がない・title と同じときは出さない。JavaScript が動かなくても見える。"""
+    en = title_en_of(p)
+    if en == p["title"]:
+        return ""
+    return f'  <p class="title-en" lang="en">{html.escape(en)}</p>\n'
+
+
 def render_page(col, pages, i, prefix="../"):
     p = pages[i]
     prev = pages[i - 1] if i > 0 else None
@@ -663,16 +713,22 @@ def render_page(col, pages, i, prefix="../"):
         page_head = (f'<div class="page-head hero"{cat_style(col, p["category"])}>\n'
                      + (f'  <div class="hero-icon">{icon}</div>\n' if icon else "")
                      + '  <div class="hero-text">\n'
-                     + f'  <a class="category" href="index.html#cat{cat_no}">{html.escape(p["category"])}</a>\n'
-                     + (f'  <p class="news-date"><time datetime="{p["slug"][:10]}">{p["date"]}</time>のAWSニュース</p>\n'
+                     + f'  <a class="category" href="index.html#cat{cat_no}"'
+                     + ("" if col["key"] in ("exams", "questions") else i18n("cat." + p["category"]))
+                     + f'>{html.escape(p["category"])}</a>\n'
+                     + (f'  <p class="news-date"><time datetime="{p["slug"][:10]}"{data_en_date(p)}>{p["date"]}</time>'
+                        f'<span{i18n("news.of")}>のAWSニュース</span></p>\n'
                         if p["date"] else "")
                      + f'  <h1>{html.escape(p["title"])}</h1>\n'
+                     + title_en_html(p)
                      + (f'  <p class="lead">{p["lead"]}</p>\n' if p["lead"] else "")
                      + '  <div class="page-meta">\n'
-                     + f'  <p class="updated reading-time">読む時間の目安:約{reading_minutes(p.get("core", p["body"]))}分</p>\n'
-                     + f'  <p class="updated">最終更新:<time datetime="{fmt_date(p["updated"])}">'
+                     + f'  <p class="updated reading-time"{i18n("meta.read", n=reading_minutes(p.get("core", p["body"])))}>'
+                     + f'読む時間の目安:約{reading_minutes(p.get("core", p["body"]))}分</p>\n'
+                     + f'  <p class="updated"><span{i18n("meta.updated")}>最終更新:</span><time datetime="{fmt_date(p["updated"])}">'
                      + f'{fmt_date(p["updated"])}</time></p>\n'
-                     + (f'  <p class="updated">内容の確認:{verified_label(p["verified"])}</p>\n' if p["verified"] else "")
+                     + (f'  <p class="updated"{i18n("meta.verified", d=p["verified"])}>内容の確認:{verified_label(p["verified"])}</p>\n'
+                        if p["verified"] else "")
                      + "  </div>\n"
                      + "  </div>\n</div>\n")
     main_class = ' class="quiz-page"' if quiz_page else ""
@@ -748,18 +804,20 @@ def cat_style(col, category):
 
 def render_collection_index(col, pages, loaded):
     parts = [head(f"{col['label']} | {SITE_TITLE}", "../", col["desc"]), header("../", col["key"]), "<main>\n",
-             f'<div class="page-head"><h1>{col["label"]}</h1></div>\n']
+             f'<div class="page-head"><h1{i18n("col." + col["key"])}>{col["label"]}</h1></div>\n']
     if col["key"] == "questions":
         parts.append('<p class="cat-desc" id="quiz-storage-note" hidden>このブラウザーでは保存済みの成績を読み込めません。</p>\n')
     if col["key"] in BOOKLET_KEYS and pages:
-        parts.append(f'<p class="booklet-link"><a href="../print/{col["key"]}.html">まとめて印刷・PDFに保存'
+        parts.append(f'<p class="booklet-link"><a href="../print/{col["key"]}.html"'
+                     f'{i18n("list.booklet", n=len(pages))}>まとめて印刷・PDFに保存'
                      f'(全{len(pages)}ページを1つに)</a></p>\n')
     if not pages:
-        parts.append('<p class="empty-state">準備中です。</p>\n')
+        parts.append(f'<p class="empty-state"{i18n("list.soon")}>準備中です。</p>\n')
     groups = grouped(col, pages)
     if col.get("search") and pages:
         parts.append('<div class="toc-search">\n'
                      f'  <input type="search" id="toc-q" placeholder="{html.escape(col["search"])}"'
+                     f'{i18n_attr(placeholder="search." + col["key"], **{"aria-label": "list.filter"})}'
                      ' aria-label="絞り込み" autocomplete="off">\n'
                      '  <span class="toc-hits" id="toc-hits"></span>\n</div>\n')
     descs = col.get("category_desc", {})
@@ -774,14 +832,14 @@ def render_collection_index(col, pages, loaded):
             # カテゴリごとのカード(折りたたみ可)。説明文はカテゴリ名にマウスを重ねたときだけ出す
             tip = html.escape(category + (":" + descs[category] if category in descs else ""))
             parts.append(f'<section class="toc-category svc-card" id="cat{i}"{cat_style(col, category)}>\n'
-                         f'<details open>\n<summary title="{tip}"><h2><span class="cat-name">'
+                         f'<details open>\n<summary title="{tip}"><h2><span class="cat-name"{i18n(("catshort." if "、" in category else "cat.") + category)}>'
                          f'{html.escape(category.split("、")[0])}</span>'
                          f'<span class="count">{len(items)}</span></h2></summary>\n<ul class="svc-list">\n')
         else:
-            parts.append(f'<section class="toc-category" id="cat{i}">\n<h2>{html.escape(category)} '
+            parts.append(f'<section class="toc-category" id="cat{i}">\n<h2><span{i18n("cat." + category)}>{html.escape(category)}</span> '
                          f'<span class="count">({len(items)})</span></h2>\n')
             if category in descs:
-                parts.append(f'<p class="cat-desc">{html.escape(descs[category])}</p>\n')
+                parts.append(f'<p class="cat-desc"{i18n("catdesc." + category)}>{html.escape(descs[category])}</p>\n')
             parts.append(f'<ul class="{"row-list" if col.get("rows") else "card-list"}">\n')
         for p in items:
             # 一覧には表示しない lead・カテゴリも検索対象に含める
@@ -790,24 +848,24 @@ def render_collection_index(col, pages, loaded):
             if compact:
                 tip = html.escape(p["title"] + (":" + plain(p["lead"]) if p["lead"] else ""))
                 inner = (f'{service_icon(p["slug"], "../", 28) or BLANK_ICON}'
-                         f'<span class="name">{html.escape(p["title"])}</span><span class="go" aria-hidden="true">›</span>')
+                         f'<span class="name"{data_en(p)}>{html.escape(p["title"])}</span><span class="go" aria-hidden="true">›</span>')
                 parts.append(f'  <li data-keys="{html.escape(keys)}"><a href="{p["slug"]}.html" '
                              f'title="{tip}">{inner}</a></li>\n')
             elif col.get("rows"):
                 # 1行に1ページ。概要(lead)は一覧に出さず、検索の対象にだけ含める
-                inner = ((f'<time class="date" datetime="{p["slug"][:10]}">{p["date"]}</time>' if p["date"] else "")
-                         + f'<span class="name">{html.escape(p["title"])}</span>')
+                inner = ((f'<time class="date" datetime="{p["slug"][:10]}"{data_en_date(p)}>{p["date"]}</time>' if p["date"] else "")
+                         + f'<span class="name"{data_en(p)}>{html.escape(p["title"])}</span>')
                 parts.append(f'  <li data-keys="{html.escape(keys)}"><a href="{p["slug"]}.html">{inner}</a></li>\n')
             else:
-                inner = ((f'<time class="date" datetime="{p["slug"]}">{p["date"]}</time>' if p["date"] else "")
-                         + f'<span class="name">{html.escape(p["title"])}</span>'
+                inner = ((f'<time class="date" datetime="{p["slug"]}"{data_en_date(p)}>{p["date"]}</time>' if p["date"] else "")
+                         + f'<span class="name"{data_en(p)}>{html.escape(p["title"])}</span>'
                          f'<span class="desc">{p["lead"]}</span>')
                 parts.append(f'  <li data-keys="{html.escape(keys)}"><a href="{p["slug"]}.html">{inner}</a></li>\n')
         parts.append("</ul>\n</details>\n</section>\n" if compact else "</ul>\n</section>\n")
     if compact:
         parts.append("</div>\n")
     if col.get("search") and pages:
-        parts.append('<p class="empty-state" id="toc-none" hidden>該当するページがありません。</p>\n'
+        parts.append(f'<p class="empty-state" id="toc-none"{i18n("list.none")} hidden>該当するページがありません。</p>\n'
                      + SEARCH_SCRIPT.replace("__HELPERS__", search_helpers()))
     parts += ["</main>\n", page_script(col), TAIL]
     return "".join(parts)
@@ -817,12 +875,12 @@ def numbered_index(col, groups, loaded):
     """運用シナリオの一覧。試験分野ごとに番号付きで並べる(演習の結果は sim.js が名前の横に表示する)。"""
     out = []
     for i, (category, items) in enumerate(groups, 1):
-        domain = (f'<span class="uc-domain">分野{i}<span class="uc-weight">{EXAM_DOMAINS[i - 1][1]}%</span></span>'
+        domain = (f'<span class="uc-domain"><span{i18n("uc.domain", n=i)}>分野{i}</span><span class="uc-weight">{EXAM_DOMAINS[i - 1][1]}%</span></span>'
                   if i <= len(EXAM_DOMAINS) else "")
         out.append(f'<section class="toc-category uc-group" id="cat{i}">\n<h2>{domain}'
-                   f'<span class="uc-cat">{html.escape(category)}</span> <span class="count">({len(items)})</span></h2>\n')
+                   f'<span class="uc-cat"{i18n("cat." + category)}>{html.escape(category)}</span> <span class="count">({len(items)})</span></h2>\n')
         if category in col.get("category_desc", {}):
-            out.append(f'<p class="cat-desc">{html.escape(col["category_desc"][category])}</p>\n')
+            out.append(f'<p class="cat-desc"{i18n("catdesc." + category)}>{html.escape(col["category_desc"][category])}</p>\n')
         out.append('<ol class="uc-list">\n')
         for n, p in enumerate(items, 1):
             out.append(f'  <li data-keys="{html.escape(search_keys(p, category))}"><a class="uc-link" href="{p["slug"]}.html">'
@@ -839,7 +897,7 @@ def norm(s):
 def search_keys(p, category, extra=""):
     """一覧の絞り込み・全ページ検索の対象。表示しない lead・カテゴリ・本文からリンクしているサービス名も含める
     (運用シナリオは lead がないので、使うサービスの名前で探せるようにする)。"""
-    return norm(" ".join([p["title"], p["slug"], p.get("date", ""), category, plain(p["lead"]), " ".join(p.get("uses", [])), extra]))
+    return norm(" ".join([p["title"], title_en_of(p), p["slug"], p.get("date", ""), category, plain(p["lead"]), " ".join(p.get("uses", [])), extra]))
 
 
 def question_search_text(p):
@@ -1019,7 +1077,7 @@ __HELPERS__
       cnt.textContent = cnt.textContent.charAt(0) === "(" ? "(" + n + ")" : n;
       shown += n;
     });
-    hits.textContent = words.length ? shown + " / " + total + "件" : "";
+    hits.textContent = words.length ? (typeof window !== "undefined" && window.AWSB_I18N ? window.AWSB_I18N.t("list.hits", {a: shown, b: total}) : shown + " / " + total + "件") : "";
     none.hidden = shown > 0;
   }
   q.addEventListener("input", apply);
@@ -1034,8 +1092,11 @@ def search_fields(p, headings, extra=""):
     本文の全文は入れず、太字の用語(term)だけを入れる。全文は write_search_fulltext が search.json に書く。"""
     terms = [plain(s).strip() for s in re.findall(r"<strong[^>]*>(.*?)</strong>", p["body"], re.S)]
     terms = list(dict.fromkeys(t for t in terms if 0 < len(t) <= 60))
-    return {"uses": p.get("uses", []), "heading": headings, "lead": plain(p["lead"]), "term": terms,
-            "category": p["category"], "other": " ".join([p["slug"], p.get("date", ""), extra])}
+    fields = {"uses": p.get("uses", []), "heading": headings, "lead": plain(p["lead"]), "term": terms,
+              "category": p["category"], "other": " ".join([p["slug"], p.get("date", ""), extra])}
+    if title_en_of(p) != p["title"]:
+        fields["en"] = title_en_of(p)  # 公式の英語名(英語名でも見つかるように。タイトルと同じ重みで探す)
+    return fields
 
 
 def write_search_fulltext(loaded):
@@ -1052,13 +1113,15 @@ TOP_CARD_COLORS = {"services": "#ED7100", "terms": "#8C4FFF", "usecases": "#7AA1
                    "exams": "#DD344C", "links": "#5A6B7B"}
 
 
-def top_card(href, name, count, color):
-    """ホームの入口のカード。名前・件数(大きく)・矢印を並べる。件数が空のときは出さない。"""
+def top_card(href, name, count, color, name_key="", count_key="", n=0):
+    """ホームの入口のカード。名前・件数(大きく)・矢印を並べる。件数が空のときは出さない。
+    name_key・count_key は表示言語の切り替えのキー(count_key の単位部分だけを差し替える)。"""
     m = re.fullmatch(r"(\d+)(\S*)", count)  # 例: 122ページ・12資格
-    shown = (f'<span class="top-card-count">{m.group(1)}<small>{m.group(2)}</small></span>' if m
-             else f'<span class="top-card-count"><small>{html.escape(count)}</small></span>' if count else "")
+    unit = i18n(count_key, n=n) if count_key else ""
+    shown = (f'<span class="top-card-count">{m.group(1)}<small{unit}>{m.group(2)}</small></span>' if m
+             else f'<span class="top-card-count"><small{unit}>{html.escape(count)}</small></span>' if count else "")
     return (f'  <li><a class="top-card" href="{href}" style="--cat:{color}">'
-            f'<span class="top-card-name">{html.escape(name)}</span>{shown}'
+            f'<span class="top-card-name"{i18n(name_key) if name_key else ""}>{html.escape(name)}</span>{shown}'
             '<span class="top-card-go" aria-hidden="true">›</span></a></li>\n')
 
 
@@ -1076,6 +1139,8 @@ def render_top(loaded, exams, exam_pages):
             index.append({"t": p["title"], "c": c["label"], "u": f'{c["key"]}/{p["slug"]}.html',
                           "i": f'icons/services/{p["slug"]}.svg' if icon else "",
                           "g": c["key"], "f": search_fields(p, headings, extra)})
+            if list_en(p):
+                index[-1]["e"] = list_en(p)  # 英語表示のときの名前
     for c in (EXAM_COL, QUESTION_COL):
         for p in loaded[c["key"]]:
             headings = [plain(h) for h in re.findall(r"<h3[^>]*>(.*?)</h3>", p["body"], re.S)]
@@ -1084,35 +1149,39 @@ def render_top(loaded, exams, exam_pages):
                           "g": "exams", "f": search_fields(p, headings, extra)})
     parts.append('<div class="toc-search site-search" id="search">\n'
                  '  <input type="search" id="site-q" placeholder="全ページを検索(例: ロードバランサー、IMDSv2、DR)"'
+                 + i18n_attr(placeholder="top.search", **{"aria-label": "top.search.aria"}) +
                  ' aria-label="全ページを検索" autocomplete="off">\n'
                  '  <span class="toc-hits" id="site-hits"></span>\n</div>\n'
-                 '<div class="prefs-seg search-kinds" id="site-kinds" role="group" aria-label="種類で絞り込み" hidden>\n'
-                 + "".join(f'  <button type="button" data-g="{g}" aria-pressed="{str(g == "all").lower()}">{label}</button>\n'
+                 '<div class="prefs-seg search-kinds" id="site-kinds" role="group" aria-label="種類で絞り込み"'
+                 + i18n_attr(**{"aria-label": "top.kinds"}) + ' hidden>\n'
+                 + "".join(f'  <button type="button" data-g="{g}"{i18n("kind." + g)} aria-pressed="{str(g == "all").lower()}">{label}</button>\n'
                            for g, label in SEARCH_KINDS)
                  + '</div>\n'
                  '<ul class="search-results" id="site-results" hidden></ul>\n'
                  + SITE_SEARCH_SCRIPT.replace("__INDEX__", json.dumps(index, ensure_ascii=False))
                  .replace("__HELPERS__", search_helpers()))
 
-    parts.append('<h2>AWS共通</h2>\n<ul class="top-cards">\n')
+    parts.append(f'<h2{i18n("top.common")}>AWS共通</h2>\n<ul class="top-cards">\n')
     for c in COLLECTIONS:
         n = len(loaded[c["key"]])
         parts.append(top_card(f'{c["key"]}/index.html', c["label"], f"{n}ページ" if n else "準備中",
-                              TOP_CARD_COLORS[c["key"]]))
-    parts.append(top_card("links.html", "公式リンク", "", TOP_CARD_COLORS["links"]))
+                              TOP_CARD_COLORS[c["key"]], name_key="col." + c["key"],
+                              count_key="top.pages" if n else "top.soon", n=n))
+    parts.append(top_card("links.html", "公式リンク", "", TOP_CARD_COLORS["links"], name_key="col.links"))
     parts.append("</ul>\n")
-    parts.append('<h2>AWS認定資格</h2>\n<ul class="top-cards">\n'
-                 + top_card("exams/index.html", "資格ごとの学習", f"{len(exams)}資格", TOP_CARD_COLORS["exams"])
+    parts.append(f'<h2{i18n("top.exams")}>AWS認定資格</h2>\n<ul class="top-cards">\n'
+                 + top_card("exams/index.html", "資格ごとの学習", f"{len(exams)}資格", TOP_CARD_COLORS["exams"],
+                            name_key="top.studyby", count_key="top.certs", n=len(exams))
                  + "</ul>\n")
 
     # 最近更新したページ(直近5件。ニュースは一覧から読むので除く)
     recent = sorted(((p, c) for c in COLLECTIONS if c["key"] != "news" for p in loaded[c["key"]]),
                     key=lambda pc: -pc[0]["updated"])[:5]
-    parts.append('<section class="top-section">\n<h2>最近更新したページ</h2>\n<ul class="recent-list">\n')
+    parts.append(f'<section class="top-section">\n<h2{i18n("top.recent")}>最近更新したページ</h2>\n<ul class="recent-list">\n')
     for p, c in recent:
         parts.append(f'  <li><time datetime="{fmt_date(p["updated"])}">{fmt_date(p["updated"])}</time>'
-                     f'<span class="badge">{c["label"]}</span>'
-                     f'<a href="{c["key"]}/{p["slug"]}.html">{html.escape(p["title"])}</a></li>\n')
+                     f'<span class="badge"{i18n("col." + c["key"])}>{c["label"]}</span>'
+                     f'<a href="{c["key"]}/{p["slug"]}.html"{data_en(p)}>{html.escape(p["title"])}</a></li>\n')
     parts.append("</ul>\n</section>\n")
     parts += ["</main>\n", TAIL]
     return "".join(parts)
@@ -1132,15 +1201,22 @@ __HELPERS__
   kinds.hidden = false;
   function esc(s) { return s.replace(/[&<>"]/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]; }); }
   // 項目ごとの重み(大きいほど強い一致)。語ごとに最も強い一致を採り、全語に一致したページだけを点数順に出す
+  // 表示言語(js/site.js の AWSB_I18N)に合わせた文言。site.js が読み込まれる前(defer)に定義されるので、使うときに引く
+  function L(key, ja, vars) {
+    if (typeof window !== "undefined" && window.AWSB_I18N) return window.AWSB_I18N.t(key, vars);
+    return vars ? ja.replace(/\{(\w+)\}/g, function (m, k) { return vars[k] !== undefined ? vars[k] : m; }) : ja;
+  }
+  function en() { return typeof window !== "undefined" && !!window.AWSB_I18N && window.AWSB_I18N.lang === "en"; }
   var FIELDS = [
-    {name: "title", label: "タイトル", w: 10, texts: function (p) { return [p.t]; }},
-    {name: "uses", label: "関連サービス", w: 6, texts: function (p) { return p.f.uses; }},
-    {name: "heading", label: "小見出し", w: 4, texts: function (p) { return p.f.heading; }},
-    {name: "term", label: "用語", w: 5, texts: function (p) { return p.f.term; }},
-    {name: "lead", label: "説明", w: 4, texts: function (p) { return p.f.lead ? [p.f.lead] : []; }},
-    {name: "category", label: "カテゴリ", w: 2, texts: function (p) { return [p.f.category]; }},
-    {name: "other", label: "その他", w: 1, texts: function (p) { return [p.f.other]; }},
-    {name: "body", label: "本文", w: 1, texts: function (p) { return FULL && FULL[p.u] ? [FULL[p.u]] : []; }}
+    {name: "title", label: "タイトル", key: "sr.title", w: 10, texts: function (p) { return [p.t]; }},
+    {name: "en", label: "英語名", key: "sr.en", w: 10, texts: function (p) { return p.f.en ? [p.f.en] : []; }},
+    {name: "uses", label: "関連サービス", key: "sr.uses", w: 6, texts: function (p) { return p.f.uses; }},
+    {name: "heading", label: "小見出し", key: "sr.heading", w: 4, texts: function (p) { return p.f.heading; }},
+    {name: "term", label: "用語", key: "sr.term", w: 5, texts: function (p) { return p.f.term; }},
+    {name: "lead", label: "説明", key: "sr.lead", w: 4, texts: function (p) { return p.f.lead ? [p.f.lead] : []; }},
+    {name: "category", label: "カテゴリ", key: "sr.category", w: 2, texts: function (p) { return [p.f.category]; }},
+    {name: "other", label: "その他", key: "sr.other", w: 1, texts: function (p) { return [p.f.other]; }},
+    {name: "body", label: "本文", key: "sr.body", w: 1, texts: function (p) { return FULL && FULL[p.u] ? [FULL[p.u]] : []; }}
   ];
   // 本文の全文(search.json)は、入力したときに初めて読み込む。読み込むまでは本文では探さない
   var FULL = null, loading = false;
@@ -1187,7 +1263,7 @@ __HELPERS__
       total += best.s;
       var long = best.f.name === "lead" || best.f.name === "other" || best.f.name === "body";
       var shown = long ? snip(best.t, best.v.t) : best.t;
-      var label = (best.v.o ? "言い換え「" + best.v.o + "→" + best.v.t + "」・" : "") + best.f.label + "「" + shown + "」";
+      var label = (best.v.o ? L("sr.syn", "言い換え「{a}→{b}」・", {a: best.v.o, b: best.v.t}) : "") + L(best.f.key, best.f.label) + L("sr.quote", "「{t}」", {t: shown});
       if (why.indexOf(label) < 0) why.push(label);  // 2語とも同じ項目に一致しても、根拠は1つにまとめる
     }
     // 2語以上のとき、語を続けた句(例: transfer acceleration)がどこかに続けて書かれていたら加点する
@@ -1197,7 +1273,7 @@ __HELPERS__
         if (where) return;
         f.texts(p).forEach(function (t) { if (!where && norm(t).indexOf(phrase) >= 0) where = f; });
       });
-      if (where) { total += 3; why.unshift("句「" + phrase + "」(" + where.label + ")"); }
+      if (where) { total += 3; why.unshift(L("sr.phrase", "句「{p}」({f})", {p: phrase, f: L(where.key, where.label)})); }
     }
     return {s: total, why: why};
   }
@@ -1212,14 +1288,15 @@ __HELPERS__
       if (r) found.push({p: p, s: r.s, why: r.why, n: n});
     });
     found.sort(function (a, b) { return b.s - a.s || a.n - b.n; });
-    hits.textContent = found.length + "件" + (found.length > 30 ? "(先頭30件を表示)" : "");
+    hits.textContent = L("sr.hits", found.length + "件", {n: found.length}) + (found.length > 30 ? L("sr.first30", "(先頭30件を表示)") : "");
     list.innerHTML = found.slice(0, 30).map(function (x) {
       var p = x.p;
       var icon = p.i ? '<img class="svc-icon" src="' + p.i + '" alt="" width="20" height="20">' : "";
-      return '<li><a href="' + p.u + '"><span class="badge">' + esc(p.c) + '</span>' + icon + '<span class="name">' +
-        esc(p.t) + '</span>' +
-        '<span class="why">根拠: ' + x.why.slice(0, 3).map(function (w) { return esc(w); }).join(" / ") + '</span></a></li>';
-    }).join("") || '<li class="empty-state">該当するページがありません。</li>';
+      var name = en() && p.e ? p.e : p.t;
+      return '<li><a href="' + p.u + '"><span class="badge">' + esc(L("col." + p.g, p.c)) + '</span>' + icon + '<span class="name">' +
+        esc(name) + '</span>' +
+        '<span class="why">' + esc(L("sr.why", "根拠: ")) + x.why.slice(0, 3).map(function (w) { return esc(w); }).join(" / ") + '</span></a></li>';
+    }).join("") || '<li class="empty-state">' + esc(L("list.none", "該当するページがありません。")) + '</li>';
     list.hidden = false;
   }
   // 種類のチップ(すべて・サービス・用語…)で結果を絞る
@@ -1318,8 +1395,8 @@ def page_graph(key, p, links, titles):
            'orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>\n'
            + "\n".join(out) + "\n</svg>")
     legend = "".join(f'<span class="gr-key gr-key-{k}">{labels[k]}</span>' for k in GRAPH_KEYS)
-    return ('<section class="chapter graph-chapter">\n<h2>このページのつながり</h2>\n<details class="graph">\n'
-            f'<summary>つながり図を開く(リンク先 {len(outs)}件・リンク元 {len(ins)}件)</summary>\n'
+    return (f'<section class="chapter graph-chapter">\n<h2{i18n("graph.title")}>このページのつながり</h2>\n<details class="graph">\n'
+            f'<summary{i18n("graph.summary", o=len(outs), i=len(ins))}>つながり図を開く(リンク先 {len(outs)}件・リンク元 {len(ins)}件)</summary>\n'
             f'<figure class="figure">\n<div class="fig-scroll">\n{svg}\n</div>\n'
             f'<figcaption>左はこのページへリンクしているページ、右はこのページからリンクしているページ'
             f'(両向きの矢印は互いにリンク)。名前を押すとそのページへ移動します。{legend}</figcaption>\n'
@@ -1333,7 +1410,8 @@ def write_glossary(loaded):
         label = _by_key[key]["label"]
         for p in loaded[key]:
             icon = key == "services" and (ICON_DIR / f'{p["slug"]}.svg').exists()
-            data[f'{key}/{p["slug"]}'] = {"t": p["title"], "d": plain(p["lead"]), "c": label, "i": icon}
+            # e=公式の英語名(title_en。なければ title)。ポップアップのほか、本文の日英切り替え(用語を英語表記に差し替える機能)で再利用する
+            data[f'{key}/{p["slug"]}'] = {"t": p["title"], "e": title_en_of(p), "d": plain(p["lead"]), "c": label, "i": icon}
     js = ("// build.py が生成するファイル(直接編集しない)。js/site.js が用語のポップアップに使う\n"
           "window.AWSB_GLOSSARY = " + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n")
     (OUT / "js" / "glossary.js").write_text(js, encoding="utf-8")
@@ -1373,14 +1451,15 @@ def render_booklet(col, pages):
     key = col["key"]
     title = f"{col['label']}のまとめ冊子"
     parts = [head(f"{title} | {SITE_TITLE}", "../", col["desc"]), header("../", key), '<main class="booklet">\n',
-             f'<div class="page-head booklet-cover">\n<p class="booklet-site">{SITE_TITLE}</p>\n<h1>{col["label"]}</h1>\n'
+             f'<div class="page-head booklet-cover">\n<p class="booklet-site"{i18n("site.title")}>{SITE_TITLE}</p>\n'
+             f'<h1{i18n("col." + col["key"])}>{col["label"]}</h1>\n'
              f'<p class="lead">{col["desc"]}(全{len(pages)}ページ)</p>\n'
              '<p class="booklet-help">このページは、印刷やPDFでの保存のために全ページを1つにまとめたものです。'
              'ブラウザーの印刷(Ctrl+P、スマホは共有メニューの「プリント」)から、紙に印刷するかPDFとして保存してください。'
              'ページの順番は目次と同じです。</p>\n'
-             '<p class="booklet-help"><button type="button" class="booklet-print" onclick="print()">印刷・PDFに保存</button> '
-             f'<a href="../{key}/index.html">目次へ戻る</a></p>\n'
-             + '</div>\n<nav class="booklet-toc" aria-label="冊子の目次">\n<h2>目次</h2>\n']
+             f'<p class="booklet-help"><button type="button" class="booklet-print"{i18n("booklet.print")} onclick="print()">印刷・PDFに保存</button> '
+             f'<a href="../{key}/index.html"{i18n("pager.toc")}>目次へ戻る</a></p>\n'
+             + f'</div>\n<nav class="booklet-toc" aria-label="冊子の目次"{i18n_attr(**{"aria-label": "booklet.toc.aria"})}>\n<h2{i18n("booklet.toc")}>目次</h2>\n']
     for category, items in grouped(col, pages):
         parts.append(f'<h3>{html.escape(category)}</h3>\n<ol>\n')
         parts += [f'<li><a href="#p-{p["slug"]}">{html.escape(p["title"])}</a></li>\n' for p in items]
@@ -1440,28 +1519,29 @@ def render_links(services, warnings):
     rows = []
     for category, items in grouped(col, services):
         rows.append(f'<h3>{html.escape(category)}</h3>\n<div class="table-wrap"><table class="links">\n'
-                    '<tr><th>サービス</th><th>製品ページ</th><th>ドキュメント</th></tr>\n')
+                    f'<tr><th{i18n("links.service")}>サービス</th><th{i18n("links.product")}>製品ページ</th>'
+                    f'<th{i18n("links.docs")}>ドキュメント</th></tr>\n')
         for p in items:
             if p["slug"] not in data:
                 warnings.append(f"links.json: {p['slug']} がありません")
             product, docs = data.get(p["slug"], [None, None])
-            cells = [f'<a href="{official_url(k, v)}" target="_blank" rel="noopener">公式</a>' if v else "—"
+            cells = [f'<a href="{official_url(k, v)}" target="_blank" rel="noopener"{i18n("links.official")}>公式</a>' if v else "—"
                      for k, v in (("product", product), ("docs", docs))]
             rows.append(f'<tr><td><a class="svc-link" href="services/{p["slug"]}.html">'
-                        f'{service_icon(p["slug"], "", 20)}{html.escape(p["title"])}</a></td>'
+                        f'{service_icon(p["slug"], "", 20)}<span{data_en(p)}>{html.escape(p["title"])}</span></a></td>'
                         f'<td>{cells[0]}</td><td>{cells[1]}</td></tr>\n')
         rows.append("</table></div>\n")
     body = META_RE.sub("", text).strip().replace("<!-- SERVICE_LINKS -->", "".join(rows))
     title = meta.get("title", "公式リンク")
     return (head(f"{title} | {SITE_TITLE}", "", meta.get("lead", "")) + header("", "links")
-            + f'<main>\n<div class="page-head">\n  <h1>{html.escape(title)}</h1>\n'
+            + f'<main>\n<div class="page-head">\n  <h1{i18n("col.links") if title == "公式リンク" else ""}>{html.escape(title)}</h1>\n'
             + (f'  <p class="lead">{meta["lead"]}</p>\n' if meta.get("lead") else "")
             + "</div>\n" + body + "\n</main>\n" + TAIL)
 
 
-# Service Worker が初回に保存する量の上限(いまの実測値(約12.1MB・821ファイル・gzip 約3.6MB)に約25%の余裕を持たせた値。超えたら WARNING を出す)。
+# Service Worker が初回に保存する量の上限(いまの実測値(約14.7MB・826ファイル・gzip 約4.2MB)に約10%の余裕を持たせた値。超えたら WARNING を出す)。
 # 増えたのが意図どおりなら、ここと CLAUDE.md の数字を実測値に合わせて更新する
-SW_CACHE_LIMITS = {"bytes": 15_000_000, "files": 1000, "gzip_bytes": 4_500_000}
+SW_CACHE_LIMITS = {"bytes": 16_000_000, "files": 1000, "gzip_bytes": 4_800_000}
 
 
 def sw_cache_report(sizes, gzipped):
@@ -1599,7 +1679,7 @@ def exam_overview_html(exam):
         parts.append(f'<p>{html.escape(" ".join(part for part in (status, exam.get("status_note", "")) if part))}</p>\n')
     if exam.get("note"):
         parts.append(f'<p>{html.escape(exam["note"])}</p>\n')
-    parts.append(f'<p><a href="{exam["guide_url"]}">公式の試験ガイド</a>で最新の内容を確認できます。</p>\n</section>\n')
+    parts.append(f'<p><a href="{exam["guide_url"]}"{i18n("exam.guide")}>公式の試験ガイド</a><span{i18n("exam.guide.tail")}>で最新の内容を確認できます。</span></p>\n</section>\n')
     if exam["domains"]:
         rows = []
         for i, domain in enumerate(exam["domains"], 1):
@@ -1702,21 +1782,22 @@ def exam_coverage_page(exam, updated, loaded, infos):
 
 def exam_top_html(exam, pages):
     """試験ごとの入口。学習範囲は必ずあり、ロードマップ・問題集は作られているものだけ並べる。"""
-    links = [("scope.html", "学習範囲", "分野・配点・タスク")]
+    links = [("scope.html", "学習範囲", "分野・配点・タスク", "scope")]
     if pages["roadmap"]:
-        links.append(("roadmap.html", "学習ロードマップと参考書", "学ぶ順番と項目ごとの参考書"))
+        links.append(("roadmap.html", "学習ロードマップと参考書", "学ぶ順番と項目ごとの参考書", "roadmap"))
     if pages["questions"]:
-        links.append(("questions.html", "問題集", "シナリオ型の問題で理解を確認"))
+        links.append(("questions.html", "問題集", "シナリオ型の問題で理解を確認", "questions"))
     if pages.get("coverage"):
-        links.append(("coverage.html", "カバレッジ", "スキル番号ごとの問題数と対応ページ・未カバーの一覧"))
-    items = "".join(f'  <li><a href="{href}"><span class="exam-name">{name}</span>'
-                    f'<span class="exam-status">{desc}</span></a></li>\n' for href, name, desc in links)
+        links.append(("coverage.html", "カバレッジ", "スキル番号ごとの問題数と対応ページ・未カバーの一覧", "coverage"))
+    items = "".join(f'  <li><a href="{href}"><span class="exam-name"{i18n("examtop." + k)}>{name}</span>'
+                    f'<span class="exam-status"{i18n("examtop." + k + ".desc")}>{desc}</span></a></li>\n'
+                    for href, name, desc, k in links)
     return (head(f"{short_name(exam)} | {SITE_TITLE}", "../../", short_name(exam)) + header("../../", "exams")
             + f'<main>\n<div class="page-head{progress_class(exam)}">\n'
             + f'<p class="category">{html.escape(exam["code"])}</p>\n'
             + f'<h1>{html.escape(short_name(exam))}{progress_badge(exam)}</h1>\n</div>\n'
             + f'<ul class="exam-list">\n{items}</ul>\n'
-            + '<p><a href="../index.html">試験の一覧へ戻る</a></p>\n'
+            + f'<p><a href="../index.html"{i18n("exam.back")}>試験の一覧へ戻る</a></p>\n'
             + "</main>\n" + TO_TOP + TAIL)
 
 
@@ -1731,7 +1812,7 @@ def progress_class(exam):
 
 def progress_badge(exam):
     label = PROGRESS_LABEL.get(exam.get("progress", ""), "")
-    return f'<span class="progress-badge {exam["progress"]}">{label}</span>' if label else ""
+    return f'<span class="progress-badge {exam["progress"]}"{i18n("progress." + exam["progress"])}>{label}</span>' if label else ""
 
 
 def short_name(exam):
@@ -1742,18 +1823,18 @@ def short_name(exam):
 def exams_index_html(exams):
     """試験の一覧。級ごとに、1行に1試験(コード・名前・状態)を並べる。学習中・合格済みは色で示す。"""
     parts = [head(f"AWS認定資格 | {SITE_TITLE}", "../", "AWS認定の試験ごとに、学習範囲・ロードマップと参考書・問題集をまとめる"),
-             header("../", "exams"), "<main>\n", '<div class="page-head"><h1>AWS認定資格</h1></div>\n']
+             header("../", "exams"), "<main>\n", f'<div class="page-head"><h1{i18n("col.exams")}>AWS認定資格</h1></div>\n']
     for key, label in EXAM_LEVELS:
         group = [e for e in exams if e["level"] == key]
         if not group:
             continue
-        parts.append(f'<h2>{label}</h2>\n<ul class="exam-list">\n')
+        parts.append(f'<h2{i18n("level." + key)}>{label}</h2>\n<ul class="exam-list">\n')
         for e in group:
             status = EXAM_STATUS_LABEL.get(e["status"], "")
             parts.append(f'  <li class="{progress_class(e).strip()}"><a href="{e["id"]}/index.html">'
                          f'<span class="code">{html.escape(e["code"])}</span>'
                          f'<span class="exam-name">{html.escape(short_name(e))}</span>'
-                         + (f'<span class="exam-status">{status}</span>' if status else "")
+                         + (f'<span class="exam-status"{i18n("status." + e["status"])}>{status}</span>' if status else "")
                          + f'{progress_badge(e)}</a></li>\n')
         parts.append("</ul>\n")
     parts.append("</main>\n" + TO_TOP + TAIL)
@@ -1786,10 +1867,10 @@ def item_pager(prev, nxt):
     def link(item, cls, label):
         if item is None:
             return f'<span class="{cls} empty"></span>'
-        return (f'<a class="{cls}" href="{item["slug"]}.html"><span class="label">{label}</span>'
+        return (f'<a class="{cls}" href="{item["slug"]}.html"><span class="label"><span{i18n("refpager." + cls)}>{label}</span></span>'
                 f'{html.escape(item["label"])}</a>')
     return ('<nav class="pager">\n  ' + link(prev, "prev", "← 前の項目") + '\n'
-            '  <a class="toc" href="../roadmap.html">ロードマップへ戻る</a>\n  '
+            f'  <a class="toc" href="../roadmap.html"{i18n("refpager.toc")}>ロードマップへ戻る</a>\n  '
             + link(nxt, "next", "次の項目 →") + '\n</nav>\n')
 
 
@@ -1823,7 +1904,7 @@ def reference_item_html(exam, step, item, prev, nxt, loaded):
             + f'<h1>{html.escape(item["label"])}</h1>\n'
             + '<p class="booklet-help">この項目で使うサービス・用語を、参考書としてまとめたページです。'
             'ブラウザーの印刷(Ctrl+P)から、紙に印刷するかPDFとして保存してください。</p>\n'
-            + '<p class="booklet-help"><button type="button" class="booklet-print" onclick="print()">印刷・PDFに保存</button></p>\n'
+            + f'<p class="booklet-help"><button type="button" class="booklet-print"{i18n("booklet.print")} onclick="print()">印刷・PDFに保存</button></p>\n'
             + "</div>\n" + "".join(articles) + item_pager(prev, nxt) + "</main>\n" + TO_TOP + REF_SCRIPT + TAIL)
 
 
@@ -1919,7 +2000,7 @@ def figure_legend(body):
                 if any(re.search(rf"\b{c}\b", fig) for c in classes)]
         if not used:
             return fig
-        keys = "".join(f'<span class="fig-item">{legend_swatch(k)} {label}</span>' for k, label in used)
+        keys = "".join(f'<span class="fig-item">{legend_swatch(k)} <span{i18n("legend." + k)}>{label}</span></span>' for k, label in used)
         return f'{fig}\n<p class="cat-desc fig-legend">{keys}</p>'
     return FIGURE_RE.sub(sub, body)
 
@@ -1979,21 +2060,21 @@ def render_index_all(loaded):
         sections.append(("idx-other", "その他", []))
     nav = "".join(f'<a href="#{sid}">{html.escape(label)}({len(items)})</a> ' for sid, label, items in sections)
     parts = [head(f"用語・サービスの索引 | {SITE_TITLE}", "../", desc), header("../", "terms"), "<main>\n",
-             f'<div class="page-head"><h1>用語・サービスの索引</h1><p class="lead">{desc}</p></div>\n',
-             '<p class="cat-desc">「Amazon」「AWS」を除いた名前で並べています。読みが分からない見出しは「その他」に入ります。</p>\n',
+             f'<div class="page-head"><h1{i18n("idx.title")}>用語・サービスの索引</h1><p class="lead"{i18n("idx.lead")}>{desc}</p></div>\n',
+             f'<p class="cat-desc"{i18n("idx.note")}>「Amazon」「AWS」を除いた名前で並べています。読みが分からない見出しは「その他」に入ります。</p>\n',
              f'<p class="booklet-link">{nav}</p>\n']
     for sid, label, items in sections:
         parts.append(f'<section class="toc-category" id="{sid}">\n<h2>{html.escape(label)} '
                      f'<span class="count">({len(items)})</span></h2>\n')
         if not items:
-            parts.append('<p class="cat-desc">該当する見出しはありません。</p>\n')
+            parts.append(f'<p class="cat-desc"{i18n("idx.none")}>該当する見出しはありません。</p>\n')
         else:
             parts.append('<ul class="svc-list">\n')
             for key, p in items:
                 href = f"../services/{p['slug']}.html" if key == "services" else f"{p['slug']}.html"
                 icon = (service_icon(p["slug"], "../", 28) if key == "services" else "") or BLANK_ICON
-                parts.append(f'  <li><a href="{href}">{icon}<span class="name">{html.escape(p["title"])}</span>'
-                             f'<span class="badge">{html.escape(p["category"])}</span></a></li>\n')
+                parts.append(f'  <li><a href="{href}">{icon}<span class="name"{data_en(p)}>{html.escape(p["title"])}</span>'
+                             f'<span class="badge"{i18n("cat." + p["category"])}>{html.escape(p["category"])}</span></a></li>\n')
             parts.append("</ul>\n")
         parts.append("</section>\n")
     parts += ["</main>\n", TAIL]
@@ -2014,7 +2095,8 @@ def service_price(p):
 
 
 COMPARE_SCRIPT = """<script>
-(function () {
+// site.js(defer)の表示言語の辞書を使うので、読み込みが終わってから動かす
+document.addEventListener("DOMContentLoaded", function () {
   var items = JSON.parse(document.getElementById("compare-data").textContent);
   var root = document.getElementById("compare-root");
   var MAX = 3;
@@ -2028,8 +2110,9 @@ COMPARE_SCRIPT = """<script>
   root.innerHTML = "";
   var search = el("input");
   search.type = "search";
-  search.placeholder = "サービス名で絞り込み";
-  search.setAttribute("aria-label", "サービス名で絞り込み");
+  function L(key, ja, vars) { return window.AWSB_I18N ? window.AWSB_I18N.t(key, vars) : ja; }
+  search.placeholder = L("cmp.filter", "サービス名で絞り込み");
+  search.setAttribute("aria-label", L("cmp.filter", "サービス名で絞り込み"));
   search.setAttribute("autocomplete", "off");
   var status = el("p", "", "cat-desc");
   status.setAttribute("aria-live", "polite");
@@ -2042,7 +2125,7 @@ COMPARE_SCRIPT = """<script>
     box.type = "checkbox";
     box.value = it.s;
     label.appendChild(box);
-    label.appendChild(document.createTextNode(" " + it.t));
+    label.appendChild(document.createTextNode(" " + (window.AWSB_I18N && window.AWSB_I18N.lang === "en" && it.e ? it.e : it.t)));
     li.appendChild(label);
     list.appendChild(li);
     box.addEventListener("change", function () {
@@ -2050,7 +2133,7 @@ COMPARE_SCRIPT = """<script>
       else picked = picked.filter(function (p) { return p.s !== it.s; });
       update();
     });
-    return { it: it, li: li, box: box, text: (it.t + " " + it.l).toLowerCase() };
+    return { it: it, li: li, box: box, text: (it.t + " " + (it.e || "") + " " + it.l).toLowerCase() };
   });
   search.addEventListener("input", function () {
     var q = search.value.trim().toLowerCase();
@@ -2058,20 +2141,20 @@ COMPARE_SCRIPT = """<script>
   });
   function update() {
     rows.forEach(function (r) { r.box.disabled = picked.length >= MAX && !r.box.checked; });
-    status.textContent = "選択中 " + picked.length + "/" + MAX + "件(2〜3件を選ぶと比べられます)";
+    status.textContent = L("cmp.status", "選択中 " + picked.length + "/" + MAX + "件(2〜3件を選ぶと比べられます)", {n: picked.length, max: MAX});
     result.innerHTML = "";
     if (picked.length < 2) {
-      result.appendChild(el("p", "2件以上選ぶと比較表が出ます。", "cat-desc"));
+      result.appendChild(el("p", L("cmp.need", "2件以上選ぶと比較表が出ます。"), "cat-desc"));
       return;
     }
     var table = el("table");
     table.className = "stack";
     var thead = el("thead");
     var hr = el("tr");
-    hr.appendChild(el("th", "項目"));
+    hr.appendChild(el("th", L("cmp.item", "項目")));
     picked.forEach(function (it) {
       var th = el("th");
-      var a = el("a", it.t);
+      var a = el("a", window.AWSB_I18N && window.AWSB_I18N.lang === "en" && it.e ? it.e : it.t);
       a.href = "services/" + it.s + ".html";
       th.appendChild(a);
       hr.appendChild(th);
@@ -2079,11 +2162,11 @@ COMPARE_SCRIPT = """<script>
     thead.appendChild(hr);
     table.appendChild(thead);
     var tbody = el("tbody");
-    [["一言説明", "l"], ["料金の考え方", "p"], ["最終確認日", "v"]].forEach(function (row) {
+    [["cmp.lead", "一言説明", "l"], ["cmp.price", "料金の考え方", "p"], ["cmp.verified", "最終確認日", "v"]].forEach(function (row) {
       var tr = el("tr");
-      tr.appendChild(el("th", row[0]));
+      tr.appendChild(el("th", L(row[0], row[1])));
       picked.forEach(function (it) {
-        var td = el("td", it[row[1]] || "—");
+        var td = el("td", it[row[2]] || "—");
         td.setAttribute("data-label", it.t);
         tr.appendChild(td);
       });
@@ -2091,14 +2174,14 @@ COMPARE_SCRIPT = """<script>
     });
     table.appendChild(tbody);
     result.appendChild(table);
-    result.appendChild(el("p", "数値(料金・上限など)は各ページで確認してください。", "cat-desc"));
+    result.appendChild(el("p", L("cmp.note", "数値(料金・上限など)は各ページで確認してください。"), "cat-desc"));
   }
   root.appendChild(search);
   root.appendChild(status);
   root.appendChild(list);
   root.appendChild(result);
   update();
-})();
+});
 </script>
 """
 
@@ -2106,14 +2189,15 @@ COMPARE_SCRIPT = """<script>
 def render_compare(loaded):
     desc = "2〜3個のサービスを選んで、一言説明・料金の考え方・最終確認日を並べて比べます"
     items = [{"s": p["slug"], "t": p["title"], "l": plain(p["lead"]), "p": service_price(p),
-              "v": verified_label(p["verified"]) if p["verified"] else ""} for p in loaded["services"]]
+              "v": verified_label(p["verified"]) if p["verified"] else "",
+              **({"e": list_en(p)} if list_en(p) else {})} for p in loaded["services"]]
     data = json.dumps(items, ensure_ascii=False).replace("</", "<\\/")
     static = "".join(f'  <li><a href="services/{p["slug"]}.html">{html.escape(p["title"])}</a></li>\n'
                      for p in loaded["services"])
     parts = [head(f"サービスの比較表 | {SITE_TITLE}", "", desc), header(""), "<main>\n",
-             f'<div class="page-head"><h1>サービスの比較表</h1><p class="lead">{desc}</p></div>\n',
+             f'<div class="page-head"><h1{i18n("cmp.title")}>サービスの比較表</h1><p class="lead"{i18n("cmp.lead.page")}>{desc}</p></div>\n',
              '<div id="compare-root">\n'
-             '<p class="cat-desc">JavaScript が動くと、2〜3件を選んで比較表を出せます。'
+             f'<p class="cat-desc"{i18n("cmp.nojs")}>JavaScript が動くと、2〜3件を選んで比較表を出せます。'
              '料金・上限などの数値は、各サービスのページで確認してください。</p>\n'
              f'<ul class="svc-list">\n{static}</ul>\n</div>\n',
              f'<script type="application/json" id="compare-data">{data}</script>\n',
@@ -2180,13 +2264,15 @@ CHOOSER_CANDIDATES = [
 ]
 
 CHOOSER_SCRIPT = """<script>
-(function () {
+// site.js(defer)の表示言語の辞書を使うので、読み込みが終わってから動かす
+document.addEventListener("DOMContentLoaded", function () {
   var data = JSON.parse(document.getElementById("chooser-data").textContent);
   var root = document.getElementById("chooser-root");
   var answers = {};
   var shown = {};
   var fieldsets = {};
   var result;
+  function L(key, ja, vars) { return window.AWSB_I18N ? window.AWSB_I18N.t(key, vars) : ja; }
   function el(tag, text, cls) {
     var e = document.createElement(tag);
     if (text !== undefined) e.textContent = text;
@@ -2234,13 +2320,13 @@ CHOOSER_SCRIPT = """<script>
   function render() {
     result.innerHTML = "";
     if (!answers.purpose) {
-      result.appendChild(el("p", "まず「何をしたいですか」を選んでください。", "cat-desc"));
+      result.appendChild(el("p", L("chs.first", "まず「何をしたいですか」を選んでください。"), "cat-desc"));
       return;
     }
     var found = data.candidates.filter(match);
-    result.appendChild(el("h2", "候補(" + found.length + "件)"));
+    result.appendChild(el("h2", L("chs.found", "候補(" + found.length + "件)", {n: found.length})));
     if (!found.length) {
-      result.appendChild(el("p", "条件に合うサービスがありません。「指定しない」を選ぶか、条件を変えてみてください。", "cat-desc"));
+      result.appendChild(el("p", L("chs.none", "条件に合うサービスがありません。「指定しない」を選ぶか、条件を変えてみてください。"), "cat-desc"));
       return;
     }
     var ul = el("ul", undefined, "card-list");
@@ -2248,7 +2334,7 @@ CHOOSER_SCRIPT = """<script>
       var li = el("li");
       var a = el("a");
       a.href = "services/" + c.s + ".html";
-      a.appendChild(el("span", c.t, "name"));
+      a.appendChild(el("span", window.AWSB_I18N && window.AWSB_I18N.lang === "en" && c.e ? c.e : c.t, "name"));
       a.appendChild(el("span", c.l, "desc"));
       li.appendChild(a);
       ul.appendChild(li);
@@ -2275,7 +2361,7 @@ CHOOSER_SCRIPT = """<script>
   result.setAttribute("aria-live", "polite");
   root.appendChild(result);
   update();
-})();
+});
 </script>
 """
 
@@ -2288,7 +2374,8 @@ def render_chooser(loaded, warnings):
         if c["s"] not in services:
             warnings.append(f"chooser.html: 候補のサービス「{c['s']}」のページがありません")
             continue
-        cands.append({**c, "t": services[c["s"]]["title"], "l": plain(services[c["s"]]["lead"])})
+        cands.append({**c, "t": services[c["s"]]["title"], "l": plain(services[c["s"]]["lead"]),
+                      **({"e": list_en(services[c["s"]])} if list_en(services[c["s"]]) else {})})
     data = json.dumps({"questions": CHOOSER_QUESTIONS, "candidates": cands}, ensure_ascii=False).replace("</", "<\\/")
     static_q = "".join(
         f'  <li>{html.escape(q["q"])}:'
@@ -2297,12 +2384,12 @@ def render_chooser(loaded, warnings):
         + "</li>\n" for q in CHOOSER_QUESTIONS)
     static_c = "".join(f'  <li><a href="services/{c["s"]}.html">{html.escape(c["t"])}</a></li>\n' for c in cands)
     parts = [head(f"選び方診断 | {SITE_TITLE}", "", desc), header(""), "<main>\n",
-             f'<div class="page-head"><h1>選び方診断</h1><p class="lead">{desc}</p></div>\n',
+             f'<div class="page-head"><h1{i18n("chs.title")}>選び方診断</h1><p class="lead"{i18n("chs.lead")}>{desc}</p></div>\n',
              '<div id="chooser-root">\n'
-             '<p class="cat-desc">JavaScript が動くと、質問に答えて候補を絞り込めます。候補は代表的な例です。'
+             f'<p class="cat-desc"{i18n("chs.nojs")}>JavaScript が動くと、質問に答えて候補を絞り込めます。候補は代表的な例です。'
              '要件に合うかは、各サービスのページで確認してください。</p>\n'
-             f'<h2>質問</h2>\n<ol>\n{static_q}</ol>\n'
-             f'<h2>候補のサービス</h2>\n<ul class="svc-list">\n{static_c}</ul>\n</div>\n',
+             f'<h2{i18n("chs.questions")}>質問</h2>\n<ol>\n{static_q}</ol>\n'
+             f'<h2{i18n("chs.candidates")}>候補のサービス</h2>\n<ul class="svc-list">\n{static_c}</ul>\n</div>\n',
              f'<script type="application/json" id="chooser-data">{data}</script>\n',
              CHOOSER_SCRIPT,
              "</main>\n", TAIL]
@@ -2313,10 +2400,58 @@ def render_mypage():
     """しおり・学習メモの一覧(中身は js/mypage.js が localStorage から組み立てる)。"""
     desc = "このブラウザーに保存したしおり・学習メモ・文章メモを、一覧で見返せます"
     return (head(f"しおり・メモ | {SITE_TITLE}", "", desc) + header("") + "<main>\n"
-            f'<div class="page-head"><h1>しおり・メモ</h1><p class="lead">{desc}</p></div>\n'
+            f'<div class="page-head"><h1{i18n("my.title")}>しおり・メモ</h1><p class="lead"{i18n("my.lead")}>{desc}</p></div>\n'
             '<div id="my-root"></div>\n'
             '<noscript><p class="empty-state">しおり・学習メモ・文章メモは、JavaScript が動くブラウザーで使えます。</p></noscript>\n'
             "</main>\n" + TAIL)
+
+
+I18N_DICT_RE = re.compile(r'^\s*"([^"]+)":\s*\["((?:[^"\\]|\\.)*)",\s*"((?:[^"\\]|\\.)*)"\]', re.M)
+I18N_JS_KEY_RE = re.compile(r'(?:\bT|\bL|AWSB_I18N\.t)\(\s*"([A-Za-z][\w.]*)"\s*[,)]')
+I18N_ELEM_RE = re.compile(r'<(\w+)([^>]*?)\sdata-i18n="([^"]+)"([^>]*)>([^<]*)</\1>')
+I18N_ATTR_RE = re.compile(r'<[^>]*?\sdata-i18n-attr="([^"]+)"[^>]*>')
+
+
+def check_i18n(warnings):
+    """表示言語の切り替え(site.js の辞書 I18N)の整合を検査する。
+    ・生成した HTML の data-i18n・data-i18n-attr、各 JS が引くキーが、辞書にあること
+    ・data-i18n の要素(中身が文字だけのもの)の日本語が、辞書の日本語と同じであること(日本語表示を変えないため)"""
+    site = OUT / "js" / "site.js"
+    if not site.exists():
+        return
+    dictionary = {k: (ja, en) for k, ja, en in I18N_DICT_RE.findall(site.read_text(encoding="utf-8"))}
+    month = re.compile(r"cat\.\d{4}年\d{1,2}月")
+    missing, differ = {}, {}
+
+    def need(key, where):
+        if key not in dictionary and not month.fullmatch(key):
+            missing.setdefault(key, where)
+
+    for path in sorted(OUT.rglob("*.html")):
+        text = path.read_text(encoding="utf-8")
+        if "data-i18n" not in text:
+            continue
+        where = path.relative_to(OUT).as_posix()
+        for tag, before, key, after, inner in I18N_ELEM_RE.findall(text):
+            need(key, where)
+            if key in dictionary and key != "meta.verified":  # 確認日の表記(2026年11月3日)は HTML に書き、英語表示だけ ISO にする
+                vars_ = dict(re.findall(r'\sdata-i18n-(\w+)="([^"]*)"', before + " " + after))
+                ja = re.sub(r"\{(\w+)\}", lambda m: html.unescape(vars_.get(m.group(1), m.group(0))), dictionary[key][0])
+                if " ".join(html.unescape(inner).split()) != " ".join(ja.split()):
+                    differ.setdefault(key, f"{where}: HTML「{inner.strip()}」/ 辞書「{ja}」")
+        for attrs in I18N_ATTR_RE.findall(text):
+            for pair in attrs.split(";"):
+                need(pair.split(":", 1)[1], where)
+    for name in ("site.js", "quiz.js", "sim.js", "mypage.js", "reference.js"):
+        js = (OUT / "js" / name).read_text(encoding="utf-8")
+        for key in I18N_JS_KEY_RE.findall(js):
+            need(key, f"js/{name}")
+    for key in I18N_JS_KEY_RE.findall(Path(__file__).read_text(encoding="utf-8")):
+        need(key, "build.py の埋め込みスクリプト")
+    for key, where in sorted(missing.items()):
+        warnings.append(f"表示言語: キー「{key}」が site.js の辞書 I18N にありません({where})")
+    for key, detail in sorted(differ.items()):
+        warnings.append(f"表示言語: キー「{key}」の日本語が辞書と違います({detail})")
 
 
 def main():
@@ -2382,6 +2517,7 @@ def main():
     (OUT / "index.html").write_text(render_top(loaded, exams, exam_pages), encoding="utf-8")
     write_search_fulltext(loaded)
     (OUT / "links.html").write_text(render_links(loaded["services"], warnings), encoding="utf-8")
+    check_i18n(warnings)
     checklist_page = OUT / "checklist.html"
     if checklist_page.exists():
         checklist_page.unlink()

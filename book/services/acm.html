@@ -6,7 +6,7 @@
 <title>AWS Certificate Manager | AWS教科書</title>
 <meta name="description" content="SSL/TLS証明書の発行・管理・自動更新">
 <script>
-// 表示設定(テーマ・文字サイズ・説明の詳しさ・フォント・行間・本文幅など)を、画面が描かれる前に反映する(設定画面は js/site.js)
+// 表示設定(テーマ・文字サイズ・説明の詳しさ・フォント・行間・本文幅・表示言語など)を、画面が描かれる前に反映する(設定画面は js/site.js)
 try {
   var s = JSON.parse(localStorage.getItem("aws-textbook-prefs") || "{}");
   if (s.theme) document.documentElement.setAttribute("data-theme", s.theme);
@@ -15,6 +15,7 @@ try {
   ["font", "lh", "width", "ls", "dys"].forEach(function (k) {
     if (s[k]) document.documentElement.setAttribute("data-" + k, s[k]);
   });
+  if (s.lang === "en") { document.documentElement.setAttribute("lang", "en"); document.documentElement.setAttribute("data-lang", "en"); }
   var hc = s.theme === "contrast" || (!s.theme && window.matchMedia && matchMedia("(prefers-contrast: more)").matches);
   if (hc) document.documentElement.setAttribute("data-contrast", "1");
   if (hc || s.cvd === "1") document.documentElement.setAttribute("data-cvd", "1");
@@ -36,26 +37,26 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <body>
 <header class="site-header" id="top">
   <div class="inner">
-    <a class="site-title" href="../index.html">AWS教科書</a>
-    <nav class="site-nav"><a href="../services/index.html" class="current">サービス</a><a href="../terms/index.html">用語</a><a href="../usecases/index.html">運用シナリオ</a><a href="../news/index.html">ニュース</a><a href="../exams/index.html">AWS認定資格</a><a href="../links.html">公式リンク</a></nav>
+    <a class="site-title" href="../index.html" data-i18n="site.title">AWS教科書</a>
+    <nav class="site-nav"><a href="../services/index.html" class="current" data-i18n="nav.services">サービス</a><a href="../terms/index.html" data-i18n="nav.terms">用語</a><a href="../usecases/index.html" data-i18n="nav.usecases">運用シナリオ</a><a href="../news/index.html" data-i18n="nav.news">ニュース</a><a href="../exams/index.html" data-i18n="nav.exams">AWS認定資格</a><a href="../links.html" data-i18n="nav.links">公式リンク</a></nav>
   </div>
 </header>
 <main>
 <div class="page-head hero" style="--cat:#DD344C">
   <div class="hero-icon"><img class="svc-icon" src="../icons/services/acm.svg" alt="" width="56" height="56" loading="lazy"></div>
   <div class="hero-text">
-  <a class="category" href="index.html#cat6">セキュリティ、アイデンティティ、コンプライアンス</a>
+  <a class="category" href="index.html#cat6" data-i18n="cat.セキュリティ、アイデンティティ、コンプライアンス">セキュリティ、アイデンティティ、コンプライアンス</a>
   <h1>AWS Certificate Manager</h1>
   <p class="lead">SSL/TLS証明書の発行・管理・自動更新</p>
   <div class="page-meta">
-  <p class="updated reading-time">読む時間の目安:約3分</p>
-  <p class="updated">最終更新:<time datetime="2026-10-26">2026-10-26</time></p>
+  <p class="updated reading-time" data-i18n="meta.read" data-i18n-n="3">読む時間の目安:約3分</p>
+  <p class="updated"><span data-i18n="meta.updated">最終更新:</span><time datetime="2026-10-26">2026-10-26</time></p>
   </div>
   </div>
 </div>
-<nav class="page-toc" aria-label="ページ内目次">
+<nav class="page-toc" aria-label="ページ内目次" data-i18n-attr="aria-label:toc.aria">
 <details>
-<summary>このページの内容(13項目)</summary>
+<summary data-i18n="toc.summary" data-i18n-n="13">このページの内容(13項目)</summary>
 <ol>
 <li><a href="#c1">1. サービス概要</a></li>
 <li><a href="#c2">2. 主な機能・特徴</a><ul><li><a href="#c2-1">証明書の発行・管理</a></li><li><a href="#c2-2">証明書の配置</a></li><li><a href="#c2-3">SSL/TLS証明書の役割</a></li><li><a href="#c2-4">HTTPS通信が始まるまでの流れ</a></li><li><a href="#c2-5">イベント</a></li></ul></li>
@@ -133,7 +134,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </div>
 <figcaption>図1 証明書はTLS終端(クライアントが最初に接続する入り口)に配置する。CloudFrontはus-east-1の証明書、ALBは同じリージョンの証明書を使う。ALBでHTTPSを終端すると、後ろのEC2の暗号化処理の負担が減る。</figcaption>
 </figure>
-<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/><g class="dg-bd dg-bd-ac" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="0,-6 1.8,-2 6,-1.8 2.8,1 3.7,5.5 0,3.2 -3.7,5.5 -2.8,1 -6,-1.8 -1.8,-2"/></g></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/><g class="dg-bd dg-bd-bl" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="-2.5,-4.5 4.5,0 -2.5,4.5"/></g></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/><g class="dg-bd dg-bd-ac" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="0,-6 1.8,-2 6,-1.8 2.8,1 3.7,5.5 0,3.2 -3.7,5.5 -2.8,1 -6,-1.8 -1.8,-2"/></g></svg> <span data-i18n="legend.accent">説明の中心</span></span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/><g class="dg-bd dg-bd-bl" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="-2.5,-4.5 4.5,0 -2.5,4.5"/></g></svg> <span data-i18n="legend.blue">利用者・外部・送信元</span></span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> <span data-i18n="legend.box">その他の構成要素</span></span></p>
 <h3 id="c2-3">SSL/TLS証明書の役割<a class="anchor" href="#c2-3" aria-label="この見出しへのリンク">#</a></h3>
 <ol>
 <li><strong>サーバーの身元証明(認証)</strong>:なりすまし対策。接続先が正当なサーバーかを証明する(証明書にはドメイン名や発行者が含まれる)。</li>
@@ -200,7 +201,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </ul>
 </section>
 <section class="chapter backlinks">
-<h2 id="c8">このサービスが登場する運用シナリオ<a class="anchor" href="#c8" aria-label="この見出しへのリンク">#</a></h2>
+<h2 data-i18n="bl.services" id="c8">このサービスが登場する運用シナリオ<a class="anchor" href="#c8" aria-label="この見出しへのリンク">#</a></h2>
 <ul class="backlink-list">
 <li><a href="../usecases/remote-access-vpn.html"><span class="title">社員の端末からVPCの社内システムに安全に接続する</span></a></li>
 <li><a href="../usecases/static-site-cloudfront.html"><span class="title">静的サイトを独自ドメイン・HTTPSで安全に配信する</span></a></li>
@@ -208,9 +209,9 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </section>
 
 <section class="chapter graph-chapter">
-<h2>このページのつながり</h2>
+<h2 data-i18n="graph.title">このページのつながり</h2>
 <details class="graph">
-<summary>つながり図を開く(リンク先 6件・リンク元 6件)</summary>
+<summary data-i18n="graph.summary" data-i18n-o="6" data-i18n-i="6">つながり図を開く(リンク先 6件・リンク元 6件)</summary>
 <figure class="figure">
 <div class="fig-scroll">
 <svg viewBox="0 0 784 216" style="max-width:784px;min-width:600px" role="img" aria-label="AWS Certificate Managerとリンクでつながるページの図"><defs><marker id="gr-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
@@ -248,9 +249,9 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </details>
 </section>
 <nav class="pager">
-  <a class="prev" href="secrets-manager.html"><span class="label">← 前へ</span>AWS Secrets Manager</a>
-  <a class="toc" href="index.html">目次へ戻る</a>
-  <a class="next" href="private-ca.html"><span class="label">次へ →</span>AWS Private CA</a>
+  <a class="prev" href="secrets-manager.html"><span class="label"><span data-i18n="pager.prev">← 前へ</span></span><span>AWS Secrets Manager</span></a>
+  <a class="toc" href="index.html" data-i18n="pager.toc">目次へ戻る</a>
+  <a class="next" href="private-ca.html"><span class="label"><span data-i18n="pager.next">次へ →</span></span><span>AWS Private CA</span></a>
 </nav>
 </main>
 <a class="to-top" href="#top" aria-label="ページの先頭へ">↑</a>

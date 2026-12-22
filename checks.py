@@ -215,6 +215,33 @@ def _check_meta(col, p, where, warnings):
         warnings.append(f"{where}: verified は YYYY-MM-DD の形で書く({p['verified']})")
     if col.get("order") and p["slug"] not in col["order"]:
         warnings.append(f"{where}: build.py の order にありません(一覧の末尾に表示されます)")
+    _check_title_en(col, p, where, warnings)
+
+
+JAPANESE_RE = re.compile(r"[　-ヿ㐀-鿿＀-￯]")  # 全角の記号・かな・漢字・全角英数
+TITLE_EN_MAX = 90
+
+
+def _check_title_en(col, p, where, warnings):
+    """title_en(公式の英語名。任意のメタ情報)の書式。あるときは、空でなく・日本語や記号の HTML を含まず・長すぎず・title と同じでないこと。
+    サービスは、title に日本語が含まれるのに title_en がなければ WARNING(省略できるのは、title がすでに英語名のときだけ)。"""
+    en = p.get("title_en")
+    if en is None:
+        if col["key"] == "services" and JAPANESE_RE.search(p["title"]):
+            warnings.append(f"{where}: title に日本語を含むので、title_en(公式の英語名)を書いてください")
+        return
+    if not en.strip():
+        warnings.append(f"{where}: title_en が空です(英語名がないときは行ごと省く)")
+    elif JAPANESE_RE.search(en):
+        warnings.append(f"{where}: title_en に日本語が含まれています({en})")
+    elif re.search(r"[<>]", en):
+        warnings.append(f"{where}: title_en に HTML は書けません({en})")
+    elif len(en) > TITLE_EN_MAX:
+        warnings.append(f"{where}: title_en が長すぎます({len(en)}字。{TITLE_EN_MAX}字以内)")
+    elif en != en.strip() or "  " in en:
+        warnings.append(f"{where}: title_en の前後・途中に余分な空白があります({en!r})")
+    elif en == p["title"]:
+        warnings.append(f"{where}: title_en が title と同じです(英語名が同じなら title_en は省く)")
 
 
 def _check_chapters(key, raw, where, warnings):

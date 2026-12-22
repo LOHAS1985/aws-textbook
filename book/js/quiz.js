@@ -1,4 +1,7 @@
 (function () {
+  // 表示言語(日本語/English)の文言は site.js の辞書(window.AWSB_I18N)から引く
+  var T = (window.AWSB_I18N && window.AWSB_I18N.t) || function (k) { return k; };
+  var EN = !!window.AWSB_I18N && window.AWSB_I18N.lang === "en";
   var prefix = "aws-textbook-quiz:";
   var form = document.getElementById("quiz-form");
   var note = document.getElementById("quiz-storage-note");
@@ -13,13 +16,13 @@
         || !Number.isInteger(record.attempts) || record.total < 1 || record.attempts < 1
         || record.best < 0 || record.best > record.total
         || (record.wrong !== undefined && !Array.isArray(record.wrong))) {
-      throw new Error("保存済みの成績データが正しくありません。");
+      throw new Error(T("quiz.err.data"));
     }
     return record;
   }
 
   function resultLabel(record) {
-    return "最高得点 " + record.best + "/" + record.total + "問 (" + record.attempts + "回挑戦)";
+    return T("quiz.best", { b: record.best, t: record.total, a: record.attempts });
   }
 
   function showBest(slug, target) {
@@ -31,7 +34,7 @@
       }
       return record;
     } catch (error) {
-      target.textContent = "保存済みの成績を読み込めませんでした: " + error.message;
+      target.textContent = T("quiz.err.load", { m: error.message });
       target.hidden = false;
       return null;
     }
@@ -56,7 +59,7 @@
       }
     });
     if (failed && note) {
-      note.textContent = "保存済みの成績を読み込めませんでした。問題集の採点結果はこのブラウザーに保存されます。";
+      note.textContent = T("quiz.err.index");
       note.hidden = false;
     }
   }
@@ -97,7 +100,7 @@
 
   function modeCard(button, icon, eyebrow, title, description, badge) {
     button.className = "quiz-mode-card";
-    button.setAttribute("aria-label", title + "。 " + description);
+    button.setAttribute("aria-label", T("quiz.mode.aria", { t: title, d: description }));
     button.innerHTML = '<span class="quiz-mode-icon" aria-hidden="true">' + icon + '</span>'
       + '<span class="quiz-mode-copy"><span class="quiz-mode-eyebrow">' + eyebrow + '</span>'
       + '<span class="quiz-mode-title">' + title + '</span>'
@@ -130,8 +133,7 @@
       checkbox.value = question.getAttribute("data-id");
       checkbox.checked = false;
       label.appendChild(checkbox);
-      label.appendChild(document.createTextNode(" 問" + checkbox.value + " — "
-        + question.getAttribute("data-title")));
+      label.appendChild(document.createTextNode(T("quiz.q.label", { n: checkbox.value, t: question.getAttribute("data-title") })));
       list.appendChild(label);
     });
   }
@@ -141,10 +143,10 @@
     var question = activeQuestions[currentIndex];
     if (question) question.hidden = false;
     progress.textContent = question
-      ? "問題 " + (currentIndex + 1) + " / " + activeQuestions.length
+      ? T("quiz.progress", { i: currentIndex + 1, n: activeQuestions.length })
       : "";
     back.hidden = currentIndex === 0;
-    next.textContent = currentIndex === activeQuestions.length - 1 ? "結果を見る" : "次の問題";
+    next.textContent = currentIndex === activeQuestions.length - 1 ? T("quiz.results") : T("quiz.next");
   }
 
   function start(selected) {
@@ -167,11 +169,11 @@
   }
 
   setup.className = "quiz-setup";
-  setup.setAttribute("aria-label", "問題の選択");
+  setup.setAttribute("aria-label", T("quiz.setup.aria"));
   lobbyHeading.className = "quiz-lobby-heading";
   lobbyHeading.innerHTML = '<p class="quiz-lobby-eyebrow">DEA-C01 <span>QUESTION BANK</span></p>'
-    + '<h2>どのスタイルで挑戦しますか？</h2>'
-    + '<p>目的に合わせて出題方法を選べます。</p>';
+    + '<h2>' + T("quiz.lobby.h") + '</h2>'
+    + '<p>' + T("quiz.lobby.p") + '</p>';
   var setupMessage = document.createElement("p");
   setupMessage.className = "quiz-setup-message";
   setupMessage.setAttribute("role", "status");
@@ -179,25 +181,24 @@
   selection.className = "quiz-selection";
   selection.hidden = true;
   selection.innerHTML = '<div class="quiz-selection-heading"><span class="quiz-selection-step">STEP 02</span>'
-    + '<h2>出題する問題を選択</h2>'
-    + '<p>復習したい問題にチェックを入れてください。</p></div>'
+    + '<h2>' + T("quiz.sel.h") + '</h2>'
+    + '<p>' + T("quiz.sel.p") + '</p></div>'
     + '<p class="quiz-selection-count" aria-live="polite"></p>'
     + '<div class="quiz-selection-actions"></div><div class="quiz-selection-list"></div>';
   var selectionCount = selection.querySelector(".quiz-selection-count");
   function updateSelectionCount() {
-    selectionCount.textContent = selection.querySelectorAll(".quiz-selection-list input:checked").length
-      + " 問選択中";
+    selectionCount.textContent = T("quiz.sel.count", { n: selection.querySelectorAll(".quiz-selection-list input:checked").length });
   }
   var selectionActions = selection.querySelector(".quiz-selection-actions");
-  selectionActions.appendChild(makeButton("すべて選択", function () {
+  selectionActions.appendChild(makeButton(T("quiz.sel.all"), function () {
     selection.querySelectorAll(".quiz-selection-list input").forEach(function (input) { input.checked = true; });
     updateSelectionCount();
   }));
-  selectionActions.appendChild(makeButton("すべて解除", function () {
+  selectionActions.appendChild(makeButton(T("quiz.sel.none"), function () {
     selection.querySelectorAll(".quiz-selection-list input").forEach(function (input) { input.checked = false; });
     updateSelectionCount();
   }));
-  selectionActions.appendChild(makeButton("間違えた問題を選択", function () {
+  selectionActions.appendChild(makeButton(T("quiz.sel.wrong"), function () {
     var wrong = previous && Array.isArray(previous.wrong) ? previous.wrong : [];
     selection.querySelectorAll(".quiz-selection-list input").forEach(function (input) {
       input.checked = wrong.indexOf(input.value) !== -1;
@@ -205,10 +206,10 @@
     updateSelectionCount();
   }));
   randomButton.type = "button";
-  randomButton.textContent = "ランダム";
+  randomButton.textContent = T("quiz.random");
   randomButton.addEventListener("click", function () { start(shuffled(questions)); });
   chooseButton.type = "button";
-  chooseButton.textContent = "問題を選ぶ";
+  chooseButton.textContent = T("quiz.choose");
   chooseButton.addEventListener("click", function () {
     randomButton.hidden = true;
     chooseButton.hidden = true;
@@ -216,7 +217,7 @@
     selection.hidden = false;
     selection.scrollIntoView({ behavior: "smooth", block: "start" });
   });
-  var startButton = makeButton("選んだ問題を始める", function () {
+  var startButton = makeButton(T("quiz.start"), function () {
     var ids = Array.prototype.slice.call(selection.querySelectorAll(".quiz-selection-list input:checked"))
       .map(function (input) { return input.value; });
     var selected = questions.filter(function (question) {
@@ -225,12 +226,12 @@
       return Number(left.getAttribute("data-id")) - Number(right.getAttribute("data-id"));
     });
     if (!selected.length) {
-      setupMessage.textContent = "解く問題を1問以上選んでください。";
+      setupMessage.textContent = T("quiz.need");
       return;
     }
     start(selected);
   });
-  var backToModes = makeButton("戻る", function () {
+  var backToModes = makeButton(T("common.back"), function () {
     selection.hidden = true;
     modeIntro.hidden = false;
     randomButton.hidden = false;
@@ -245,10 +246,10 @@
   selection.hidden = true;
   randomButton = modeCard(randomButton,
     '<svg viewBox="0 0 48 48" focusable="false"><path d="M8 14h6c11 0 11 20 22 20h4M32 29l8 5-8 5M8 34h6c5 0 7-5 10-10s5-10 10-10h6M32 9l8 5-8 5"/></svg>',
-    "模擬試験", "ランダム", "全" + questions.length + "問からランダムに出題。試験のようにまとめて挑戦できます。", questions.length + " 問");
+    T("quiz.mode.mock"), T("quiz.random"), T("quiz.mode.random.desc", { n: questions.length }), T("quiz.mode.count", { n: questions.length }));
   chooseButton = modeCard(chooseButton,
     '<svg viewBox="0 0 48 48" focusable="false"><path d="M20 10h19v30H9V10h5M18 7h12v7H18zM16 23l3 3 6-7M29 24h5M16 33l3 3 6-7M29 34h5"/></svg>',
-    "弱点を復習", "問題を選ぶ", "解きたい問題だけを選択。間違えた問題の復習にも使えます。", "自由に選択");
+    T("quiz.mode.weak"), T("quiz.choose"), T("quiz.mode.choose.desc"), T("quiz.mode.free"));
   modeButtons.className = "quiz-mode-cards";
   modeButtons.appendChild(randomButton);
   modeButtons.appendChild(chooseButton);
@@ -270,7 +271,7 @@
   navigation.className = "quiz-navigation";
   navigation.hidden = true;
   back.type = "button";
-  back.textContent = "前の問題";
+  back.textContent = T("quiz.prev");
   back.addEventListener("click", function () {
     if (currentIndex > 0) {
       currentIndex--;
@@ -288,7 +289,7 @@
   });
   navigation.appendChild(back);
   navigation.appendChild(next);
-  navigation.appendChild(makeButton("勉強を終了する", finishStudy));
+  navigation.appendChild(makeButton(T("quiz.finish"), finishStudy));
   form.insertBefore(progress, setup.nextSibling);
   form.querySelector(".quiz-actions").appendChild(navigation);
   form.classList.add("quiz-js");
@@ -329,8 +330,7 @@
     });
     progress.hidden = true;
     navigation.hidden = true;
-    output.textContent = score + " / " + activeQuestions.length + "問正解です。不正解・未回答: "
-      + wrongThisRun + "問 (未回答 " + unanswered + "問)。";
+    output.textContent = T("quiz.score", { s: score, n: activeQuestions.length, w: wrongThisRun, u: unanswered });
     try {
       var attempts = previous ? previous.attempts + 1 : 1;
       var better = !previous || score * previous.total > previous.best * activeQuestions.length;
@@ -346,11 +346,31 @@
       best.hidden = false;
       renderSelection();
     } catch (error) {
-      output.textContent += " 成績を保存できませんでした: " + error.message;
+      output.textContent += T("quiz.err.save", { m: error.message });
     }
     setup.hidden = true;
     finishPanel.hidden = false;
     finishPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  // 問題ページの枠の文言(問題の本文・選択肢・解説は日本語のまま)。英語表示のときだけ差し替える
+  if (EN) {
+    Array.prototype.forEach.call(form.querySelectorAll(".quiz-q h4"), function (h) {
+      var t = h.firstChild;
+      if (t && t.nodeType === 3) t.nodeValue = t.nodeValue.replace(/^\s*問(\d+)/, function (m, n) { return T("quiz.qn", { n: n }) + " "; });
+    });
+    Array.prototype.forEach.call(form.querySelectorAll(".quiz-difficulty"), function (d) {
+      var k = "quiz.diff." + d.textContent.trim();
+      if (d.textContent.trim() && T(k) !== k) d.textContent = T(k);
+    });
+    Array.prototype.forEach.call(form.querySelectorAll(".quiz-answer > summary"), function (s) { s.textContent = T("quiz.answer.show"); });
+    Array.prototype.forEach.call(form.querySelectorAll(".quiz-answer > p > strong"), function (s) {
+      var m = /^正解:\s*(.+)$/.exec(s.textContent.trim());
+      if (m) s.textContent = T("quiz.correct", { a: m[1] });
+    });
+    var rh = document.querySelector("#quiz-finish h2");
+    if (rh) rh.textContent = T("quiz.result.h");
+    returnButton.textContent = T("quiz.return");
   }
 
   form.addEventListener("submit", function (event) {

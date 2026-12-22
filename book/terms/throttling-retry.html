@@ -6,7 +6,7 @@
 <title>スロットリングとリトライ | AWS教科書</title>
 <meta name="description" content="APIの呼び出しが上限を超えて断られること(スロットリング)と、待つ時間を伸ばしながらやり直す対処(エクスポネンシャルバックオフ)">
 <script>
-// 表示設定(テーマ・文字サイズ・説明の詳しさ・フォント・行間・本文幅など)を、画面が描かれる前に反映する(設定画面は js/site.js)
+// 表示設定(テーマ・文字サイズ・説明の詳しさ・フォント・行間・本文幅・表示言語など)を、画面が描かれる前に反映する(設定画面は js/site.js)
 try {
   var s = JSON.parse(localStorage.getItem("aws-textbook-prefs") || "{}");
   if (s.theme) document.documentElement.setAttribute("data-theme", s.theme);
@@ -15,6 +15,7 @@ try {
   ["font", "lh", "width", "ls", "dys"].forEach(function (k) {
     if (s[k]) document.documentElement.setAttribute("data-" + k, s[k]);
   });
+  if (s.lang === "en") { document.documentElement.setAttribute("lang", "en"); document.documentElement.setAttribute("data-lang", "en"); }
   var hc = s.theme === "contrast" || (!s.theme && window.matchMedia && matchMedia("(prefers-contrast: more)").matches);
   if (hc) document.documentElement.setAttribute("data-contrast", "1");
   if (hc || s.cvd === "1") document.documentElement.setAttribute("data-cvd", "1");
@@ -36,19 +37,20 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <body>
 <header class="site-header" id="top">
   <div class="inner">
-    <a class="site-title" href="../index.html">AWS教科書</a>
-    <nav class="site-nav"><a href="../services/index.html">サービス</a><a href="../terms/index.html" class="current">用語</a><a href="../usecases/index.html">運用シナリオ</a><a href="../news/index.html">ニュース</a><a href="../exams/index.html">AWS認定資格</a><a href="../links.html">公式リンク</a></nav>
+    <a class="site-title" href="../index.html" data-i18n="site.title">AWS教科書</a>
+    <nav class="site-nav"><a href="../services/index.html" data-i18n="nav.services">サービス</a><a href="../terms/index.html" class="current" data-i18n="nav.terms">用語</a><a href="../usecases/index.html" data-i18n="nav.usecases">運用シナリオ</a><a href="../news/index.html" data-i18n="nav.news">ニュース</a><a href="../exams/index.html" data-i18n="nav.exams">AWS認定資格</a><a href="../links.html" data-i18n="nav.links">公式リンク</a></nav>
   </div>
 </header>
 <main>
 <div class="page-head hero">
   <div class="hero-text">
-  <a class="category" href="index.html#cat5">設計・運用</a>
+  <a class="category" href="index.html#cat5" data-i18n="cat.設計・運用">設計・運用</a>
   <h1>スロットリングとリトライ</h1>
+  <p class="title-en" lang="en">Throttling and Retry</p>
   <p class="lead">APIの呼び出しが上限を超えて断られること(スロットリング)と、待つ時間を伸ばしながらやり直す対処(エクスポネンシャルバックオフ)</p>
   <div class="page-meta">
-  <p class="updated reading-time">読む時間の目安:約4分</p>
-  <p class="updated">最終更新:<time datetime="2026-10-26">2026-10-26</time></p>
+  <p class="updated reading-time" data-i18n="meta.read" data-i18n-n="4">読む時間の目安:約4分</p>
+  <p class="updated"><span data-i18n="meta.updated">最終更新:</span><time datetime="2026-12-22">2026-12-22</time></p>
   </div>
   </div>
 </div>
@@ -106,7 +108,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </div>
 <figcaption>図1 エクスポネンシャルバックオフ。待つ時間を倍々に伸ばしながらやり直し、実際の待ち時間にはランダムなずれ(ジッター)を加えて、リトライのタイミングを分散させる。</figcaption>
 </figure>
-<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/><g class="dg-bd dg-bd-ok" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><path d="M-4,0.5 L-1,3.5 L4.5,-3.5"/></g></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ng"/><g class="dg-bd dg-bd-ng" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><path d="M-3.5,-3.5 L3.5,3.5 M3.5,-3.5 L-3.5,3.5"/></g></svg> 失敗・非推奨・障害</span></p>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/><g class="dg-bd dg-bd-ok" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><path d="M-4,0.5 L-1,3.5 L4.5,-3.5"/></g></svg> <span data-i18n="legend.ok">成功・推奨・正常</span></span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ng"/><g class="dg-bd dg-bd-ng" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><path d="M-3.5,-3.5 L3.5,3.5 M3.5,-3.5 L-3.5,3.5"/></g></svg> <span data-i18n="legend.ng">失敗・非推奨・障害</span></span></p>
 <p><strong>AWS SDK・AWS CLIには、この仕組みが最初から組み込まれています</strong>。設定で調整できるのは次の2つです。</p>
 <div class="table-wrap"><table>
 <tr><th>設定</th><th>内容</th></tr>
@@ -154,23 +156,23 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </ul>
 </section>
 <section class="chapter backlinks">
-<h2 id="c4">この用語が出てくるページ<a class="anchor" href="#c4" aria-label="この見出しへのリンク">#</a></h2>
+<h2 data-i18n="bl.terms" id="c4">この用語が出てくるページ<a class="anchor" href="#c4" aria-label="この見出しへのリンク">#</a></h2>
 <ul class="backlink-list">
-<li><a href="../services/lambda.html"><span class="title">AWS Lambda</span><span class="kind">サービス</span><span class="desc">サーバーレスでプログラムを実行するサービス</span></a></li>
-<li><a href="../services/dynamodb.html"><span class="title">Amazon DynamoDB</span><span class="kind">サービス</span><span class="desc">フルマネージドのキーバリュー型NoSQLデータベース</span></a></li>
-<li><a href="../services/api-gateway.html"><span class="title">Amazon API Gateway</span><span class="kind">サービス</span><span class="desc">APIの作成・公開・管理のためのサービス</span></a></li>
-<li><a href="../services/step-functions.html"><span class="title">AWS Step Functions</span><span class="kind">サービス</span><span class="desc">複数の処理をつなぎ合わせてワークフローを作る</span></a></li>
-<li><a href="../services/sdk.html"><span class="title">AWS SDK</span><span class="kind">サービス</span><span class="desc">アプリからAWSサービスを操作するための公式ライブラリ群</span></a></li>
-<li><a href="../services/kinesis.html"><span class="title">Amazon Kinesis</span><span class="kind">サービス</span><span class="desc">ストリーミングデータを収集・処理・配信するサービス群</span></a></li>
-<li><a href="../usecases/sqs-decoupling.html"><span class="title">キューで処理を分離し、急増や障害に強くする</span><span class="kind">運用シナリオ</span></a></li>
-<li><a href="../usecases/dynamodb-scaling-recovery.html"><span class="title">DynamoDBを負荷に合わせてスケールし、誤操作から復旧する</span><span class="kind">運用シナリオ</span></a></li>
+<li><a href="../services/lambda.html"><span class="title">AWS Lambda</span><span class="kind" data-i18n="col.services">サービス</span><span class="desc">サーバーレスでプログラムを実行するサービス</span></a></li>
+<li><a href="../services/dynamodb.html"><span class="title">Amazon DynamoDB</span><span class="kind" data-i18n="col.services">サービス</span><span class="desc">フルマネージドのキーバリュー型NoSQLデータベース</span></a></li>
+<li><a href="../services/api-gateway.html"><span class="title">Amazon API Gateway</span><span class="kind" data-i18n="col.services">サービス</span><span class="desc">APIの作成・公開・管理のためのサービス</span></a></li>
+<li><a href="../services/step-functions.html"><span class="title">AWS Step Functions</span><span class="kind" data-i18n="col.services">サービス</span><span class="desc">複数の処理をつなぎ合わせてワークフローを作る</span></a></li>
+<li><a href="../services/sdk.html"><span class="title">AWS SDK</span><span class="kind" data-i18n="col.services">サービス</span><span class="desc">アプリからAWSサービスを操作するための公式ライブラリ群</span></a></li>
+<li><a href="../services/kinesis.html"><span class="title">Amazon Kinesis</span><span class="kind" data-i18n="col.services">サービス</span><span class="desc">ストリーミングデータを収集・処理・配信するサービス群</span></a></li>
+<li><a href="../usecases/sqs-decoupling.html"><span class="title">キューで処理を分離し、急増や障害に強くする</span><span class="kind" data-i18n="col.usecases">運用シナリオ</span></a></li>
+<li><a href="../usecases/dynamodb-scaling-recovery.html"><span class="title">DynamoDBを負荷に合わせてスケールし、誤操作から復旧する</span><span class="kind" data-i18n="col.usecases">運用シナリオ</span></a></li>
 </ul>
 </section>
 
 <section class="chapter graph-chapter">
-<h2>このページのつながり</h2>
+<h2 data-i18n="graph.title">このページのつながり</h2>
 <details class="graph">
-<summary>つながり図を開く(リンク先 10件・リンク元 6件)</summary>
+<summary data-i18n="graph.summary" data-i18n-o="10" data-i18n-i="6">つながり図を開く(リンク先 10件・リンク元 6件)</summary>
 <figure class="figure">
 <div class="fig-scroll">
 <svg viewBox="0 0 784 336" style="max-width:784px;min-width:600px" role="img" aria-label="スロットリングとリトライとリンクでつながるページの図"><defs><marker id="gr-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
@@ -216,9 +218,9 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </details>
 </section>
 <nav class="pager">
-  <a class="prev" href="cron-rate-expressions.html"><span class="label">← 前へ</span>cron式とrate式</a>
-  <a class="toc" href="index.html">目次へ戻る</a>
-  <a class="next" href="terraform-git.html"><span class="label">次へ →</span>TerraformとGit</a>
+  <a class="prev" href="cron-rate-expressions.html"><span class="label"><span data-i18n="pager.prev">← 前へ</span></span><span data-en="Cron and Rate Expressions">cron式とrate式</span></a>
+  <a class="toc" href="index.html" data-i18n="pager.toc">目次へ戻る</a>
+  <a class="next" href="terraform-git.html"><span class="label"><span data-i18n="pager.next">次へ →</span></span><span data-en="Terraform and Git">TerraformとGit</span></a>
 </nav>
 </main>
 <a class="to-top" href="#top" aria-label="ページの先頭へ">↑</a>

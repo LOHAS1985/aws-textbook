@@ -6,7 +6,7 @@
 <title>イベント駆動の自動修復 | AWS教科書</title>
 <meta name="description" content="「何かが起きた」というイベントを受けて、通知や修復の処理を自動で実行する運用の型">
 <script>
-// 表示設定(テーマ・文字サイズ・説明の詳しさ・フォント・行間・本文幅など)を、画面が描かれる前に反映する(設定画面は js/site.js)
+// 表示設定(テーマ・文字サイズ・説明の詳しさ・フォント・行間・本文幅・表示言語など)を、画面が描かれる前に反映する(設定画面は js/site.js)
 try {
   var s = JSON.parse(localStorage.getItem("aws-textbook-prefs") || "{}");
   if (s.theme) document.documentElement.setAttribute("data-theme", s.theme);
@@ -15,6 +15,7 @@ try {
   ["font", "lh", "width", "ls", "dys"].forEach(function (k) {
     if (s[k]) document.documentElement.setAttribute("data-" + k, s[k]);
   });
+  if (s.lang === "en") { document.documentElement.setAttribute("lang", "en"); document.documentElement.setAttribute("data-lang", "en"); }
   var hc = s.theme === "contrast" || (!s.theme && window.matchMedia && matchMedia("(prefers-contrast: more)").matches);
   if (hc) document.documentElement.setAttribute("data-contrast", "1");
   if (hc || s.cvd === "1") document.documentElement.setAttribute("data-cvd", "1");
@@ -36,19 +37,20 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <body>
 <header class="site-header" id="top">
   <div class="inner">
-    <a class="site-title" href="../index.html">AWS教科書</a>
-    <nav class="site-nav"><a href="../services/index.html">サービス</a><a href="../terms/index.html" class="current">用語</a><a href="../usecases/index.html">運用シナリオ</a><a href="../news/index.html">ニュース</a><a href="../exams/index.html">AWS認定資格</a><a href="../links.html">公式リンク</a></nav>
+    <a class="site-title" href="../index.html" data-i18n="site.title">AWS教科書</a>
+    <nav class="site-nav"><a href="../services/index.html" data-i18n="nav.services">サービス</a><a href="../terms/index.html" class="current" data-i18n="nav.terms">用語</a><a href="../usecases/index.html" data-i18n="nav.usecases">運用シナリオ</a><a href="../news/index.html" data-i18n="nav.news">ニュース</a><a href="../exams/index.html" data-i18n="nav.exams">AWS認定資格</a><a href="../links.html" data-i18n="nav.links">公式リンク</a></nav>
   </div>
 </header>
 <main>
 <div class="page-head hero">
   <div class="hero-text">
-  <a class="category" href="index.html#cat5">設計・運用</a>
+  <a class="category" href="index.html#cat5" data-i18n="cat.設計・運用">設計・運用</a>
   <h1>イベント駆動の自動修復</h1>
+  <p class="title-en" lang="en">Event-Driven Remediation</p>
   <p class="lead">「何かが起きた」というイベントを受けて、通知や修復の処理を自動で実行する運用の型</p>
   <div class="page-meta">
-  <p class="updated reading-time">読む時間の目安:約5分</p>
-  <p class="updated">最終更新:<time datetime="2026-10-26">2026-10-26</time></p>
+  <p class="updated reading-time" data-i18n="meta.read" data-i18n-n="5">読む時間の目安:約5分</p>
+  <p class="updated"><span data-i18n="meta.updated">最終更新:</span><time datetime="2026-12-22">2026-12-22</time></p>
   </div>
   </div>
 </div>
@@ -116,7 +118,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </div>
 <figcaption>図1 イベント駆動の自動修復の型。各サービスが出すイベントをEventBridgeのルールで選び、SSM Automation(修復)・Lambda(独自の処理)・SNS(通知)などに渡す。</figcaption>
 </figure>
-<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/><g class="dg-bd dg-bd-ac" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="0,-6 1.8,-2 6,-1.8 2.8,1 3.7,5.5 0,3.2 -3.7,5.5 -2.8,1 -6,-1.8 -1.8,-2"/></g></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/><g class="dg-bd dg-bd-ok" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><path d="M-4,0.5 L-1,3.5 L4.5,-3.5"/></g></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/><g class="dg-bd dg-bd-bl" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="-2.5,-4.5 4.5,0 -2.5,4.5"/></g></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/><g class="dg-bd dg-bd-ac" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="0,-6 1.8,-2 6,-1.8 2.8,1 3.7,5.5 0,3.2 -3.7,5.5 -2.8,1 -6,-1.8 -1.8,-2"/></g></svg> <span data-i18n="legend.accent">説明の中心</span></span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/><g class="dg-bd dg-bd-ok" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><path d="M-4,0.5 L-1,3.5 L4.5,-3.5"/></g></svg> <span data-i18n="legend.ok">成功・推奨・正常</span></span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/><g class="dg-bd dg-bd-bl" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="-2.5,-4.5 4.5,0 -2.5,4.5"/></g></svg> <span data-i18n="legend.blue">利用者・外部・送信元</span></span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> <span data-i18n="legend.box">その他の構成要素</span></span></p>
 
 <h3 id="c1-1">①検知:イベントを出すもの<a class="anchor" href="#c1-1" aria-label="この見出しへのリンク">#</a></h3>
 <div class="table-wrap"><table>
@@ -184,23 +186,23 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </ul>
 </section>
 <section class="chapter backlinks">
-<h2 id="c4">この用語が出てくるページ<a class="anchor" href="#c4" aria-label="この見出しへのリンク">#</a></h2>
+<h2 data-i18n="bl.terms" id="c4">この用語が出てくるページ<a class="anchor" href="#c4" aria-label="この見出しへのリンク">#</a></h2>
 <ul class="backlink-list">
-<li><a href="../services/cloudwatch.html"><span class="title">Amazon CloudWatch</span><span class="kind">サービス</span><span class="desc">システムの状態を記録・監視・通知する統合監視サービス</span></a></li>
-<li><a href="../services/config.html"><span class="title">AWS Config</span><span class="kind">サービス</span><span class="desc">リソースの設定状態を記録・評価し、違反を検出して修復</span></a></li>
-<li><a href="../services/systems-manager.html"><span class="title">AWS Systems Manager</span><span class="kind">サービス</span><span class="desc">EC2・オンプレミスを含むシステム運用を一元管理・自動化する機能の集合体</span></a></li>
-<li><a href="../services/managed-prometheus.html"><span class="title">Amazon Managed Service for Prometheus</span><span class="kind">サービス</span><span class="desc">Prometheus互換の監視をマネージドで提供(AMP)</span></a></li>
-<li><a href="../services/eventbridge.html"><span class="title">Amazon EventBridge</span><span class="kind">サービス</span><span class="desc">サーバーレスなイベント駆動型の統合サービス</span></a></li>
-<li><a href="../usecases/health-event-response.html"><span class="title">AWSの予定メンテナンスや障害の通知に自動で対応する</span><span class="kind">運用シナリオ</span></a></li>
-<li><a href="../usecases/vulnerability-management.html"><span class="title">脆弱性を継続的に検出し、パッチ適用まで自動化する</span><span class="kind">運用シナリオ</span></a></li>
-<li><a href="../usecases/guardduty-auto-response.html"><span class="title">乗っ取られたEC2を自動で隔離する</span><span class="kind">運用シナリオ</span></a></li>
+<li><a href="../services/cloudwatch.html"><span class="title">Amazon CloudWatch</span><span class="kind" data-i18n="col.services">サービス</span><span class="desc">システムの状態を記録・監視・通知する統合監視サービス</span></a></li>
+<li><a href="../services/config.html"><span class="title">AWS Config</span><span class="kind" data-i18n="col.services">サービス</span><span class="desc">リソースの設定状態を記録・評価し、違反を検出して修復</span></a></li>
+<li><a href="../services/systems-manager.html"><span class="title">AWS Systems Manager</span><span class="kind" data-i18n="col.services">サービス</span><span class="desc">EC2・オンプレミスを含むシステム運用を一元管理・自動化する機能の集合体</span></a></li>
+<li><a href="../services/managed-prometheus.html"><span class="title">Amazon Managed Service for Prometheus</span><span class="kind" data-i18n="col.services">サービス</span><span class="desc">Prometheus互換の監視をマネージドで提供(AMP)</span></a></li>
+<li><a href="../services/eventbridge.html"><span class="title">Amazon EventBridge</span><span class="kind" data-i18n="col.services">サービス</span><span class="desc">サーバーレスなイベント駆動型の統合サービス</span></a></li>
+<li><a href="../usecases/health-event-response.html"><span class="title">AWSの予定メンテナンスや障害の通知に自動で対応する</span><span class="kind" data-i18n="col.usecases">運用シナリオ</span></a></li>
+<li><a href="../usecases/vulnerability-management.html"><span class="title">脆弱性を継続的に検出し、パッチ適用まで自動化する</span><span class="kind" data-i18n="col.usecases">運用シナリオ</span></a></li>
+<li><a href="../usecases/guardduty-auto-response.html"><span class="title">乗っ取られたEC2を自動で隔離する</span><span class="kind" data-i18n="col.usecases">運用シナリオ</span></a></li>
 </ul>
 </section>
 
 <section class="chapter graph-chapter">
-<h2>このページのつながり</h2>
+<h2 data-i18n="graph.title">このページのつながり</h2>
 <details class="graph">
-<summary>つながり図を開く(リンク先 12件・リンク元 7件)</summary>
+<summary data-i18n="graph.summary" data-i18n-o="12" data-i18n-i="7">つながり図を開く(リンク先 12件・リンク元 7件)</summary>
 <figure class="figure">
 <div class="fig-scroll">
 <svg viewBox="0 0 784 396" style="max-width:784px;min-width:600px" role="img" aria-label="イベント駆動の自動修復とリンクでつながるページの図"><defs><marker id="gr-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
@@ -252,9 +254,9 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </details>
 </section>
 <nav class="pager">
-  <a class="prev" href="cloudwatch-alarm-states.html"><span class="label">← 前へ</span>CloudWatchアラームの状態と評価</a>
-  <a class="toc" href="index.html">目次へ戻る</a>
-  <a class="next" href="cron-rate-expressions.html"><span class="label">次へ →</span>cron式とrate式</a>
+  <a class="prev" href="cloudwatch-alarm-states.html"><span class="label"><span data-i18n="pager.prev">← 前へ</span></span><span data-en="CloudWatch Alarm States and Evaluation">CloudWatchアラームの状態と評価</span></a>
+  <a class="toc" href="index.html" data-i18n="pager.toc">目次へ戻る</a>
+  <a class="next" href="cron-rate-expressions.html"><span class="label"><span data-i18n="pager.next">次へ →</span></span><span data-en="Cron and Rate Expressions">cron式とrate式</span></a>
 </nav>
 </main>
 <a class="to-top" href="#top" aria-label="ページの先頭へ">↑</a>

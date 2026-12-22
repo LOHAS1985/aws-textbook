@@ -6,7 +6,7 @@
 <title>iam:PassRoleとサービスにリンクされたロール | AWS教科書</title>
 <meta name="description" content="AWSのサービスにロールを渡すときに必要な権限と、サービスが自動で作る専用のロール">
 <script>
-// 表示設定(テーマ・文字サイズ・説明の詳しさ・フォント・行間・本文幅など)を、画面が描かれる前に反映する(設定画面は js/site.js)
+// 表示設定(テーマ・文字サイズ・説明の詳しさ・フォント・行間・本文幅・表示言語など)を、画面が描かれる前に反映する(設定画面は js/site.js)
 try {
   var s = JSON.parse(localStorage.getItem("aws-textbook-prefs") || "{}");
   if (s.theme) document.documentElement.setAttribute("data-theme", s.theme);
@@ -15,6 +15,7 @@ try {
   ["font", "lh", "width", "ls", "dys"].forEach(function (k) {
     if (s[k]) document.documentElement.setAttribute("data-" + k, s[k]);
   });
+  if (s.lang === "en") { document.documentElement.setAttribute("lang", "en"); document.documentElement.setAttribute("data-lang", "en"); }
   var hc = s.theme === "contrast" || (!s.theme && window.matchMedia && matchMedia("(prefers-contrast: more)").matches);
   if (hc) document.documentElement.setAttribute("data-contrast", "1");
   if (hc || s.cvd === "1") document.documentElement.setAttribute("data-cvd", "1");
@@ -36,19 +37,20 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <body>
 <header class="site-header" id="top">
   <div class="inner">
-    <a class="site-title" href="../index.html">AWS教科書</a>
-    <nav class="site-nav"><a href="../services/index.html">サービス</a><a href="../terms/index.html" class="current">用語</a><a href="../usecases/index.html">運用シナリオ</a><a href="../news/index.html">ニュース</a><a href="../exams/index.html">AWS認定資格</a><a href="../links.html">公式リンク</a></nav>
+    <a class="site-title" href="../index.html" data-i18n="site.title">AWS教科書</a>
+    <nav class="site-nav"><a href="../services/index.html" data-i18n="nav.services">サービス</a><a href="../terms/index.html" class="current" data-i18n="nav.terms">用語</a><a href="../usecases/index.html" data-i18n="nav.usecases">運用シナリオ</a><a href="../news/index.html" data-i18n="nav.news">ニュース</a><a href="../exams/index.html" data-i18n="nav.exams">AWS認定資格</a><a href="../links.html" data-i18n="nav.links">公式リンク</a></nav>
   </div>
 </header>
 <main>
 <div class="page-head hero">
   <div class="hero-text">
-  <a class="category" href="index.html#cat3">セキュリティ・認証</a>
+  <a class="category" href="index.html#cat3" data-i18n="cat.セキュリティ・認証">セキュリティ・認証</a>
   <h1>iam:PassRoleとサービスにリンクされたロール</h1>
+  <p class="title-en" lang="en">iam:PassRole and Service-Linked Roles</p>
   <p class="lead">AWSのサービスにロールを渡すときに必要な権限と、サービスが自動で作る専用のロール</p>
   <div class="page-meta">
-  <p class="updated reading-time">読む時間の目安:約5分</p>
-  <p class="updated">最終更新:<time datetime="2026-10-26">2026-10-26</time></p>
+  <p class="updated reading-time" data-i18n="meta.read" data-i18n-n="5">読む時間の目安:約5分</p>
+  <p class="updated"><span data-i18n="meta.updated">最終更新:</span><time datetime="2026-12-22">2026-12-22</time></p>
   </div>
   </div>
 </div>
@@ -93,7 +95,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </div>
 <figcaption>図1 ロールを渡す流れ。開発者自身はS3を操作できなくても、渡したロールの権限でLambdaが操作する。そのため、渡せるロールを iam:PassRole で制限する。</figcaption>
 </figure>
-<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/><g class="dg-bd dg-bd-ac" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="0,-6 1.8,-2 6,-1.8 2.8,1 3.7,5.5 0,3.2 -3.7,5.5 -2.8,1 -6,-1.8 -1.8,-2"/></g></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/><g class="dg-bd dg-bd-ok" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><path d="M-4,0.5 L-1,3.5 L4.5,-3.5"/></g></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/><g class="dg-bd dg-bd-bl" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="-2.5,-4.5 4.5,0 -2.5,4.5"/></g></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/><g class="dg-bd dg-bd-ac" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="0,-6 1.8,-2 6,-1.8 2.8,1 3.7,5.5 0,3.2 -3.7,5.5 -2.8,1 -6,-1.8 -1.8,-2"/></g></svg> <span data-i18n="legend.accent">説明の中心</span></span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/><g class="dg-bd dg-bd-ok" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><path d="M-4,0.5 L-1,3.5 L4.5,-3.5"/></g></svg> <span data-i18n="legend.ok">成功・推奨・正常</span></span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/><g class="dg-bd dg-bd-bl" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="-2.5,-4.5 4.5,0 -2.5,4.5"/></g></svg> <span data-i18n="legend.blue">利用者・外部・送信元</span></span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> <span data-i18n="legend.box">その他の構成要素</span></span></p>
 
 <h3 id="c1-2">PassRoleが必要になる主な操作<a class="anchor" href="#c1-2" aria-label="この見出しへのリンク">#</a></h3>
 <div class="table-wrap"><table>
@@ -154,21 +156,21 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </ul>
 </section>
 <section class="chapter backlinks">
-<h2 id="c4">この用語が出てくるページ<a class="anchor" href="#c4" aria-label="この見出しへのリンク">#</a></h2>
+<h2 data-i18n="bl.terms" id="c4">この用語が出てくるページ<a class="anchor" href="#c4" aria-label="この見出しへのリンク">#</a></h2>
 <ul class="backlink-list">
-<li><a href="../services/lambda.html"><span class="title">AWS Lambda</span><span class="kind">サービス</span><span class="desc">サーバーレスでプログラムを実行するサービス</span></a></li>
-<li><a href="../services/iam.html"><span class="title">AWS IAM</span><span class="kind">サービス</span><span class="desc">AWSの認証・認可を管理するサービス</span></a></li>
-<li><a href="../services/cloudformation.html"><span class="title">AWS CloudFormation</span><span class="kind">サービス</span><span class="desc">AWSリソースをテンプレート(コード)で定義し、自動構築・管理</span></a></li>
-<li><a href="../services/codepipeline.html"><span class="title">AWS CodePipeline</span><span class="kind">サービス</span><span class="desc">ソース取得からデプロイまでを自動化するCI/CDサービス</span></a></li>
-<li><a href="../usecases/scheduled-start-stop.html"><span class="title">開発環境を夜間・休日に自動で停止して費用を下げる</span><span class="kind">運用シナリオ</span></a></li>
-<li><a href="../usecases/access-denied-troubleshooting.html"><span class="title">「AccessDenied」の原因を調べ、最小権限に直す</span><span class="kind">運用シナリオ</span></a></li>
+<li><a href="../services/lambda.html"><span class="title">AWS Lambda</span><span class="kind" data-i18n="col.services">サービス</span><span class="desc">サーバーレスでプログラムを実行するサービス</span></a></li>
+<li><a href="../services/iam.html"><span class="title">AWS IAM</span><span class="kind" data-i18n="col.services">サービス</span><span class="desc">AWSの認証・認可を管理するサービス</span></a></li>
+<li><a href="../services/cloudformation.html"><span class="title">AWS CloudFormation</span><span class="kind" data-i18n="col.services">サービス</span><span class="desc">AWSリソースをテンプレート(コード)で定義し、自動構築・管理</span></a></li>
+<li><a href="../services/codepipeline.html"><span class="title">AWS CodePipeline</span><span class="kind" data-i18n="col.services">サービス</span><span class="desc">ソース取得からデプロイまでを自動化するCI/CDサービス</span></a></li>
+<li><a href="../usecases/scheduled-start-stop.html"><span class="title">開発環境を夜間・休日に自動で停止して費用を下げる</span><span class="kind" data-i18n="col.usecases">運用シナリオ</span></a></li>
+<li><a href="../usecases/access-denied-troubleshooting.html"><span class="title">「AccessDenied」の原因を調べ、最小権限に直す</span><span class="kind" data-i18n="col.usecases">運用シナリオ</span></a></li>
 </ul>
 </section>
 
 <section class="chapter graph-chapter">
-<h2>このページのつながり</h2>
+<h2 data-i18n="graph.title">このページのつながり</h2>
 <details class="graph">
-<summary>つながり図を開く(リンク先 10件・リンク元 4件)</summary>
+<summary data-i18n="graph.summary" data-i18n-o="10" data-i18n-i="4">つながり図を開く(リンク先 10件・リンク元 4件)</summary>
 <figure class="figure">
 <div class="fig-scroll">
 <svg viewBox="0 0 784 336" style="max-width:784px;min-width:600px" role="img" aria-label="iam:PassRoleとサービスにリンクされたロールとリンクでつながるページの図"><defs><marker id="gr-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
@@ -210,9 +212,9 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </details>
 </section>
 <nav class="pager">
-  <a class="prev" href="instance-profile.html"><span class="label">← 前へ</span>インスタンスプロファイル</a>
-  <a class="toc" href="index.html">目次へ戻る</a>
-  <a class="next" href="encryption.html"><span class="label">次へ →</span>保存時の暗号化と転送時の暗号化</a>
+  <a class="prev" href="instance-profile.html"><span class="label"><span data-i18n="pager.prev">← 前へ</span></span><span data-en="Instance Profile">インスタンスプロファイル</span></a>
+  <a class="toc" href="index.html" data-i18n="pager.toc">目次へ戻る</a>
+  <a class="next" href="encryption.html"><span class="label"><span data-i18n="pager.next">次へ →</span></span><span data-en="Encryption at Rest and in Transit">保存時の暗号化と転送時の暗号化</span></a>
 </nav>
 </main>
 <a class="to-top" href="#top" aria-label="ページの先頭へ">↑</a>
