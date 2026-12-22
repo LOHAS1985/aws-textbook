@@ -25,6 +25,9 @@
 //   押すとメモの表示・編集・削除ができる。保存は localStorage の aws-textbook-textnotes。一覧は見出しの下の「文章メモ」とマイページ(印刷には出さない)
 // ・スワイプでの前後ページ移動:スマホ(タッチ端末)で本文を左右にスワイプすると「前へ/次へ」のページへ移動する(離したあとに短い確認を出し、取り消せる。
 //   表・図・コード・画面の左右の端・構成演習の章などでは無効。表示設定の「スワイプでページ移動」でオフにできる)
+// ・下部ナビゲーション:スマホ幅(720px以下)だけ、画面の下に固定のバー(前へ・目次・検索・表示設定・次へ)を出す(setupBottomNav。独立した機能)。
+//   下にスクロールすると隠れ、上にスクロールすると出る。入力欄にフォーカス中・文章の選択中・運用シナリオの構成演習が見えている間は隠す。
+//   表示設定の「下部ナビゲーション」でオフにできる(prefs.bnav = "off")。CSS は style.css 末尾のブロックと CSS 変数 --bottom-nav-h
 // JavaScript が動かない環境では、どのボタンも表示されない(ページはそのまま読める)。
 (function () {
   var PREFS = "aws-textbook-prefs";
@@ -192,6 +195,7 @@
   function apply() {
     applyReadability();
     applyContrast();
+    bnApply();
     if (reviewOn()) root.setAttribute("data-review", "1"); else root.removeAttribute("data-review");
     if (prefs.theme) root.setAttribute("data-theme", prefs.theme); else root.removeAttribute("data-theme");
     if (prefs.size) root.setAttribute("data-size", prefs.size); else root.removeAttribute("data-size");
@@ -255,6 +259,7 @@
     panel.appendChild(levelRow);
     addReadabilityRows(panel);
     if ("speechSynthesis" in window) panel.appendChild(choiceRow("読み上げの速さ", "rate", RATES));
+    panel.appendChild(bnavPrefRow());
     if (reviewChapters.length) {
       // 復習モード(強調だけを目立たせる)。ページ見出しの下のボタンとも連動する
       var row = el("div", "prefs-row");
@@ -2279,6 +2284,159 @@
     window.addEventListener("pagehide", function () { if (timer) { clearTimeout(timer); timer = 0; } });
   }
 
+  // ---- 下部ナビゲーション(スマホ幅だけ。独立した機能。CSS は style.css 末尾の「下部ナビゲーション」ブロック) ----
+  // 画面下に固定のバー(前へ・目次・検索・表示設定・次へ。前後・目次のないページは ホーム・検索・表示設定)を出す。
+  // ・html の class: bn-on = バーを使う(スマホ幅かつ設定がオン)/ bn-hide = いま隠している
+  // ・CSS 変数 --bottom-nav-h = いま画面の下をふさいでいる高さ(バーが見えているときは 56px+セーフエリア、隠れているときは 0)。
+  //   画面の下に固定する他の部品は bottom: calc(16px + max(var(--bottom-nav-h, 0px), env(safe-area-inset-bottom, 0px))) のように、バーの上に積む
+  // ・隠す条件:下へスクロール中/入力欄・選択欄にフォーカス中(キーボード表示中)/文章の選択バーが出ている間/運用シナリオの構成演習の章が画面に見えている間
+  // ・設定は prefs.bnav("off" でオフ。既定はオン)。印刷・PC幅・JavaScript が動かない環境では出さない
+  var bnavQuery = window.matchMedia ? window.matchMedia("(max-width: 720px)") : null;
+  var bnav = null;
+  function bnavWanted() { return prefs.bnav !== "off" && !!bnavQuery && bnavQuery.matches; }
+  function bnApply() { if (bnav) bnav.refresh(); }
+  function bnavPrefRow() {
+    var row = choiceRow("下部ナビゲーション", "bnav", [["", "オン"], ["off", "オフ"]]);
+    row.appendChild(el("span", "prefs-hint", "スマホの画面幅のときだけ、画面の下に前へ・目次・検索・表示設定・次へのバーを出します。下にスクロールすると隠れます。"));
+    return row;
+  }
+  function bnIcon(d) {
+    return '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="' + d + '"/></svg>';
+  }
+  var BN_ICONS = {
+    prev: "M15 5l-7 7 7 7",
+    next: "M9 5l7 7-7 7",
+    toc: "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01",
+    search: "M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 0 0 0-13zM15.5 15.5l5 5",
+    prefs: "M4 7h8M16 7h4M4 17h4M12 17h8M14 4v6M10 14v6",
+    home: "M4 11l8-7 8 7M6 10v10h4v-6h4v6h4V10"
+  };
+  function setupBottomNav() {
+    if (!bnavQuery || document.querySelector(".bottom-nav")) return;
+    var pager = document.querySelector("nav.pager");
+    var nav = el("nav", "bottom-nav");
+    nav.setAttribute("aria-label", "ページ下部のナビゲーション");
+    function cell(tag, label, icon, aria) {
+      var c = el(tag, "bn-item", bnIcon(icon) + '<span class="bn-label">' + label + "</span>");
+      if (tag === "button") c.type = "button";
+      if (aria) c.setAttribute("aria-label", aria);
+      nav.appendChild(c);
+      return c;
+    }
+    function linkTitle(a) {
+      var c = a.cloneNode(true), l = c.querySelector(".label");
+      if (l) l.remove();
+      return c.textContent.replace(/\s+/g, " ").trim();
+    }
+    function pageCell(sel, label, icon, word) {
+      var a = pager ? pager.querySelector(sel) : null;
+      if (a) {
+        var c = cell("a", label, icon, word + ":" + linkTitle(a));
+        c.href = a.href;
+        return c;
+      }
+      var d = cell("span", label, icon, word + "はありません");
+      d.setAttribute("role", "link");
+      d.setAttribute("aria-disabled", "true");
+      d.classList.add("is-disabled");
+      return d;
+    }
+    var toc = pager ? pager.querySelector("a.toc") : null;
+    var onTop = !!document.getElementById("site-q");
+    if (toc) {
+      pageCell("a.prev", "前へ", BN_ICONS.prev, "前のページ");
+      var t = cell("a", "目次", BN_ICONS.toc, linkTitle(toc));
+      t.href = toc.href;
+    } else if (!onTop) {
+      var h = cell("a", "ホーム", BN_ICONS.home, "トップページへ");
+      h.href = base + "index.html";
+    }
+    var s = cell("a", "検索", BN_ICONS.search, "全ページを検索");
+    s.href = base + "index.html#search";
+    s.addEventListener("click", function (e) {
+      var q = document.getElementById("site-q");
+      if (!q) return;
+      e.preventDefault();
+      q.scrollIntoView({ block: "center" });
+      q.focus();
+    });
+    var aa = document.querySelector(".site-tools .tool-aa");
+    var pb = null;
+    if (aa) {
+      pb = cell("button", "表示設定", BN_ICONS.prefs, "表示設定");
+      pb.setAttribute("aria-expanded", "false");
+      pb.addEventListener("click", function (e) {
+        e.stopPropagation();  // document の「外を押したら閉じる」に、開いた直後に閉じられないようにする
+        aa.click();
+      });
+    }
+    if (toc) pageCell("a.next", "次へ", BN_ICONS.next, "次のページ");
+    nav.style.setProperty("--bn-cols", nav.children.length);
+    document.body.appendChild(nav);
+
+    var scrollHidden = false, lastY = window.pageYOffset, ticking = false, typing = false;
+    var TEXTLESS = /^(button|submit|reset|checkbox|radio|range|color|file|image)$/i;
+    function isTyping(t) {
+      if (!t || t.nodeType !== 1) return false;
+      if (t.isContentEditable) return true;
+      if (t.tagName === "TEXTAREA" || t.tagName === "SELECT") return true;
+      return t.tagName === "INPUT" && !TEXTLESS.test(t.type || "text");
+    }
+    function visible(e) {
+      if (!e || !e.getClientRects().length) return false;
+      var r = e.getBoundingClientRect();
+      return r.bottom > 0 && r.top < window.innerHeight;
+    }
+    function exerciseVisible() {
+      var it = document.querySelector("main .ex-item, main .ex-free");
+      if (!it) return false;
+      return visible(it.closest("section.chapter") || it);
+    }
+    function panelOpen() { return !!aa && aa.getAttribute("aria-expanded") === "true"; }
+    function refresh() {
+      var on = bnavWanted();
+      root.classList.toggle("bn-on", on);
+      if (!on) { root.classList.remove("bn-hide"); return; }
+      var sb = document.querySelector(".sel-bar:not([hidden])");
+      var forced = typing || !!sb;
+      var keep = panelOpen() || !!nav.querySelector(":focus-visible");
+      var hide = forced || ((scrollHidden || exerciseVisible()) && !keep);
+      root.classList.toggle("bn-hide", hide);
+      if (pb) {
+        pb.setAttribute("aria-expanded", panelOpen());
+        pb.classList.toggle("is-active", panelOpen());
+      }
+    }
+    function onScroll() {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(function () {
+        ticking = false;
+        var y = window.pageYOffset, dy = y - lastY;
+        var max = document.documentElement.scrollHeight - window.innerHeight;
+        if (y <= 80 || y >= max - 40) { scrollHidden = false; lastY = y; }
+        else if (dy > 8) { scrollHidden = true; lastY = y; }
+        else if (dy < -8) { scrollHidden = false; lastY = y; }
+        refresh();
+      });
+    }
+    addEventListener("scroll", onScroll, { passive: true });
+    addEventListener("resize", refresh);
+    if (bnavQuery.addEventListener) bnavQuery.addEventListener("change", refresh);
+    document.addEventListener("focusin", function (e) { typing = isTyping(e.target); refresh(); });
+    document.addEventListener("focusout", function () {
+      setTimeout(function () { typing = isTyping(document.activeElement); refresh(); }, 0);
+    });
+    document.addEventListener("selectionchange", function () { setTimeout(refresh, 60); });
+    // 構成演習のタブ切り替え・設定パネルの開閉など、スクロールを伴わない表示の変化に合わせる
+    document.addEventListener("click", function () { setTimeout(refresh, 80); });
+    if (aa && window.MutationObserver) new MutationObserver(refresh).observe(aa, { attributes: true, attributeFilter: ["aria-expanded"] });
+    var selBar = document.querySelector(".sel-bar");
+    if (selBar && window.MutationObserver) new MutationObserver(refresh).observe(selBar, { attributes: true, attributeFilter: ["hidden"] });
+    bnav = { refresh: refresh };
+    refresh();
+  }
+
   function init() {
     reviewChapters = findReviewChapters(document.querySelector("main"));
     apply();
@@ -2296,6 +2454,7 @@
     addEventListener("aws-textbook-change", syncAll);
     addEventListener("storage", function (e) { if (e.key === BM_KEY || e.key === NOTE_KEY) syncAll(); });
     syncAll();
+    setupBottomNav();
     // マイページ(しおり・メモの一覧・書き出し・読み込み)は、#my-root があるページだけ読み込む
     if (document.getElementById("my-root")) {
       var s = document.createElement("script");

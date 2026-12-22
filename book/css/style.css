@@ -1847,3 +1847,63 @@ span.usr-note.is-flash { outline: 2px solid var(--accent); outline-offset: 1px; 
 @media print {
   .swipe-hint { display: none !important; }
 }
+
+/* ---- 下部ナビゲーション(スマホ幅だけ。js/site.js の setupBottomNav。独立したブロック) ----
+   html.bn-on = バーを使う、html.bn-hide = いま隠している。
+   --bottom-nav-h = いま画面の下をふさいでいる高さ(見えているときは 56px+セーフエリア、隠れているときや PC幅・オフのときは 0)。
+   画面の下に固定する部品は bottom: calc(16px + max(var(--bottom-nav-h, 0px), env(safe-area-inset-bottom, 0px))) のようにバーの上へ積む */
+.bottom-nav { display: none; }
+@media screen and (max-width: 720px) {
+  html.bn-on { --bn-size: 56px; --bottom-nav-h: calc(var(--bn-size) + env(safe-area-inset-bottom, 0px)); scroll-padding-bottom: var(--bottom-nav-h); }
+  html.bn-on.bn-hide { --bottom-nav-h: 0px; }
+  html.bn-on body { padding-bottom: calc(var(--bn-size) + env(safe-area-inset-bottom, 0px)); }
+  html.bn-on .bottom-nav {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 32; box-sizing: border-box;
+    display: grid; grid-template-columns: repeat(var(--bn-cols, 5), minmax(0, 1fr));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: var(--surface); color: var(--text); border-top: 1px solid var(--border-strong);
+    box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.12);
+    transition: transform 0.2s ease, visibility 0s;
+  }
+  html.bn-on.bn-hide .bottom-nav { transform: translateY(100%); visibility: hidden; transition: transform 0.2s ease, visibility 0s 0.2s; }
+  .bn-item {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    min-height: var(--bn-size, 56px); min-width: 44px; padding: 4px 2px; box-sizing: border-box;
+    border: 0; border-top: 3px solid transparent; border-radius: 0; background: transparent; color: var(--text);
+    font: inherit; font-size: 12px; font-weight: 700; line-height: 1.2; text-decoration: none; cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .bn-item svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .bn-item:active { background: var(--accent-soft); }
+  .bn-item.is-active { color: var(--accent); border-top-color: var(--accent); }
+  .bn-item.is-disabled { color: var(--muted); opacity: 0.55; cursor: default; }
+  .bn-item.is-disabled:active { background: transparent; }
+  .bn-item:focus-visible { outline: 2px solid var(--focus); outline-offset: -4px; }
+  /* 画面の下に固定する他の部品は、バーの上に積む(バーを隠している間は元の位置へ戻る) */
+  .to-top, .read-resume, .tts-bar {
+    bottom: calc(16px + max(var(--bottom-nav-h, 0px), env(safe-area-inset-bottom, 0px)));
+    transition: bottom 0.2s ease;
+  }
+  /* 表示設定のパネルは、画面の下に出す(スクロールしていても見える) */
+  html.bn-on .prefs-panel {
+    position: fixed; left: 8px; right: 8px; top: auto; width: auto; max-width: none; box-sizing: border-box;
+    bottom: calc(8px + max(var(--bottom-nav-h, 0px), env(safe-area-inset-bottom, 0px)));
+    max-height: 70vh;
+  }
+}
+/* 色以外の区別(色覚への配慮・高コントラスト): 押している・使えない項目を、枠線・下線・取り消し線でも示す */
+@media screen {
+  html[data-cvd] .bn-item.is-active .bn-label { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  html[data-cvd] .bn-item.is-active { border-top-width: 5px; }
+  html[data-cvd] .bn-item.is-disabled .bn-label { text-decoration: line-through; }
+  html[data-contrast] .bottom-nav { border-top: 2px solid var(--border-strong); box-shadow: none; }
+  html[data-contrast] .bottom-nav a.bn-item { text-decoration: none; }
+  html[data-contrast] .bn-item { color: var(--text); }
+  html[data-contrast] .bn-item.is-active { color: var(--accent); }
+  html[data-contrast] .bn-item.is-disabled { color: var(--muted); opacity: 1; }
+  html[data-contrast] .bn-item + .bn-item { border-left: 1px solid var(--border); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.bn-on .bottom-nav, html.bn-on.bn-hide .bottom-nav, .to-top, .read-resume, .tts-bar { transition: none; }
+}
+@media print { .bottom-nav { display: none !important; } html.bn-on body { padding-bottom: 0; } }
