@@ -266,23 +266,23 @@ AWSアカウントを使わずに、要件を満たす構成を組み立てる�
 - [ ] 未掲載サービスの追加(アイコン・links.json・SYNONYMS も足す):
   - [ ] Amazon Q
   - [ ] Amazon SageMaker
-  - [ ] Amazon Kinesis
-  - [ ] AWS Glue
-  - [ ] Amazon Redshift
+  - [x] Amazon Kinesis
+  - [x] AWS Glue
+  - [x] Amazon Redshift
   - [ ] Amazon EMR
   - [ ] AWS Lake Formation
-  - [ ] Amazon QuickSight
-  - [ ] Amazon OpenSearch Service
-  - [ ] Amazon Cognito
-  - [ ] Amazon API Gateway
-  - [ ] Amazon MSK
-  - [ ] AWS Transfer Family
-  - [ ] AWS Direct Connect(詳細)
+  - [x] Amazon QuickSight
+  - [x] Amazon OpenSearch Service
+  - [x] Amazon Cognito
+  - [x] Amazon API Gateway
+  - [x] Amazon MSK
+  - [x] AWS Transfer Family
+  - [x] AWS Direct Connect(詳細)
 
 ## E. 品質管理・自動化(checks.py・tools/・CI)
-- [ ] 問題の品質チェック(正解の偏り・選択肢の長さの偏り・重複問題の検出。checks.py)
-- [ ] カバレッジ表(試験ガイドのスキル番号ごとに、問題・ページが何件あるか)
-- [ ] 未カバーのスキル番号の一覧(DEA 以外にも広げる)
+- [x] 問題の品質チェック(正解の偏り・選択肢の長さの偏り・重複問題の検出。checks.py)
+- [x] カバレッジ表(試験ガイドのスキル番号ごとに、問題・ページが何件あるか)
+- [ ] 未カバーのスキル番号の一覧(DEA 以外にも広げる)(DEA-C01まで済み)
 - [ ] リンク切れの定期チェック(公式リンク・外部 URL を CI で週次確認)
 - [ ] 公式ドキュメントとの差分検出(料金・上限値の変更を検知して通知。verified の古いページの一覧も)
 - [ ] CI(GitHub Actions)でのビルド・WARNING 確認・自動公開
@@ -290,9 +290,9 @@ AWSアカウントを使わずに、要件を満たす構成を組み立てる�
 - [ ] ビジュアル回帰テスト(PC・スマホのスクリーンショット比較。tools/visual_check.py の拡張)
 - [ ] アクセシビリティの自動検査(axe など)の CI 組み込み
 - [ ] Lighthouse によるパフォーマンス・PWA の監視
-- [ ] Service Worker のキャッシュサイズの監視(今は約9.7MB。増加の警告)
-- [ ] ビルドの高速化(差分ビルド)
-- [ ] worktree 運用の自動化(競合の事前検知。tools/wt-*.sh)
+- [x] Service Worker のキャッシュサイズの監視(今は約9.7MB。増加の警告)
+- [x] ビルドの高速化(差分ビルド)
+- [x] worktree 運用の自動化(競合の事前検知。tools/wt-*.sh)
 - [ ] ニュース自動追加の失敗通知と、重複・誤情報のチェック
 
 ## F. 外部サービスが要るもの(方針を決めてから着手)
