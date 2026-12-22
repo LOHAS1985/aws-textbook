@@ -1024,7 +1024,14 @@ a:focus-visible, summary:focus-visible, input:focus-visible {
 .ex-part { font: inherit; font-size: 13.5px; padding: 4px 12px; border: 1px dashed var(--accent); border-radius: 8px; background: var(--surface); color: var(--text); cursor: pointer; }
 .ex-part::before { content: "+ "; color: var(--accent); }
 .ex-part:disabled { opacity: .35; cursor: default; }
-.ex-canvas-wrap { border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); }
+.ex-canvas-wrap { border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); overflow-x: auto; -webkit-overflow-scrolling: touch; }
+/* スマホでは図が枠より広いので、図の下の帯をなぞって横に動かす(図の上でなぞると部品のドラッグになる)。480px は sim.js の図の最小幅 */
+@media (max-width: 600px) {
+  .ex-canvas-wrap::after {
+    content: "図は左右にスワイプできます"; display: block; box-sizing: border-box; min-width: 480px;
+    padding: 4px 10px; border-top: 1px dashed var(--border); font-size: 12px; text-align: left; color: var(--muted);
+  }
+}
 .ex-canvas { display: block; width: 100%; height: auto; touch-action: none; user-select: none; -webkit-user-select: none; }
 .ex-node { cursor: grab; }
 .ex-node:focus { outline: none; }
@@ -1085,6 +1092,8 @@ a:focus-visible, summary:focus-visible, input:focus-visible {
   h3, h4 { break-after: avoid; }
   .figure, table, tr, pre.code, .point, .feature { break-inside: avoid; }
   .figure .fig-scroll, .table-wrap { overflow: visible; background: none; }
+  .ex-canvas-wrap { overflow: visible; }
+  .ex-canvas-wrap::after { display: none; }
   .figure svg { min-width: 0 !important; max-width: 100% !important; }
   table { min-width: 0; }
   a { text-decoration: none; }
