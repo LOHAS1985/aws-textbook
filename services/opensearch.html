@@ -15,6 +15,9 @@ try {
   ["font", "lh", "width", "ls", "dys"].forEach(function (k) {
     if (s[k]) document.documentElement.setAttribute("data-" + k, s[k]);
   });
+  var hc = s.theme === "contrast" || (!s.theme && window.matchMedia && matchMedia("(prefers-contrast: more)").matches);
+  if (hc) document.documentElement.setAttribute("data-contrast", "1");
+  if (hc || s.cvd === "1") document.documentElement.setAttribute("data-cvd", "1");
 } catch (e) {}
 </script>
 <link rel="stylesheet" href="../css/style.css">
@@ -101,26 +104,31 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <svg viewBox="0 0 684 202" style="max-width:684px;min-width:547px" role="img" aria-label="図1 OpenSearch Serviceの使われ方。データを取り込んでインデックス化し、全文検索・あいまい検索や、ログ分析・集計に使う。データの保存はDynamoDBなどに任せ、検索用にOpenSearchへ取り込む構成が多い。"><defs><marker id="dgservices-opensearch-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
 <g data-node="ddb">
 <rect x="34" y="40" width="150" height="52" rx="8" class="dg-blue"/>
+<g class="dg-bd dg-bd-bl" transform="translate(37 44)" aria-hidden="true"><circle r="9"/><polygon points="-2.5,-4.5 4.5,0 -2.5,4.5"/></g>
 <text x="109" y="62" text-anchor="middle" class="dg-t">DynamoDB など</text>
 <text x="109" y="80" text-anchor="middle" class="dg-s">データ保存</text>
 </g>
 <g data-node="logs">
 <rect x="34" y="126" width="150" height="52" rx="8" class="dg-blue"/>
+<g class="dg-bd dg-bd-bl" transform="translate(37 128)" aria-hidden="true"><circle r="9"/><polygon points="-2.5,-4.5 4.5,0 -2.5,4.5"/></g>
 <text x="109" y="147" text-anchor="middle" class="dg-t">ログ</text>
 <text x="109" y="165" text-anchor="middle" class="dg-s">Firehose など</text>
 </g>
 <g data-node="os">
 <rect x="272" y="83" width="150" height="52" rx="8" class="dg-accent"/>
+<g class="dg-bd dg-bd-ac" transform="translate(275 86)" aria-hidden="true"><circle r="9"/><polygon points="0,-6 1.8,-2 6,-1.8 2.8,1 3.7,5.5 0,3.2 -3.7,5.5 -2.8,1 -6,-1.8 -1.8,-2"/></g>
 <text x="347" y="104" text-anchor="middle" class="dg-tb">OpenSearch</text>
 <text x="347" y="122" text-anchor="middle" class="dg-s">インデックス化</text>
 </g>
 <g data-node="search">
 <rect x="510" y="40" width="150" height="52" rx="8" class="dg-ok"/>
+<g class="dg-bd dg-bd-ok" transform="translate(513 44)" aria-hidden="true"><circle r="9"/><path d="M-4,0.5 L-1,3.5 L4.5,-3.5"/></g>
 <text x="585" y="62" text-anchor="middle" class="dg-t">全文検索</text>
 <text x="585" y="80" text-anchor="middle" class="dg-s">あいまい・類義語</text>
 </g>
 <g data-node="dash">
 <rect x="510" y="126" width="150" height="52" rx="8" class="dg-ok"/>
+<g class="dg-bd dg-bd-ok" transform="translate(513 128)" aria-hidden="true"><circle r="9"/><path d="M-4,0.5 L-1,3.5 L4.5,-3.5"/></g>
 <text x="585" y="147" text-anchor="middle" class="dg-t">Dashboards</text>
 <text x="585" y="165" text-anchor="middle" class="dg-s">ログ分析・集計</text>
 </g>
@@ -132,7 +140,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </div>
 <figcaption>図1 OpenSearch Serviceの使われ方。データを取り込んでインデックス化し、全文検索・あいまい検索や、ログ分析・集計に使う。データの保存はDynamoDBなどに任せ、検索用にOpenSearchへ取り込む構成が多い。</figcaption>
 </figure>
-<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/></svg> 利用者・外部・送信元</span></p>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/><g class="dg-bd dg-bd-ac" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="0,-6 1.8,-2 6,-1.8 2.8,1 3.7,5.5 0,3.2 -3.7,5.5 -2.8,1 -6,-1.8 -1.8,-2"/></g></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/><g class="dg-bd dg-bd-ok" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><path d="M-4,0.5 L-1,3.5 L4.5,-3.5"/></g></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/><g class="dg-bd dg-bd-bl" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="-2.5,-4.5 4.5,0 -2.5,4.5"/></g></svg> 利用者・外部・送信元</span></p>
 
 <h3 id="c2-2">インデックス・シャード・レプリカ<a class="anchor" href="#c2-2" aria-label="この見出しへのリンク">#</a></h3>
 <ul>
@@ -208,6 +216,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <svg viewBox="0 0 968 194" style="max-width:968px;min-width:774px" role="img" aria-label="図2 ログ分析の構成。新しいログはホットに書き込み、古くなったらISMでUltraWarm、コールドへ自動で移してコストを下げる。Dashboardsで検索・可視化する。"><defs><marker id="dgservices-opensearch-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
 <g data-node="src">
 <rect x="34" y="78" width="130" height="52" rx="8" class="dg-blue"/>
+<g class="dg-bd dg-bd-bl" transform="translate(37 81)" aria-hidden="true"><circle r="9"/><polygon points="-2.5,-4.5 4.5,0 -2.5,4.5"/></g>
 <text x="99" y="100" text-anchor="middle" class="dg-t">アプリ・インフラ</text>
 <text x="99" y="118" text-anchor="middle" class="dg-s">ログ</text>
 </g>
@@ -218,6 +227,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </g>
 <g data-node="hot">
 <rect x="424" y="78" width="130" height="52" rx="8" class="dg-accent"/>
+<g class="dg-bd dg-bd-ac" transform="translate(427 81)" aria-hidden="true"><circle r="9"/><polygon points="0,-6 1.8,-2 6,-1.8 2.8,1 3.7,5.5 0,3.2 -3.7,5.5 -2.8,1 -6,-1.8 -1.8,-2"/></g>
 <text x="489" y="100" text-anchor="middle" class="dg-tb">ホット</text>
 <text x="489" y="118" text-anchor="middle" class="dg-s">新しいログ</text>
 </g>
@@ -233,6 +243,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </g>
 <g data-node="dash">
 <rect x="814" y="78" width="130" height="52" rx="8" class="dg-ok"/>
+<g class="dg-bd dg-bd-ok" transform="translate(817 81)" aria-hidden="true"><circle r="9"/><path d="M-4,0.5 L-1,3.5 L4.5,-3.5"/></g>
 <text x="879" y="100" text-anchor="middle" class="dg-t">Dashboards</text>
 <text x="879" y="118" text-anchor="middle" class="dg-s">検索・可視化</text>
 </g>
@@ -247,7 +258,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </div>
 <figcaption>図2 ログ分析の構成。新しいログはホットに書き込み、古くなったらISMでUltraWarm、コールドへ自動で移してコストを下げる。Dashboardsで検索・可視化する。</figcaption>
 </figure>
-<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/><g class="dg-bd dg-bd-ac" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="0,-6 1.8,-2 6,-1.8 2.8,1 3.7,5.5 0,3.2 -3.7,5.5 -2.8,1 -6,-1.8 -1.8,-2"/></g></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/><g class="dg-bd dg-bd-ok" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><path d="M-4,0.5 L-1,3.5 L4.5,-3.5"/></g></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/><g class="dg-bd dg-bd-bl" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="-2.5,-4.5 4.5,0 -2.5,4.5"/></g></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
 
 <h3 id="c2-9">ベクトル検索<a class="anchor" href="#c2-9" aria-label="この見出しへのリンク">#</a></h3>
 <p>文章・画像などをEmbedding(ベクトル)に変換して保存し、<strong>意味が近いもの</strong>を検索します。<code>knn_vector</code> フィールド(最大16,000次元)に、ベクトルを保存します。</p>

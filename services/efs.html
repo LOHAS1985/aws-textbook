@@ -15,6 +15,9 @@ try {
   ["font", "lh", "width", "ls", "dys"].forEach(function (k) {
     if (s[k]) document.documentElement.setAttribute("data-" + k, s[k]);
   });
+  var hc = s.theme === "contrast" || (!s.theme && window.matchMedia && matchMedia("(prefers-contrast: more)").matches);
+  if (hc) document.documentElement.setAttribute("data-contrast", "1");
+  if (hc || s.cvd === "1") document.documentElement.setAttribute("data-cvd", "1");
 } catch (e) {}
 </script>
 <link rel="stylesheet" href="../css/style.css">
@@ -80,6 +83,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </g>
 <g data-node="mt1">
 <rect x="204" y="43" width="150" height="52" rx="8" class="dg-blue"/>
+<g class="dg-bd dg-bd-bl" transform="translate(207 46)" aria-hidden="true"><circle r="9"/><polygon points="-2.5,-4.5 4.5,0 -2.5,4.5"/></g>
 <text x="279" y="64" text-anchor="middle" class="dg-t">マウントターゲット</text>
 <text x="279" y="82" text-anchor="middle" class="dg-s">ENI</text>
 </g>
@@ -89,16 +93,19 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </g>
 <g data-node="mt2">
 <rect x="204" y="160" width="150" height="52" rx="8" class="dg-blue"/>
+<g class="dg-bd dg-bd-bl" transform="translate(207 163)" aria-hidden="true"><circle r="9"/><polygon points="-2.5,-4.5 4.5,0 -2.5,4.5"/></g>
 <text x="279" y="182" text-anchor="middle" class="dg-t">マウントターゲット</text>
 <text x="279" y="200" text-anchor="middle" class="dg-s">ENI</text>
 </g>
 <g data-node="efs">
 <rect x="442" y="102" width="150" height="52" rx="8" class="dg-accent"/>
+<g class="dg-bd dg-bd-ac" transform="translate(445 104)" aria-hidden="true"><circle r="9"/><polygon points="0,-6 1.8,-2 6,-1.8 2.8,1 3.7,5.5 0,3.2 -3.7,5.5 -2.8,1 -6,-1.8 -1.8,-2"/></g>
 <text x="517" y="123" text-anchor="middle" class="dg-tb">EFS</text>
 <text x="517" y="141" text-anchor="middle" class="dg-s">共有ファイルシステム</text>
 </g>
 <g data-node="onp">
 <rect x="442" y="223" width="150" height="52" rx="8" class="dg-blue"/>
+<g class="dg-bd dg-bd-bl" transform="translate(445 226)" aria-hidden="true"><circle r="9"/><polygon points="-2.5,-4.5 4.5,0 -2.5,4.5"/></g>
 <text x="517" y="244" text-anchor="middle" class="dg-t">オンプレミス</text>
 <text x="517" y="262" text-anchor="middle" class="dg-s">DX / VPN</text>
 </g>
@@ -111,7 +118,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </div>
 <figcaption>図1 EFSの構成。AZごとに1つマウントターゲット(サブネット内のENI)を作り、各AZのEC2・ECS・LambdaからNFSで同じファイルシステムを共有する。オンプレミスからも接続できる。</figcaption>
 </figure>
-<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/><g class="dg-bd dg-bd-ac" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="0,-6 1.8,-2 6,-1.8 2.8,1 3.7,5.5 0,3.2 -3.7,5.5 -2.8,1 -6,-1.8 -1.8,-2"/></g></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/><g class="dg-bd dg-bd-bl" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="-2.5,-4.5 4.5,0 -2.5,4.5"/></g></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
 <p>マウントターゲットは<strong class="em">AZ単位</strong>で作る、という点が試験で問われます。</p>
 <ul>
 <li>マウントターゲットは<strong>1つのAZに1つ</strong>。そのAZの中のどれか1つのサブネットに作る(同じAZの別のサブネットのEC2も、そのマウントターゲットを使う)。</li>

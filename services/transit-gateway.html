@@ -15,6 +15,9 @@ try {
   ["font", "lh", "width", "ls", "dys"].forEach(function (k) {
     if (s[k]) document.documentElement.setAttribute("data-" + k, s[k]);
   });
+  var hc = s.theme === "contrast" || (!s.theme && window.matchMedia && matchMedia("(prefers-contrast: more)").matches);
+  if (hc) document.documentElement.setAttribute("data-contrast", "1");
+  if (hc || s.cvd === "1") document.documentElement.setAttribute("data-cvd", "1");
 } catch (e) {}
 </script>
 <link rel="stylesheet" href="../css/style.css">
@@ -83,6 +86,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </g>
 <g data-node="t">
 <rect x="544" y="106" width="145" height="40" rx="8" class="dg-accent"/>
+<g class="dg-bd dg-bd-ac" transform="translate(547 109)" aria-hidden="true"><circle r="9"/><polygon points="0,-6 1.8,-2 6,-1.8 2.8,1 3.7,5.5 0,3.2 -3.7,5.5 -2.8,1 -6,-1.8 -1.8,-2"/></g>
 <text x="616" y="130" text-anchor="middle" class="dg-tb">Transit Gateway</text>
 </g>
 <g data-node="c2">
@@ -109,7 +113,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </div>
 <figcaption>図1 VPCピアリングとTransit Gatewayの違い。4つのVPCをすべてつなぐ場合、ピアリングは6本の接続が必要だが、Transit Gatewayなら4本で済む。</figcaption>
 </figure>
-<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/><g class="dg-bd dg-bd-ac" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="0,-6 1.8,-2 6,-1.8 2.8,1 3.7,5.5 0,3.2 -3.7,5.5 -2.8,1 -6,-1.8 -1.8,-2"/></g></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
 </section>
 
 <section class="chapter">
@@ -140,16 +144,19 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </g>
 <g data-node="tgw">
 <rect x="298" y="126" width="145" height="52" rx="8" class="dg-accent"/>
+<g class="dg-bd dg-bd-ac" transform="translate(301 128)" aria-hidden="true"><circle r="9"/><polygon points="0,-6 1.8,-2 6,-1.8 2.8,1 3.7,5.5 0,3.2 -3.7,5.5 -2.8,1 -6,-1.8 -1.8,-2"/></g>
 <text x="370" y="147" text-anchor="middle" class="dg-tb">Transit Gateway</text>
 <text x="370" y="165" text-anchor="middle" class="dg-s">リージョンのハブ</text>
 </g>
 <g data-node="vpn">
 <rect x="562" y="40" width="145" height="52" rx="8" class="dg-blue"/>
+<g class="dg-bd dg-bd-bl" transform="translate(565 44)" aria-hidden="true"><circle r="9"/><polygon points="-2.5,-4.5 4.5,0 -2.5,4.5"/></g>
 <text x="634" y="62" text-anchor="middle" class="dg-t">オンプレミス</text>
 <text x="634" y="80" text-anchor="middle" class="dg-s">Site-to-Site VPN</text>
 </g>
 <g data-node="dx">
 <rect x="562" y="126" width="145" height="52" rx="8" class="dg-blue"/>
+<g class="dg-bd dg-bd-bl" transform="translate(565 128)" aria-hidden="true"><circle r="9"/><polygon points="-2.5,-4.5 4.5,0 -2.5,4.5"/></g>
 <text x="634" y="147" text-anchor="middle" class="dg-t">オンプレミス</text>
 <text x="634" y="165" text-anchor="middle" class="dg-s">Direct Connect</text>
 </g>
@@ -168,7 +175,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </div>
 <figcaption>図2 Transit Gatewayのアタッチメント。VPC・VPN・Direct Connect・別リージョンのTransit Gatewayを1か所に集め、まとめてルーティングする。</figcaption>
 </figure>
-<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span><span class="fig-item"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true" focusable="false" style="vertical-align:-1px"><line x1="1" y1="5" x2="21" y2="5" class="dg-line dg-dash"/></svg> 点線の矢印(使われない・切り替え前・補足)</span></p>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/><g class="dg-bd dg-bd-ac" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="0,-6 1.8,-2 6,-1.8 2.8,1 3.7,5.5 0,3.2 -3.7,5.5 -2.8,1 -6,-1.8 -1.8,-2"/></g></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/><g class="dg-bd dg-bd-bl" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="-2.5,-4.5 4.5,0 -2.5,4.5"/></g></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span><span class="fig-item"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true" focusable="false" style="vertical-align:-1px"><line x1="1" y1="5" x2="21" y2="5" class="dg-line dg-dash"/></svg> 点線の矢印(使われない・切り替え前・補足)</span></p>
 
 <h3 id="c2-2">Transit Gatewayのルートテーブル<a class="anchor" href="#c2-2" aria-label="この見出しへのリンク">#</a></h3>
 <p>Transit Gatewayにも専用のルートテーブルがあり、「どのアタッチメントから来た通信を、どのアタッチメントへ送るか」を決めます。</p>

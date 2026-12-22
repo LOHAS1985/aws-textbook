@@ -81,6 +81,59 @@
   --focus: #6cb2ff;
   color-scheme: dark;
 }
+
+/* 高コントラストテーマ(表示設定の「高コントラスト」、または端末の prefers-contrast: more で自動)。黒地に白文字を基本に、文字は AAA(7:1)以上。
+   変数だけをここで定義し、そのほかの調整(下線・枠・フォーカス・ボタンの文字色)は末尾の「高コントラスト・色以外での区別」ブロックにある */
+@media (prefers-contrast: more) {
+  :root:not([data-theme]) {
+    --bg: #000000;
+    --surface: #000000;
+    --text: #ffffff;
+    --muted: #e6e6e6;
+    --border: #a6a6a6;
+    --accent: #ffd60a;
+    --accent-soft: #2a2300;
+    --link: #7fdcff;
+    --note-bg: #001d33;
+    --note-border: #7fdcff;
+    --point-bg: #241f00;
+    --point-border: #ffd60a;
+    --code-bg: #1c1c1c;
+    --border-strong: #ffffff;
+    --ok: #66ff80;
+    --ok-bg: #002b0f;
+    --danger: #ff9a9a;
+    --danger-bg: #380000;
+    --em-mark: #6b5000;
+    --caption: #ffffff;
+    --focus: #ffd60a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="contrast"] {
+  --bg: #000000;
+  --surface: #000000;
+  --text: #ffffff;
+  --muted: #e6e6e6;
+  --border: #a6a6a6;
+  --accent: #ffd60a;
+  --accent-soft: #2a2300;
+  --link: #7fdcff;
+  --note-bg: #001d33;
+  --note-border: #7fdcff;
+  --point-bg: #241f00;
+  --point-border: #ffd60a;
+  --code-bg: #1c1c1c;
+  --border-strong: #ffffff;
+  --ok: #66ff80;
+  --ok-bg: #002b0f;
+  --danger: #ff9a9a;
+  --danger-bg: #380000;
+  --em-mark: #6b5000;
+  --caption: #ffffff;
+  --focus: #ffd60a;
+  color-scheme: dark;
+}
 :root[data-theme="light"] { color-scheme: light; }
 
 /* 文字サイズ(表示設定)。図や表も一緒に大きくするため、本文全体を拡大・縮小する */
@@ -1549,4 +1602,102 @@ mark.usr-mark.is-flash { outline: 2px solid var(--accent); outline-offset: 1px; 
     --mk-y: rgba(255, 214, 10, 0.45); --mk-g: rgba(102, 204, 110, 0.40); --mk-b: rgba(80, 170, 255, 0.34); --mk-p: rgba(255, 110, 160, 0.30);
   }
   .sel-bar, .mk-panel { display: none !important; }
+/* ---- 高コントラスト・色以外での区別(js/site.js の表示設定。独立したブロック) ----
+   html[data-contrast]:高コントラストテーマ(テーマ「高コントラスト」、または自動のとき端末が prefers-contrast: more)。
+   html[data-cvd]:色以外でも区別する(表示設定のトグル。高コントラストのときは常にオン)。
+   どちらも画面表示だけ。既定の見た目と印刷は変えない */
+.dg-bd { display: none; }
+@media print {
+  /* 印刷は常に明るい既定の見た目。変数が印刷用の上書きに含まれない色は、ここで既定の値に戻す */
+  html:root:not(.no-print-colors) {
+    --accent: #d9730d; --ok: #2e7d32; --danger: #c62828; --note-border: #6aa1e8; --point-border: #e3b341; --focus: #0b63c4;
+  }
+}
+@media screen {
+  /* 図:枠の形・太さ・線種と、角の記号(✓ ✕ ★ ▶)で、色が分からなくても区別できるようにする */
+  html[data-cvd] rect.dg-ok ~ .dg-bd-ok,
+  html[data-cvd] rect.dg-ng ~ .dg-bd-ng,
+  html[data-cvd] rect.dg-accent ~ .dg-bd-ac,
+  html[data-cvd] rect.dg-blue ~ .dg-bd-bl { display: inline; }
+  html[data-cvd] .dg-bd circle { fill: var(--surface); stroke: var(--text); stroke-width: 1.6; }
+  html[data-cvd] .dg-bd path { fill: none; stroke: var(--text); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  html[data-cvd] .dg-bd polygon { fill: var(--text); stroke: none; }
+  html[data-cvd] rect.dg-accent { stroke-width: 3.2; }
+  html[data-cvd] rect.dg-ok { stroke-width: 2.6; }
+  html[data-cvd] rect.dg-ng { stroke-width: 2.6; stroke-dasharray: 2 3; stroke-linecap: round; }
+  html[data-cvd] rect.dg-blue { rx: 22px; ry: 22px; stroke-width: 1.8; }
+  html[data-cvd] .fig-legend svg { width: 20px; height: 20px; margin-right: 3px; }
+  html[data-cvd] .dg-tok, html[data-cvd] .dg-tng { text-decoration: underline; }
+  html[data-cvd] .dg-tng { text-decoration-style: dotted; }
+  /* 強調:蛍光ペンの色だけでなく、下線でも示す */
+  html[data-cvd] strong.em { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  html[data-cvd] strong { font-weight: 800; }
+  /* 表:見出し行・見出し列を、背景色だけでなく下の太い罫線でも区別する */
+  html[data-cvd] th { border-bottom: 2px solid var(--border-strong); }
+  html[data-cvd] tbody th[scope="row"], html[data-cvd] td:first-child[style] { border-right: 2px solid var(--border-strong); }
+  /* 問題集・構成演習の正解/不正解:枠の色だけでなく、記号と言葉でも示す */
+  html[data-cvd] .quiz-choice-correct label { border-width: 2px; }
+  html[data-cvd] .quiz-choice-correct label::after { content: "\2713  \6B63\89E3"; margin-left: auto; padding-left: 8px; flex: none; font-weight: 700; color: var(--ok); }
+  html[data-cvd] .quiz-choice-wrong label { border-width: 2px; border-style: dashed; }
+  html[data-cvd] .quiz-choice-wrong label::after { content: "\2715  \4E0D\6B63\89E3"; margin-left: auto; padding-left: 8px; flex: none; font-weight: 700; color: var(--danger); }
+  html[data-cvd] .ex-js .ex-answer label { border-width: 2px; }
+  html[data-cvd] .ex-js .ex-wrong label { border-width: 2px; border-style: dashed; }
+  html[data-cvd] .ex-req-ok { border-style: solid; border-width: 2px; }
+  html[data-cvd] .ex-req-ng { border-style: dashed; border-width: 2px; }
+  html[data-cvd] .exam-list li.progress-passed { border-left-width: 6px; }
+
+  /* 高コントラストテーマ:変数(黒地に白)に加えて、色に頼らない手がかりを強める */
+  /* カテゴリごとの色(--cat)は装飾なので、高コントラストでは強調色にそろえる */
+
+  html[data-contrast] * { --cat: var(--accent) !important; }
+
+  html[data-contrast] a { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  html[data-contrast] a:hover { text-decoration-thickness: 4px; }
+  html[data-contrast] .site-title, html[data-contrast] .site-nav a, html[data-contrast] .tool-btn,
+  html[data-contrast] .top-card, html[data-contrast] .card-list a, html[data-contrast] .row-list a,
+  html[data-contrast] .chip-list a, html[data-contrast] .domain-list a, html[data-contrast] .backlink-list a,
+  html[data-contrast] .uc-link, html[data-contrast] .pager a, html[data-contrast] .search-results a,
+  html[data-contrast] .svc-list a, html[data-contrast] .toc-category a, html[data-contrast] .anchor,
+  html[data-contrast] .quiz-selection-list a, html[data-contrast] .graph a { text-decoration: none; }
+  html[data-contrast] .site-nav a.current { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; }
+  html[data-contrast] :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+  html[data-contrast] .tool-btn, html[data-contrast] .page-tool, html[data-contrast] .prefs-panel, html[data-contrast] .term-pop,
+  html[data-contrast] .tts-bar, html[data-contrast] .read-resume { border-color: var(--border-strong); border-width: 2px; }
+  /* ラジオボタン・チェックボックスは、端末の標準の見た目だと黒地で見えにくいので、白い枠と黄色の塗りで描く */
+  html[data-contrast] main input[type="radio"], html[data-contrast] main input[type="checkbox"] {
+    -webkit-appearance: none; appearance: none; flex: none; width: 18px; height: 18px; margin-right: 2px;
+    border: 2px solid var(--border-strong); background: var(--bg); border-radius: 50%;
+  }
+  html[data-contrast] main input[type="checkbox"] { border-radius: 3px; }
+  html[data-contrast] main input[type="radio"]:checked { background: radial-gradient(var(--accent) 0 45%, var(--bg) 50%); }
+  html[data-contrast] main input[type="checkbox"]:checked {
+    background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2.5 7.5l3 3 6-7' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% no-repeat;
+  }
+  html[data-contrast] .prefs-seg button { color: var(--text); }
+  html[data-contrast] .prefs-seg button[aria-pressed="true"] { background: var(--accent); color: #000; box-shadow: none; }
+  html[data-contrast] .ex-tab[aria-pressed="true"] { background: var(--accent); color: #000; box-shadow: none; }
+  html[data-contrast] .ex-tab { color: var(--text); }
+  html[data-contrast] .ex-actions button, html[data-contrast] .quiz-actions button,
+  html[data-contrast] .quiz-selection-footer button { color: #000; border-color: var(--accent); }
+  html[data-contrast] .ex-actions .ex-reset, html[data-contrast] .ex-actions .ex-sub,
+  html[data-contrast] .quiz-actions button[type="reset"], html[data-contrast] .quiz-selection-footer button:first-child { color: var(--accent); background: transparent; }
+  html[data-contrast] .progress-badge.passed { color: #000; }
+  html[data-contrast] .progress-badge.studying { color: #000; }
+  html[data-contrast] strong.em { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  html[data-contrast] table, html[data-contrast] th, html[data-contrast] td { border-color: var(--border-strong); }
+  html[data-contrast] th { border-bottom-width: 3px; }
+  html[data-contrast] .read-progress { height: 6px; background: #4d4d4d; }
+  html[data-contrast] .read-progress-bar { background: var(--accent); }
+  html[data-contrast] .term-pop, html[data-contrast] .prefs-panel, html[data-contrast] .tts-bar, html[data-contrast] .read-resume { box-shadow: none; }
+  html[data-contrast] .point, html[data-contrast] .feature { border-color: var(--border-strong); }
+  html[data-contrast] .dg-line { stroke: var(--text); stroke-width: 2; }
+  html[data-contrast] .dg-head { fill: var(--text); }
+  html[data-contrast] .dg-group { stroke: var(--text); }
+  html[data-contrast] .dg-box, html[data-contrast] .dg-blue, html[data-contrast] .dg-rack { stroke-width: 1.8; }
+  html[data-contrast] .dg-s { fill: var(--text); }
+  html[data-contrast] .top-card-go, html[data-contrast] .to-top { opacity: 1; }
+  /* 復習モードで薄くする本文も、高コントラストでは 7:1 を割らない濃さにとどめる(強調との違いは太さ・下線で示す) */
+  html[data-contrast][data-review] .rv-target :is(p, li, dt, dd, td, th, figcaption) { color: #cfcfcf; }
+  html[data-contrast][data-review] .rv-target :is(p, li, dt, dd, td, th, figcaption) a { color: #9be3ff; }
+  html[data-contrast][data-review] .rv-target strong { font-weight: 800; color: #fff; }
 }

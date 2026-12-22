@@ -15,6 +15,9 @@
 // ・章の折りたたみ:章(h2)の見出しを押すと本文を開閉できる。ページ見出しの下のボタンで、章をまとめて開く・閉じる(印刷は全部開く)
 // ・読書の進捗バー:ページ上部に細く固定表示し、スクロール量に応じて伸びる(印刷では出さない)。
 //   あわせて、ページごとの読んだ位置を localStorage に保存し、再訪時に「前回の続きから読む」ボタンを出す(自動ではスクロールしない)
+// ・高コントラスト・色以外での区別:テーマに「高コントラスト」(黒地に白文字。自動のときは端末の prefers-contrast: more に従う)を追加し、
+//   「色以外でも区別する」(図の成功・失敗などを枠の形と記号で、強調を下線でも示す。既定はオフ。高コントラストでは常にオン)を設定できる。
+//   html の data-theme="contrast"・data-contrast・data-cvd に反映する(CSS は style.css 末尾のブロック)。印刷は既定の見た目
 // ・復習モード:強調(strong・strong.em)の語だけを目立たせ、他の本文を薄くする。章ごとに「この章の強調語」の一覧も出す(設定は localStorage に保存。既定はオフ。印刷・まとめ冊子・問題集・参考書・運用シナリオの構成演習の章は対象外)
 // ・本文へのマーカー:文章を選ぶと小さなバーが出て、4色のマーカーを引ける。ページごとに localStorage へ保存し、再訪時に復元する。
 //   一覧・全消去はページ見出しの下の「マーカー」と表示設定パネルから(印刷でもマーカーは出す)
@@ -63,7 +66,7 @@
   function changed() { window.dispatchEvent(new Event("aws-textbook-change")); }
 
   // ---- 表示設定 ----
-  var THEMES = [["", "自動"], ["light", "ライト"], ["dark", "ダーク"]];
+  var THEMES = [["", "自動"], ["light", "ライト"], ["dark", "ダーク"], ["contrast", "高コントラスト"]];
   var SIZES = [["s", "小"], ["", "標準"], ["l", "大"], ["xl", "特大"]];
   var LEVELS = [["beginner", "初学者向け"], ["", "標準"], ["advanced", "上級者向け"]];
   var RATES = [["0.8", "ゆっくり"], ["", "標準"], ["1.3", "速く"], ["1.6", "とても速く"]];
@@ -168,9 +171,23 @@
     panel.appendChild(dys);
   }
 
+  // ---- 高コントラスト・色以外での区別(独立した機能。CSS は style.css 末尾のブロック) ----
+  // html の data-contrast:テーマが「高コントラスト」、または自動で端末が prefers-contrast: more のとき
+  // html の data-cvd:表示設定「色以外でも区別する」がオン、または高コントラストのとき(図の記号・枠の形・下線などを出す)
+  var contrastQuery = window.matchMedia ? window.matchMedia("(prefers-contrast: more)") : null;
+  function contrastOn() {
+    return prefs.theme === "contrast" || (!prefs.theme && !!contrastQuery && contrastQuery.matches);
+  }
+  function applyContrast() {
+    var hc = contrastOn();
+    if (hc) root.setAttribute("data-contrast", "1"); else root.removeAttribute("data-contrast");
+    if (hc || prefs.cvd === "1") root.setAttribute("data-cvd", "1"); else root.removeAttribute("data-cvd");
+  }
+  if (contrastQuery && contrastQuery.addEventListener) contrastQuery.addEventListener("change", applyContrast);
+
   function apply() {
     applyReadability();
-
+    applyContrast();
     if (reviewOn()) root.setAttribute("data-review", "1"); else root.removeAttribute("data-review");
     if (prefs.theme) root.setAttribute("data-theme", prefs.theme); else root.removeAttribute("data-theme");
     if (prefs.size) root.setAttribute("data-size", prefs.size); else root.removeAttribute("data-size");
@@ -181,7 +198,7 @@
       if (!m.hasAttribute("data-media")) m.setAttribute("data-media", m.getAttribute("media") || "");
       var dark = m.getAttribute("data-media").indexOf("dark") >= 0;
       if (prefs.theme) {
-        m.setAttribute("media", (prefs.theme === "dark") === dark ? "all" : "not all");
+        m.setAttribute("media", (prefs.theme === "dark" || prefs.theme === "contrast") === dark ? "all" : "not all");
       } else {
         m.setAttribute("media", m.getAttribute("data-media"));
       }
@@ -225,6 +242,9 @@
     panel.setAttribute("role", "dialog");
     panel.setAttribute("aria-label", "表示設定");
     panel.appendChild(choiceRow("テーマ", "theme", THEMES));
+    var cvdRow = choiceRow("色以外でも区別する", "cvd", [["", "オフ"], ["1", "オン"]]);
+    cvdRow.appendChild(el("span", "prefs-hint", "図を枠の形と記号(✓ ✕ ★ ▶)でも区別し、強調に下線を付けます。高コントラストでは常にオン。"));
+    panel.appendChild(cvdRow);
     panel.appendChild(choiceRow("文字サイズ", "size", SIZES));
     var levelRow = choiceRow("説明の詳しさ", "level", LEVELS);
     levelRow.appendChild(el("span", "prefs-hint", "初学者向けは試験向けの詳しい説明を、上級者向けは入門の補足を隠します。標準はすべて表示します。"));

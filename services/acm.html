@@ -15,6 +15,9 @@ try {
   ["font", "lh", "width", "ls", "dys"].forEach(function (k) {
     if (s[k]) document.documentElement.setAttribute("data-" + k, s[k]);
   });
+  var hc = s.theme === "contrast" || (!s.theme && window.matchMedia && matchMedia("(prefers-contrast: more)").matches);
+  if (hc) document.documentElement.setAttribute("data-contrast", "1");
+  if (hc || s.cvd === "1") document.documentElement.setAttribute("data-cvd", "1");
 } catch (e) {}
 </script>
 <link rel="stylesheet" href="../css/style.css">
@@ -96,15 +99,18 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <svg viewBox="0 0 703 202" style="max-width:703px;min-width:562px" role="img" aria-label="図1 証明書はTLS終端(クライアントが最初に接続する入り口)に配置する。CloudFrontはus-east-1の証明書、ALBは同じリージョンの証明書を使う。ALBでHTTPSを終端すると、後ろのEC2の暗号化処理の負担が減る。"><defs><marker id="dgservices-acm-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
 <g data-node="u">
 <rect x="34" y="89" width="155" height="40" rx="8" class="dg-blue"/>
+<g class="dg-bd dg-bd-bl" transform="translate(37 92)" aria-hidden="true"><circle r="9"/><polygon points="-2.5,-4.5 4.5,0 -2.5,4.5"/></g>
 <text x="112" y="113" text-anchor="middle" class="dg-t">ブラウザ</text>
 </g>
 <g data-node="cf">
 <rect x="279" y="40" width="155" height="52" rx="8" class="dg-accent"/>
+<g class="dg-bd dg-bd-ac" transform="translate(282 44)" aria-hidden="true"><circle r="9"/><polygon points="0,-6 1.8,-2 6,-1.8 2.8,1 3.7,5.5 0,3.2 -3.7,5.5 -2.8,1 -6,-1.8 -1.8,-2"/></g>
 <text x="356" y="62" text-anchor="middle" class="dg-tb">CloudFront</text>
 <text x="356" y="80" text-anchor="middle" class="dg-s">us-east-1の証明書</text>
 </g>
 <g data-node="alb">
 <rect x="279" y="126" width="155" height="52" rx="8" class="dg-accent"/>
+<g class="dg-bd dg-bd-ac" transform="translate(282 128)" aria-hidden="true"><circle r="9"/><polygon points="0,-6 1.8,-2 6,-1.8 2.8,1 3.7,5.5 0,3.2 -3.7,5.5 -2.8,1 -6,-1.8 -1.8,-2"/></g>
 <text x="356" y="147" text-anchor="middle" class="dg-tb">ALB</text>
 <text x="356" y="165" text-anchor="middle" class="dg-s">同じリージョンの証明書</text>
 </g>
@@ -127,7 +133,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </div>
 <figcaption>図1 証明書はTLS終端(クライアントが最初に接続する入り口)に配置する。CloudFrontはus-east-1の証明書、ALBは同じリージョンの証明書を使う。ALBでHTTPSを終端すると、後ろのEC2の暗号化処理の負担が減る。</figcaption>
 </figure>
-<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/><g class="dg-bd dg-bd-ac" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="0,-6 1.8,-2 6,-1.8 2.8,1 3.7,5.5 0,3.2 -3.7,5.5 -2.8,1 -6,-1.8 -1.8,-2"/></g></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/><g class="dg-bd dg-bd-bl" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="-2.5,-4.5 4.5,0 -2.5,4.5"/></g></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
 <h3 id="c2-3">SSL/TLS証明書の役割<a class="anchor" href="#c2-3" aria-label="この見出しへのリンク">#</a></h3>
 <ol>
 <li><strong>サーバーの身元証明(認証)</strong>:なりすまし対策。接続先が正当なサーバーかを証明する(証明書にはドメイン名や発行者が含まれる)。</li>
