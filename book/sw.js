@@ -1,10 +1,10 @@
 // build.py が生成するファイル(直接編集しない)
 var PREFIX = "aws-textbook-";
-var CACHE = PREFIX + "4803668fe9d8";
+var CACHE = PREFIX + "ed2b48cb916f";
 var FILES = {
 "chooser.html": "0906d2cebc62",
 "compare.html": "22e1cb45cf94",
-"css/style.css": "8a0bb41392bd",
+"css/style.css": "28cf218ef84d",
 "exams/ai-business-strategist/coverage.html": "ac88c4e84180",
 "exams/ai-business-strategist/index.html": "84c60ee9b3bc",
 "exams/ai-business-strategist/scope.html": "662d8b71ea82",
@@ -243,14 +243,14 @@ var FILES = {
 "icons/services/xray.svg": "49c3a0c3f4e8",
 "index.html": "a05d8ee97378",
 "js/glossary.js": "b3545ab57c9e",
-"js/mypage.js": "acda7541b712",
+"js/mypage.js": "35b2e1890048",
 "js/quiz.js": "74c52b201b64",
 "js/reference.js": "89c4012863d7",
 "js/sim.js": "4f6ef17d1ee2",
-"js/site.js": "b2610af40db0",
+"js/site.js": "cead8f983546",
 "links.html": "cb9897651925",
 "manifest.webmanifest": "963d1eda4f4c",
-"mypage.html": "b74226b437ab",
+"mypage.html": "1c217e4ee8dc",
 "news/2026-10-26-01.html": "3890ed52ba41",
 "news/2026-10-26-02.html": "50238222c956",
 "news/2026-10-26-03.html": "03c2603a9cba",

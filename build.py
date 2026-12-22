@@ -2311,11 +2311,11 @@ def render_chooser(loaded, warnings):
 
 def render_mypage():
     """しおり・学習メモの一覧(中身は js/mypage.js が localStorage から組み立てる)。"""
-    desc = "このブラウザーに保存したしおり・学習メモを、一覧で見返せます"
+    desc = "このブラウザーに保存したしおり・学習メモ・文章メモを、一覧で見返せます"
     return (head(f"しおり・メモ | {SITE_TITLE}", "", desc) + header("") + "<main>\n"
             f'<div class="page-head"><h1>しおり・メモ</h1><p class="lead">{desc}</p></div>\n'
             '<div id="my-root"></div>\n'
-            '<noscript><p class="empty-state">しおり・学習メモは、JavaScript が動くブラウザーで使えます。</p></noscript>\n'
+            '<noscript><p class="empty-state">しおり・学習メモ・文章メモは、JavaScript が動くブラウザーで使えます。</p></noscript>\n'
             "</main>\n" + TAIL)
 
 

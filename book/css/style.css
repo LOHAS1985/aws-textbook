@@ -1625,6 +1625,8 @@ mark.usr-mark.is-flash { outline: 2px solid var(--accent); outline-offset: 1px; 
     --mk-y: rgba(255, 214, 10, 0.45); --mk-g: rgba(102, 204, 110, 0.40); --mk-b: rgba(80, 170, 255, 0.34); --mk-p: rgba(255, 110, 160, 0.30);
   }
   .sel-bar, .mk-panel { display: none !important; }
+}
+
 /* ---- 高コントラスト・色以外での区別(js/site.js の表示設定。独立したブロック) ----
    html[data-contrast]:高コントラストテーマ(テーマ「高コントラスト」、または自動のとき端末が prefers-contrast: more)。
    html[data-cvd]:色以外でも区別する(表示設定のトグル。高コントラストのときは常にオン)。
@@ -1724,3 +1726,104 @@ mark.usr-mark.is-flash { outline: 2px solid var(--accent); outline-offset: 1px; 
   html[data-contrast][data-review] .rv-target :is(p, li, dt, dd, td, th, figcaption) a { color: #9be3ff; }
   html[data-contrast][data-review] .rv-target strong { font-weight: 800; color: #fff; }
 }
+
+/* ---- 選択した文章へのメモ(js/site.js の setupTextNotes。ここだけで完結する独立したブロック) ----
+   メモの付いた文章は点線の下線と鉛筆の印(色だけに頼らない)。印刷には出さない */
+span.usr-note { border-bottom: 2px dotted var(--accent); cursor: pointer; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+span.usr-note.is-flash { outline: 2px solid var(--accent); outline-offset: 1px; }
+.usr-note-pin {
+  display: inline-block; box-sizing: content-box; width: 1.1em; height: 1.1em; min-width: 18px; min-height: 18px; margin: 0 1px 0 2px; padding: 0;
+  border: 1px solid var(--accent); border-radius: 50%; background: var(--accent-soft); color: var(--accent); cursor: pointer;
+  font: inherit; font-size: 11px; line-height: 1.1em; text-align: center; vertical-align: 0.15em;
+}
+.usr-note-pin::before { content: "\270E"; }
+.usr-note-pin:hover { background: var(--accent); color: var(--surface); }
+.usr-note-pin:focus-visible, .sel-note:focus-visible, .tn-btn:focus-visible, .tn-input:focus-visible, .tn-item:focus-visible, .tn-small:focus-visible {
+  outline: 2px solid var(--focus); outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  .usr-note-pin { min-width: 28px; min-height: 28px; line-height: 28px; font-size: 14px; vertical-align: -0.3em; }
+}
+.sel-note {
+  font: inherit; font-size: 13px; padding: 3px 12px; border: 1px solid var(--accent); border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); font-weight: 700; cursor: pointer; white-space: nowrap;
+}
+.sel-note:hover { background: var(--accent); color: var(--surface); }
+@media (pointer: coarse) { .sel-note { padding: 8px 16px; font-size: 14px; } }
+
+/* メモの表示・編集(PC は文章の下、スマホは画面の上端に固定) */
+.tn-pop {
+  position: absolute; z-index: 61; box-sizing: border-box; width: min(380px, calc(100vw - 16px)); padding: 12px 14px;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); border-radius: var(--radius);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28); font-size: 14px; line-height: 1.6;
+}
+.tn-pop.is-sheet {
+  position: fixed; left: 8px; right: 8px; top: calc(8px + env(safe-area-inset-top, 0px)); width: auto; max-height: 70vh; overflow-y: auto;
+}
+.tn-quote {
+  margin: 0 0 8px; padding: 2px 0 2px 10px; border-left: 3px solid var(--accent); font-size: 13px; color: var(--muted); overflow-wrap: anywhere;
+}
+.tn-text { margin: 0 0 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tn-input {
+  display: block; width: 100%; box-sizing: border-box; padding: 8px 10px; font: inherit; font-size: 15px; line-height: 1.6;
+  color: var(--text); background: var(--bg); border: 1px solid var(--border-strong); border-radius: 6px; resize: vertical;
+}
+.tn-hint { margin: 4px 0 8px; font-size: 12px; color: var(--muted); }
+.tn-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.tn-btn, .tn-small {
+  font: inherit; font-size: 13px; min-height: 32px; padding: 4px 14px; border: 1px solid var(--border-strong); border-radius: 999px;
+  background: var(--surface); color: var(--text); cursor: pointer;
+}
+.tn-btn:hover:not(:disabled), .tn-small:hover { border-color: var(--accent); color: var(--accent); }
+.tn-btn.tn-primary { background: var(--accent); border-color: var(--accent); color: var(--surface); font-weight: 700; }
+.tn-btn.tn-primary:hover:not(:disabled) { color: var(--surface); opacity: 0.9; }
+.tn-btn:disabled { opacity: 0.5; cursor: default; }
+.tn-btn.tn-danger:hover { border-color: var(--danger); color: var(--danger); }
+@media (pointer: coarse) { .tn-btn, .tn-small { min-height: 40px; padding: 6px 16px; font-size: 14px; } }
+
+/* このページの文章メモの一覧(.mk-panel と同じ枠) */
+.tn-row { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--border); }
+.tn-item {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 6px 4px; border: 0; background: none;
+  font: inherit; font-size: 14px; color: var(--text); text-align: left; cursor: pointer;
+}
+.tn-item:hover .tn-item-q { color: var(--accent); text-decoration: underline; }
+.tn-item-q { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--muted); }
+.tn-item-x { white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.tn-panel .page-tool[hidden] { display: none; }
+
+/* 高コントラスト・色以外での区別(マーカーの色、メモの目印・バー。画面表示だけ) */
+@media screen {
+  html[data-cvd] mark.usr-mark { text-decoration-line: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  html[data-cvd] mark.usr-mark[data-c="y"] { text-decoration-style: solid; }
+  html[data-cvd] mark.usr-mark[data-c="g"] { text-decoration-style: dashed; }
+  html[data-cvd] mark.usr-mark[data-c="b"] { text-decoration-style: double; }
+  html[data-cvd] mark.usr-mark[data-c="p"] { text-decoration-style: wavy; }
+  html[data-cvd] .sel-sw { display: inline-flex; align-items: center; justify-content: center; color: #000; font-size: 12px; font-weight: 700; line-height: 1; }
+  html[data-cvd] .sel-sw[data-c="y"]::after { content: "黄"; }
+  html[data-cvd] .sel-sw[data-c="g"]::after { content: "緑"; }
+  html[data-cvd] .sel-sw[data-c="b"]::after { content: "青"; }
+  html[data-cvd] .sel-sw[data-c="p"]::after { content: "桃"; }
+  html[data-contrast] mark.usr-mark { color: inherit; }
+  html[data-contrast] .sel-bar, html[data-contrast] .tn-pop { border-width: 2px; border-color: var(--border-strong); box-shadow: none; }
+  html[data-contrast] span.usr-note { border-bottom-style: solid; border-bottom-width: 3px; }
+  html[data-contrast] .usr-note-pin { border-width: 2px; background: var(--bg); color: var(--accent); }
+  html[data-contrast] .sel-note, html[data-contrast] .tn-btn, html[data-contrast] .tn-small { border-width: 2px; border-color: var(--border-strong); background: var(--bg); color: var(--text); }
+  html[data-contrast] .sel-note { border-color: var(--accent); color: var(--accent); }
+  html[data-contrast] .tn-btn.tn-primary { background: var(--accent); border-color: var(--accent); color: #000; }
+  html[data-contrast] .tn-quote { border-left-width: 4px; color: var(--text); }
+  html[data-contrast] .tn-hint, html[data-contrast] .tn-item-q { color: var(--muted); }
+  html[data-contrast] .tn-input { border-width: 2px; border-color: var(--border-strong); }
+  html[data-contrast] .my-wipe { border-width: 2px; }
+}
+
+@media print {
+  span.usr-note { border-bottom: 0; }
+  .usr-note-pin, .tn-pop, .tn-panel, .sel-note { display: none !important; }
+}
+
+/* マイページの文章メモ(選択した文章へのメモ。js/mypage.js) */
+.my-page { margin: 16px 0 0; font-size: 15px; }
+.my-quote { grid-column: 1; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.my-wipe { background: var(--surface); color: var(--text); border-color: var(--border-strong); }
+.my-wipe:hover { border-color: var(--danger); color: var(--danger); }

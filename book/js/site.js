@@ -21,6 +21,8 @@
 // ・復習モード:強調(strong・strong.em)の語だけを目立たせ、他の本文を薄くする。章ごとに「この章の強調語」の一覧も出す(設定は localStorage に保存。既定はオフ。印刷・まとめ冊子・問題集・参考書・運用シナリオの構成演習の章は対象外)
 // ・本文へのマーカー:文章を選ぶと小さなバーが出て、4色のマーカーを引ける。ページごとに localStorage へ保存し、再訪時に復元する。
 //   一覧・全消去はページ見出しの下の「マーカー」と表示設定パネルから(印刷でもマーカーは出す)
+// ・選択した文章へのメモ:選択ツールバーの「メモ」で、選んだ文章に短いメモ(複数行可)を付ける。メモの付いた文章には点線の下線と鉛筆の印が出て、
+//   押すとメモの表示・編集・削除ができる。保存は localStorage の aws-textbook-textnotes。一覧は見出しの下の「文章メモ」とマイページ(印刷には出さない)
 // JavaScript が動かない環境では、どのボタンも表示されない(ページはそのまま読める)。
 (function () {
   var PREFS = "aws-textbook-prefs";
@@ -1645,6 +1647,476 @@
 
     loadItems();
     render();
+    setupTextNotes(main, sbar, roots);
+  }
+
+  // ---- 選択した文章へのメモ(setupMarkers とは独立。選択ツールバーに addGroup で「メモ」を足す) ----
+  // 保存は localStorage の aws-textbook-textnotes に {ページのパス: [{x:メモ本文, h:直近の見出しの id, o:見出しからの文字オフセット, q:引用文字列, t:時刻, p:ページ名}]}。
+  // 位置の数え方・復元はマーカーと同じ(見つからないものは保存したまま静かに無視する)。メモ同士は重ねない(重なる選択は既存のメモを開く)。
+  // メモの本文はすべて textContent で扱い、HTML として挿入しない。
+  var TN_KEY = "aws-textbook-textnotes", TN_MAX = 2000;
+  function tnStore() {
+    var v = readJSON(TN_KEY, {});
+    return v && typeof v === "object" && !Array.isArray(v) ? v : {};
+  }
+  function tnTotal() {
+    var all = tnStore(), n = 0;
+    Object.keys(all).forEach(function (k) { if (Array.isArray(all[k])) n += all[k].length; });
+    return n;
+  }
+  function tnValid(r) {
+    return !!(r && typeof r.q === "string" && r.q && typeof r.o === "number" && typeof r.x === "string" && r.x.trim());
+  }
+  // ページごとの文章メモをテキストにする([{path,title,recs}])
+  function tnToText(pages) {
+    var out = "AWS教科書 文章メモ(" + new Date().toISOString().slice(0, 10) + ")\n";
+    pages.forEach(function (pg) {
+      out += "\n■ " + pg.title + "(" + pg.path + ")\n";
+      pg.recs.forEach(function (r) {
+        out += "\n> " + r.q.replace(/\s+/g, " ").trim() + "\n" + r.x + "\n";
+      });
+    });
+    return out;
+  }
+  function tnDownload(name, text) {
+    var blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+    var url = URL.createObjectURL(blob), a = el("a");
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  // 表示設定パネルの「すべてのページの文章メモを消す」(文章メモのないページでも出す)
+  function setupTextNotePrefs() {
+    var panel = document.querySelector(".prefs-panel");
+    if (!panel) return;
+    var row = el("div", "prefs-row");
+    row.appendChild(el("span", "prefs-label", "選択した文章へのメモ"));
+    var clear = el("button", "prefs-clear");
+    clear.type = "button";
+    function label() {
+      var n = tnTotal();
+      clear.textContent = "すべてのページの文章メモを消す(" + n + "件)";
+      clear.disabled = !n;
+    }
+    clear.addEventListener("click", function () {
+      var n = tnTotal();
+      if (!n || !window.confirm("すべてのページの文章メモ(" + n + "件)を消します。元に戻せません。よろしいですか?")) return;
+      try { localStorage.removeItem(TN_KEY); } catch (e) {}
+      window.dispatchEvent(new Event("aws-textbook-textnotes-reset"));
+      label();
+    });
+    row.appendChild(clear);
+    panel.appendChild(row);
+    label();
+    window.addEventListener("aws-textbook-textnotes-changed", label);
+    var aa = document.querySelector(".tool-aa");
+    if (aa) aa.addEventListener("click", label);
+  }
+
+  function setupTextNotes(main, sbar, roots) {
+    var url = location.pathname;
+    var items = [], orphans = [], seq = 0, st = null, pop = null, flashT = 0;
+    var coarse = window.matchMedia ? matchMedia("(pointer: coarse)") : { matches: false };
+    var filter = {
+      acceptNode: function (n) {
+        var p = n.parentElement;
+        return !p || p.closest(MARK_EXCLUDE) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+      }
+    };
+
+    // ---- 文字位置(マーカーと同じ数え方。メモの印の <span> や <button> は文字を足さない) ----
+    function collect() {
+      var hs = main.querySelectorAll("h2[id], h3[id], h4[id]"), hi = 0;
+      var nodes = [], text = "", pos = 0, heads = [];
+      roots.forEach(function (rt) {
+        var w = document.createTreeWalker(rt, NodeFilter.SHOW_TEXT, filter), n;
+        while ((n = w.nextNode())) {
+          while (hi < hs.length && (hs[hi].compareDocumentPosition(n) & 4)) { heads.push({ id: hs[hi].id, pos: pos }); hi++; }
+          nodes.push({ n: n, s: pos, e: pos + n.length });
+          text += n.data;
+          pos += n.length;
+        }
+      });
+      for (; hi < hs.length; hi++) heads.push({ id: hs[hi].id, pos: pos });
+      return { nodes: nodes, text: text, heads: heads };
+    }
+    function headFor(s0, at) {
+      for (var i = s0.heads.length - 1; i >= 0; i--) if (s0.heads[i].pos <= at) return s0.heads[i];
+      return null;
+    }
+    function locate(s0, r) {
+      var head = null, i;
+      if (r.h) for (i = 0; i < s0.heads.length; i++) if (s0.heads[i].id === r.h) { head = s0.heads[i]; break; }
+      var first = s0.text.indexOf(r.q);
+      if (first < 0) return -1;
+      var want = (head ? head.pos : 0) + r.o, best = first, bd = Math.abs(first - want), at = first;
+      while ((at = s0.text.indexOf(r.q, at + 1)) >= 0) {
+        var d = Math.abs(at - want);
+        if (d < bd) { bd = d; best = at; }
+        if (at > want) break;
+      }
+      var unique = best === first && s0.text.indexOf(r.q, first + 1) < 0;
+      // 見出しが無い・離れすぎているときは、文章が1か所だけのときだけ採用する(別の場所に付けないため)
+      return (head && bd <= 4000) || unique ? best : -1;
+    }
+    function posOf(range) {
+      var fresh = collect();
+      if (!st || fresh.text !== st.text) return null;
+      var s = -1, e = -1;
+      fresh.nodes.forEach(function (nd) {
+        if (!range.intersectsNode(nd.n)) return;
+        var a = nd.n === range.startContainer ? range.startOffset : 0;
+        var b = nd.n === range.endContainer ? range.endOffset : nd.n.length;
+        if (b <= a) return;
+        if (s < 0) s = nd.s + a;
+        e = nd.s + b;
+      });
+      if (s < 0) return null;
+      while (s < e && /\s/.test(fresh.text.charAt(s))) s++;
+      while (e > s && /\s/.test(fresh.text.charAt(e - 1))) e--;
+      return e > s ? { s: s, e: e } : null;
+    }
+
+    // ---- 保存と復元 ----
+    function toRec(it) {
+      var h = headFor(st, it.s);
+      return { x: it.x, h: h ? h.id : "", o: it.s - (h ? h.pos : 0), q: st.text.slice(it.s, it.e), t: it.t, p: pageTitle() };
+    }
+    function persist() {
+      var recs = orphans.slice();
+      items.forEach(function (it) { recs.push(toRec(it)); });
+      var all = tnStore();
+      if (recs.length) all[url] = recs; else delete all[url];
+      writeJSON(TN_KEY, all);
+      window.dispatchEvent(new Event("aws-textbook-textnotes-changed"));
+    }
+    function loadItems() {
+      items = [];
+      orphans = [];
+      var recs = tnStore()[url];
+      recs = Array.isArray(recs) ? recs.filter(tnValid) : [];
+      var s0 = collect(), found = [];
+      recs.forEach(function (r) {
+        var at = locate(s0, r);
+        if (at < 0) orphans.push(r); else found.push({ x: r.x.slice(0, TN_MAX), s: at, e: at + r.q.length, t: r.t || Date.now(), rec: r });
+      });
+      found.sort(function (a, b) { return a.s - b.s; });
+      found.forEach(function (f) {
+        var last = items[items.length - 1];
+        if (last && f.s < last.e) { orphans.push(f.rec); return; }  // 重なって表示できないものも、保存からは消さない
+        f.id = ++seq;
+        items.push(f);
+      });
+    }
+
+    // ---- 画面への反映(<span class="usr-note"> で文字を包み、最後に鉛筆の印のボタンを置く。本文のテキスト自体は変えない) ----
+    function unwrapAll() {
+      var pins = main.querySelectorAll(".usr-note-pin");
+      for (var k = 0; k < pins.length; k++) pins[k].remove();
+      var ms = main.querySelectorAll("span.usr-note");
+      for (var i = 0; i < ms.length; i++) {
+        var m = ms[i], p = m.parentNode;
+        while (m.firstChild) p.insertBefore(m.firstChild, m);
+        p.removeChild(m);
+        p.normalize();
+      }
+    }
+    function wrap(it) {
+      var last = null;
+      for (var i = 0; i < st.nodes.length; i++) {
+        var nd = st.nodes[i];
+        if (nd.s >= it.e || nd.e <= it.s) continue;
+        var a = Math.max(it.s, nd.s) - nd.s, b = Math.min(it.e, nd.e) - nd.s;
+        if (!/\S/.test(nd.n.data.slice(a, b))) continue;
+        var mid = a > 0 ? nd.n.splitText(a) : nd.n;
+        if (b - a < mid.length) mid.splitText(b - a);
+        var m = el("span", "usr-note");
+        m.setAttribute("data-nid", it.id);
+        mid.parentNode.insertBefore(m, mid);
+        m.appendChild(mid);
+        last = m;
+      }
+      if (!last) return;
+      var pin = el("button", "usr-note-pin");
+      pin.type = "button";
+      pin.setAttribute("data-nid", it.id);
+      pin.setAttribute("aria-label", "この文章のメモを開く");
+      pin.title = "この文章のメモを開く";
+      var at = last.closest("a") || last;  // リンクの中にボタンを入れない
+      at.parentNode.insertBefore(pin, at.nextSibling);
+    }
+    function render() {
+      unwrapAll();
+      st = collect();
+      // 後ろから包む(前のほうの文字位置が、後ろの分割でずれないように)
+      for (var i = items.length - 1; i >= 0; i--) wrap(items[i]);
+      refreshUI();
+    }
+    function find(id) {
+      for (var i = 0; i < items.length; i++) if (items[i].id === id) return items[i];
+      return null;
+    }
+    function overlapping(pos) {
+      for (var i = 0; i < items.length; i++) if (items[i].s < pos.e && items[i].e > pos.s) return items[i];
+      return null;
+    }
+    function update(fn) {
+      fn();
+      items.sort(function (a, b) { return a.s - b.s; });
+      render();
+      persist();
+    }
+
+    // ---- メモの表示・編集(ポップアップ) ----
+    function closePop() {
+      if (pop) { pop.remove(); pop = null; }
+    }
+    function snippet(s, e, n) {
+      var t = st.text.slice(s, e).replace(/\s+/g, " ").trim();
+      return t.length > n ? t.slice(0, n) + "…" : t;
+    }
+    function placePop(rects) {
+      var fixed = coarse.matches;
+      pop.classList.toggle("is-sheet", fixed);
+      pop.style.left = pop.style.top = pop.style.width = "";
+      if (fixed || !rects.length) return;
+      var last = rects[rects.length - 1], vw = document.documentElement.clientWidth;
+      var w = Math.min(380, vw - 16);
+      var x = Math.max(8, Math.min(rects[0].left, vw - w - 8));
+      pop.style.width = w + "px";
+      pop.style.left = Math.round(x + window.pageXOffset) + "px";
+      pop.style.top = Math.round(last.bottom + 8 + window.pageYOffset) + "px";
+    }
+    // target: {id} 既存のメモ / {s,e} 新しいメモ
+    function openNote(target, rects, startEdit) {
+      closePop();
+      var it = target.id ? find(target.id) : null;
+      var s = it ? it.s : target.s, e = it ? it.e : target.e;
+      pop = el("div", "tn-pop");
+      pop.setAttribute("role", "dialog");
+      pop.setAttribute("aria-label", "選択した文章へのメモ");
+      var q = el("blockquote", "tn-quote");
+      q.textContent = snippet(s, e, 120);
+      pop.appendChild(q);
+      var body = el("div", "tn-body"), acts = el("div", "tn-acts");
+      pop.appendChild(body);
+      pop.appendChild(acts);
+      function btn(label, cls, fn) {
+        var b = el("button", "tn-btn" + (cls ? " " + cls : ""));
+        b.type = "button";
+        b.textContent = label;
+        b.addEventListener("click", fn);
+        acts.appendChild(b);
+        return b;
+      }
+      function view() {
+        pop.removeAttribute("data-edit");
+        body.textContent = "";
+        acts.textContent = "";
+        var p = el("p", "tn-text");
+        p.textContent = it.x;
+        body.appendChild(p);
+        btn("編集", "", function () { edit(); });
+        btn("削除", "tn-danger", function () {
+          if (!window.confirm("この文章のメモを消します。よろしいですか?")) return;
+          update(function () { items = items.filter(function (x) { return x.id !== it.id; }); });
+          closePop();
+        });
+        btn("閉じる", "", closePop);
+      }
+      function edit() {
+        pop.setAttribute("data-edit", "1");
+        body.textContent = "";
+        acts.textContent = "";
+        var ta = el("textarea", "tn-input");
+        ta.rows = 4;
+        ta.maxLength = TN_MAX;
+        ta.value = it ? it.x : "";
+        ta.setAttribute("aria-label", "この文章へのメモ");
+        ta.placeholder = "この文章について覚えておきたいことを書けます(複数行も可)";
+        body.appendChild(ta);
+        body.appendChild(el("p", "tn-hint", "メモはこの端末のブラウザにだけ保存されます。"));
+        var save = btn("保存", "tn-primary", function () {
+          var v = ta.value.slice(0, TN_MAX);
+          if (!v.trim()) { ta.focus(); return; }
+          if (it) {
+            update(function () { it.x = v; it.t = Date.now(); });
+          } else {
+            var made = { id: ++seq, x: v, s: s, e: e, t: Date.now() };
+            update(function () { items.push(made); });
+            it = made;
+          }
+          view();
+        });
+        btn("キャンセル", "", function () { if (it) view(); else closePop(); });
+        ta.addEventListener("input", function () { save.disabled = !ta.value.trim(); });
+        save.disabled = !ta.value.trim();
+        setTimeout(function () { ta.focus(); }, 0);
+      }
+      document.body.appendChild(pop);
+      if (it && !startEdit) view(); else edit();
+      placePop(rects || []);
+      if (!coarse.matches) pop.scrollIntoView({ block: "nearest" });
+    }
+    function rectsOfNote(id) {
+      var ms = main.querySelectorAll('span.usr-note[data-nid="' + id + '"]'), out = [];
+      Array.prototype.forEach.call(ms, function (m) {
+        var r = document.createRange();
+        r.selectNodeContents(m);
+        out = out.concat(sbar.rectsOf(r));
+      });
+      return out;
+    }
+
+    // ---- ツールバーに出す「メモ」の操作 ----
+    sbar.addGroup(function (ctx) {
+      if (ctx.kind !== "selection") return null;
+      var pos = posOf(ctx.range);
+      if (!pos) return null;
+      var hit = overlapping(pos);
+      var g = el("div", "sel-bar-group");
+      g.setAttribute("role", "group");
+      g.setAttribute("aria-label", "メモ");
+      var b = el("button", "sel-note");
+      b.type = "button";
+      b.innerHTML = '<span aria-hidden="true">✎</span> ' + (hit ? "メモを見る" : "メモ");
+      b.title = hit ? "選択範囲に重なるメモを開く" : "選択した文章にメモを付ける";
+      var rects = ctx.rects;
+      b.addEventListener("click", function () {
+        sbar.clearSelection();
+        sbar.hide();
+        if (hit) { var r = rectsOfNote(hit.id); openNote({ id: hit.id }, r.length ? r : rects, false); }
+        else openNote({ s: pos.s, e: pos.e }, rects, true);
+      });
+      g.appendChild(b);
+      return g;
+    });
+
+    // 印(鉛筆)を押すと開く。文章そのものを押しても開く(マーカー・リンクの上は、それぞれの操作を優先する)
+    document.addEventListener("click", function (e) {
+      var t = e.target.closest ? e.target.closest(".usr-note-pin, .usr-note") : null;
+      if (!t || !main.contains(t)) return;
+      var id = parseInt(t.getAttribute("data-nid"), 10);
+      if (!find(id)) return;
+      if (!t.classList.contains("usr-note-pin")) {
+        if (e.target.closest("a, mark.usr-mark")) return;
+        var sel = window.getSelection && window.getSelection();
+        if (sel && !sel.isCollapsed) return;
+      }
+      openNote({ id: id }, rectsOfNote(id), false);
+    });
+    // 外を押す・Esc で閉じる(編集中は入力を失わないよう、外を押しても閉じない)
+    document.addEventListener("mousedown", function (e) {
+      if (pop && !pop.hasAttribute("data-edit") && !pop.contains(e.target) &&
+          !(e.target.closest && e.target.closest(".usr-note, .usr-note-pin, .tn-item"))) closePop();
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && pop) closePop(); });
+    addEventListener("resize", closePop);
+
+    // ---- ページ見出しの下の「文章メモ」ボタンと、このページの文章メモの一覧 ----
+    var tools = main.querySelector(".page-head .page-tools");
+    var btnEl = null, list = null, countEl = null, wipe = null, exp = null;
+    function jump(it) {
+      var first = main.querySelector('span.usr-note[data-nid="' + it.id + '"]');
+      if (!first) return;
+      openAncestors(first);
+      if (first.closest("[hidden]")) {  // 運用シナリオの解説など、まだ表示していない章:見出しへ移ると sim.js が切り替える
+        var h = headFor(st, it.s);
+        if (h) location.hash = "#" + h.id;
+        return;
+      }
+      first.scrollIntoView({ block: "center", behavior: "smooth" });
+      var ms = main.querySelectorAll('span.usr-note[data-nid="' + it.id + '"]');
+      Array.prototype.forEach.call(ms, function (m) { m.classList.add("is-flash"); });
+      clearTimeout(flashT);
+      flashT = setTimeout(function () { Array.prototype.forEach.call(ms, function (m) { m.classList.remove("is-flash"); }); }, 1800);
+    }
+    function refreshUI() {
+      if (!btnEl) return;
+      var n = items.length;
+      countEl.hidden = !n;
+      countEl.textContent = n;
+      wipe.hidden = !(n || orphans.length);
+      exp.hidden = !n;
+      list.textContent = "";
+      items.forEach(function (it) {
+        var li = el("li", "tn-row");
+        var go = el("button", "tn-item");
+        go.type = "button";
+        var q = el("span", "tn-item-q");
+        q.textContent = snippet(it.s, it.e, 60);
+        var x = el("span", "tn-item-x");
+        x.textContent = it.x;
+        go.appendChild(q);
+        go.appendChild(x);
+        go.addEventListener("click", function () { jump(it); });
+        var ed = el("button", "tn-small", "編集");
+        ed.type = "button";
+        ed.addEventListener("click", function () { openNote({ id: it.id }, rectsOfNote(it.id), true); });
+        var del = el("button", "mk-del", "×");
+        del.type = "button";
+        del.setAttribute("aria-label", "このメモを消す");
+        del.title = "このメモを消す";
+        del.addEventListener("click", function () {
+          if (window.confirm("この文章のメモを消します。よろしいですか?")) update(function () { items = items.filter(function (v) { return v.id !== it.id; }); });
+        });
+        li.appendChild(go);
+        li.appendChild(ed);
+        li.appendChild(del);
+        list.appendChild(li);
+      });
+      if (orphans.length) list.appendChild(el("li", "mk-lost", "本文が変わったため、位置を見つけられないメモが" + orphans.length + "件あります(表示されません)。"));
+      if (!items.length && !orphans.length) list.appendChild(el("li", "mk-empty", "まだ文章メモはありません。"));
+    }
+    if (tools) {
+      btnEl = el("button", "page-tool", '<span aria-hidden="true">✎</span> 文章メモ <span class="mk-count" hidden></span>');
+      btnEl.type = "button";
+      btnEl.setAttribute("aria-expanded", "false");
+      btnEl.setAttribute("aria-controls", "tn-panel");
+      btnEl.title = "このページの文章メモの一覧";
+      countEl = btnEl.querySelector(".mk-count");
+      var panel = el("div", "mk-panel tn-panel");
+      panel.id = "tn-panel";
+      panel.hidden = true;
+      panel.appendChild(el("p", "mk-hint", "本文の文章を選ぶ(スマホは長押し)と出るバーの「メモ」で、その文章にメモを付けられます。メモはこの端末のブラウザにだけ保存されます。ページ全体のメモは「メモ」ボタンへ。"));
+      list = el("ul", "mk-list");
+      panel.appendChild(list);
+      exp = el("button", "page-tool", "このページの文章メモを書き出す(テキスト)");
+      exp.type = "button";
+      exp.addEventListener("click", function () {
+        tnDownload("aws-textbook-memo.txt", tnToText([{ path: url, title: pageTitle(), recs: items.map(toRec) }]));
+      });
+      panel.appendChild(exp);
+      wipe = el("button", "page-tool mk-wipe", "このページの文章メモをすべて消す");
+      wipe.type = "button";
+      wipe.addEventListener("click", function () {
+        if (window.confirm("このページの文章メモをすべて消します。よろしいですか?")) { closePop(); update(function () { items = []; orphans = []; }); }
+      });
+      panel.appendChild(wipe);
+      btnEl.addEventListener("click", function () {
+        var open = panel.hidden;
+        panel.hidden = !open;
+        btnEl.setAttribute("aria-expanded", open);
+      });
+      tools.appendChild(btnEl);
+      var head = tools.closest(".page-head");
+      var ref = main.querySelector(".mk-panel") || head;
+      if (ref && ref.parentNode) ref.parentNode.insertBefore(panel, ref.nextSibling); else main.insertBefore(panel, main.firstChild);
+    }
+    window.addEventListener("aws-textbook-textnotes-reset", function () { closePop(); items = []; orphans = []; render(); });
+    window.addEventListener("storage", function (e) {
+      if (e.key !== TN_KEY) return;
+      closePop();
+      loadItems();
+      render();
+    });
+
+    loadItems();
+    render();
   }
 
   function init() {
@@ -1657,6 +2129,7 @@
     if (main) { setupFigures(main); setupFolds(main); setupChapterFolds(main); buildReviewLists(); setupProgress(main); }
     reviewSyncers.forEach(function (f) { f(); });
     setupMarkPrefs();
+    setupTextNotePrefs();
     if (main) setupMarkers(main);
     addEventListener("aws-textbook-change", syncAll);
     addEventListener("storage", function (e) { if (e.key === BM_KEY || e.key === NOTE_KEY) syncAll(); });
