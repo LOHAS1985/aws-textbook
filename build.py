@@ -26,7 +26,7 @@ from pathlib import Path
 import buildcache
 from checks import check_pages, check_question_data, thin_page_report
 from coverage import build_coverage
-from diagrams import render_figures as _render_figures, text_width
+from diagrams import render_figures as _render_figures, text_width, badge as _dg_badge
 
 
 def render_figures(body, where, warnings):
@@ -474,6 +474,9 @@ try {{
   ["font", "lh", "width", "ls", "dys"].forEach(function (k) {{
     if (s[k]) document.documentElement.setAttribute("data-" + k, s[k]);
   }});
+  var hc = s.theme === "contrast" || (!s.theme && window.matchMedia && matchMedia("(prefers-contrast: more)").matches);
+  if (hc) document.documentElement.setAttribute("data-contrast", "1");
+  if (hc || s.cvd === "1") document.documentElement.setAttribute("data-cvd", "1");
 }} catch (e) {{}}
 </script>
 <link rel="stylesheet" href="{prefix}css/style.css">
@@ -1901,8 +1904,10 @@ def legend_swatch(kind):
                 'style="vertical-align:-1px"><line x1="1" y1="5" x2="21" y2="5" class="dg-line dg-dash"/></svg>')
     cls = {"accent": "dg-accent", "ok": "dg-ok", "ng": "dg-ng", "blue": "dg-blue", "box": "dg-box",
            "blank": "dg-blank"}[kind]
+    # 色以外での区別(style.css の html[data-cvd])では、枠の形・太さに加えて記号も凡例に出す
+    mark = _dg_badge(kind, 7, 7, 0.6) if kind in ("accent", "ok", "ng", "blue") else ""
     return ('<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" '
-            f'style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="{cls}"/></svg>')
+            f'style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="{cls}"/>{mark}</svg>')
 
 
 @buildcache.cached("figure_legend")

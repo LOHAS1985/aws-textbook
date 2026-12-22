@@ -15,6 +15,9 @@ try {
   ["font", "lh", "width", "ls", "dys"].forEach(function (k) {
     if (s[k]) document.documentElement.setAttribute("data-" + k, s[k]);
   });
+  var hc = s.theme === "contrast" || (!s.theme && window.matchMedia && matchMedia("(prefers-contrast: more)").matches);
+  if (hc) document.documentElement.setAttribute("data-contrast", "1");
+  if (hc || s.cvd === "1") document.documentElement.setAttribute("data-cvd", "1");
 } catch (e) {}
 </script>
 <link rel="stylesheet" href="../css/style.css">
@@ -64,16 +67,19 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </g>
 <g data-node="err">
 <rect x="340" y="40" width="150" height="52" rx="8" class="dg-ng"/>
+<g class="dg-bd dg-bd-ng" transform="translate(343 44)" aria-hidden="true"><circle r="9"/><path d="M-3.5,-3.5 L3.5,3.5 M3.5,-3.5 L-3.5,3.5"/></g>
 <text x="415" y="62" text-anchor="middle" class="dg-t">Access Denied</text>
 <text x="415" y="80" text-anchor="middle" class="dg-s">識別子つきの</text>
 </g>
 <g data-node="ts">
 <rect x="646" y="40" width="150" height="52" rx="8" class="dg-accent"/>
+<g class="dg-bd dg-bd-ac" transform="translate(649 44)" aria-hidden="true"><circle r="9"/><polygon points="0,-6 1.8,-2 6,-1.8 2.8,1 3.7,5.5 0,3.2 -3.7,5.5 -2.8,1 -6,-1.8 -1.8,-2"/></g>
 <text x="721" y="62" text-anchor="middle" class="dg-tb">Access</text>
 <text x="721" y="80" text-anchor="middle" class="dg-s">Troubleshooter</text>
 </g>
 <g data-node="fix">
 <rect x="952" y="40" width="150" height="52" rx="8" class="dg-ok"/>
+<g class="dg-bd dg-bd-ok" transform="translate(955 44)" aria-hidden="true"><circle r="9"/><path d="M-4,0.5 L-1,3.5 L4.5,-3.5"/></g>
 <text x="1027" y="62" text-anchor="middle" class="dg-t">原因を特定</text>
 <text x="1027" y="80" text-anchor="middle" class="dg-s">ポリシーを修正</text>
 </g>
@@ -87,7 +93,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </div>
 <figcaption>図1 識別子から拒否の原因をたどる流れ</figcaption>
 </figure>
-<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ng"/></svg> 失敗・非推奨・障害</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/><g class="dg-bd dg-bd-ac" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="0,-6 1.8,-2 6,-1.8 2.8,1 3.7,5.5 0,3.2 -3.7,5.5 -2.8,1 -6,-1.8 -1.8,-2"/></g></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/><g class="dg-bd dg-bd-ok" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><path d="M-4,0.5 L-1,3.5 L4.5,-3.5"/></g></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ng"/><g class="dg-bd dg-bd-ng" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><path d="M-3.5,-3.5 L3.5,3.5 M3.5,-3.5 L-3.5,3.5"/></g></svg> 失敗・非推奨・障害</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
 <dl>
 <dt>何がうれしいか</dt><dd>拒否の原因を、複数のポリシーや条件をまたいで素早く突き止められ、権限の修正にかかる時間が短くなります。</dd>
 <dt>試験・実務への影響</dt><dd>ポリシーの評価では、明示的な拒否が優先されることや、SCP・権限境界・セッションポリシーも判定に関わることが出題されます。原因調査の手段が増えたと押さえておきましょう。対応するサービスは限られるため、利用前にドキュメントで確認が必要です。</dd>

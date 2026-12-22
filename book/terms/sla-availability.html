@@ -15,6 +15,9 @@ try {
   ["font", "lh", "width", "ls", "dys"].forEach(function (k) {
     if (s[k]) document.documentElement.setAttribute("data-" + k, s[k]);
   });
+  var hc = s.theme === "contrast" || (!s.theme && window.matchMedia && matchMedia("(prefers-contrast: more)").matches);
+  if (hc) document.documentElement.setAttribute("data-contrast", "1");
+  if (hc || s.cvd === "1") document.documentElement.setAttribute("data-cvd", "1");
 } catch (e) {}
 </script>
 <link rel="stylesheet" href="../css/style.css">
@@ -85,6 +88,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </g>
 <g data-node="s">
 <rect x="374" y="40" width="150" height="52" rx="8" class="dg-ng"/>
+<g class="dg-bd dg-bd-ng" transform="translate(377 44)" aria-hidden="true"><circle r="9"/><path d="M-3.5,-3.5 L3.5,3.5 M3.5,-3.5 L-3.5,3.5"/></g>
 <text x="449" y="62" text-anchor="middle" class="dg-t">直列</text>
 <text x="449" y="80" text-anchor="middle" class="dg-s">約99.8%に下がる</text>
 </g>
@@ -98,6 +102,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </g>
 <g data-node="p">
 <rect x="374" y="168" width="150" height="52" rx="8" class="dg-ok"/>
+<g class="dg-bd dg-bd-ok" transform="translate(377 171)" aria-hidden="true"><circle r="9"/><path d="M-4,0.5 L-1,3.5 L4.5,-3.5"/></g>
 <text x="449" y="190" text-anchor="middle" class="dg-t">並列(2台)</text>
 <text x="449" y="208" text-anchor="middle" class="dg-s">約99.9999%に上がる</text>
 </g>
@@ -109,7 +114,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </div>
 <figcaption>図1 構成と可用性。直列(すべて動かないと使えない)では可用性を掛け算するので下がり、並列(どれか1つが動けばよい)では「すべてが同時に止まる確率」だけが残るので上がる。</figcaption>
 </figure>
-<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ng"/></svg> 失敗・非推奨・障害</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/><g class="dg-bd dg-bd-ok" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><path d="M-4,0.5 L-1,3.5 L4.5,-3.5"/></g></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ng"/><g class="dg-bd dg-bd-ng" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><path d="M-3.5,-3.5 L3.5,3.5 M3.5,-3.5 L-3.5,3.5"/></g></svg> 失敗・非推奨・障害</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
 <ul>
 <li><strong>直列</strong>:A × B(例:99.9% × 99.9% ≒ 99.8%)。部品が増えるほど下がる</li>
 <li><strong>並列</strong>:1 −(1 − A)×(1 − B)(例:1 − 0.001 × 0.001 = 99.9999%)。冗長化すると上がる</li>

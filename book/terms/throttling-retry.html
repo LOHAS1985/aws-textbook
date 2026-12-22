@@ -15,6 +15,9 @@ try {
   ["font", "lh", "width", "ls", "dys"].forEach(function (k) {
     if (s[k]) document.documentElement.setAttribute("data-" + k, s[k]);
   });
+  var hc = s.theme === "contrast" || (!s.theme && window.matchMedia && matchMedia("(prefers-contrast: more)").matches);
+  if (hc) document.documentElement.setAttribute("data-contrast", "1");
+  if (hc || s.cvd === "1") document.documentElement.setAttribute("data-cvd", "1");
 } catch (e) {}
 </script>
 <link rel="stylesheet" href="../css/style.css">
@@ -71,21 +74,25 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <svg viewBox="0 0 638 114" style="max-width:638px;min-width:520px" role="img" aria-label="図1 エクスポネンシャルバックオフ。待つ時間を倍々に伸ばしながらやり直し、実際の待ち時間にはランダムなずれ(ジッター)を加えて、リトライのタイミングを分散させる。"><defs><marker id="dgterms-throttling-retry-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
 <g data-node="r1">
 <rect x="34" y="38" width="130" height="52" rx="8" class="dg-ng"/>
+<g class="dg-bd dg-bd-ng" transform="translate(37 41)" aria-hidden="true"><circle r="9"/><path d="M-3.5,-3.5 L3.5,3.5 M3.5,-3.5 L-3.5,3.5"/></g>
 <text x="99" y="60" text-anchor="middle" class="dg-t">1回目</text>
 <text x="99" y="78" text-anchor="middle" class="dg-s">失敗</text>
 </g>
 <g data-node="r2">
 <rect x="184" y="38" width="130" height="52" rx="8" class="dg-ng"/>
+<g class="dg-bd dg-bd-ng" transform="translate(187 41)" aria-hidden="true"><circle r="9"/><path d="M-3.5,-3.5 L3.5,3.5 M3.5,-3.5 L-3.5,3.5"/></g>
 <text x="249" y="60" text-anchor="middle" class="dg-t">2回目</text>
 <text x="249" y="78" text-anchor="middle" class="dg-s">失敗</text>
 </g>
 <g data-node="r3">
 <rect x="334" y="38" width="130" height="52" rx="8" class="dg-ng"/>
+<g class="dg-bd dg-bd-ng" transform="translate(337 41)" aria-hidden="true"><circle r="9"/><path d="M-3.5,-3.5 L3.5,3.5 M3.5,-3.5 L-3.5,3.5"/></g>
 <text x="399" y="60" text-anchor="middle" class="dg-t">3回目</text>
 <text x="399" y="78" text-anchor="middle" class="dg-s">失敗</text>
 </g>
 <g data-node="r4">
 <rect x="484" y="38" width="130" height="52" rx="8" class="dg-ok"/>
+<g class="dg-bd dg-bd-ok" transform="translate(487 41)" aria-hidden="true"><circle r="9"/><path d="M-4,0.5 L-1,3.5 L4.5,-3.5"/></g>
 <text x="549" y="60" text-anchor="middle" class="dg-t">4回目</text>
 <text x="549" y="78" text-anchor="middle" class="dg-s">成功</text>
 </g>
@@ -99,7 +106,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </div>
 <figcaption>図1 エクスポネンシャルバックオフ。待つ時間を倍々に伸ばしながらやり直し、実際の待ち時間にはランダムなずれ(ジッター)を加えて、リトライのタイミングを分散させる。</figcaption>
 </figure>
-<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ng"/></svg> 失敗・非推奨・障害</span></p>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/><g class="dg-bd dg-bd-ok" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><path d="M-4,0.5 L-1,3.5 L4.5,-3.5"/></g></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ng"/><g class="dg-bd dg-bd-ng" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><path d="M-3.5,-3.5 L3.5,3.5 M3.5,-3.5 L-3.5,3.5"/></g></svg> 失敗・非推奨・障害</span></p>
 <p><strong>AWS SDK・AWS CLIには、この仕組みが最初から組み込まれています</strong>。設定で調整できるのは次の2つです。</p>
 <div class="table-wrap"><table>
 <tr><th>設定</th><th>内容</th></tr>

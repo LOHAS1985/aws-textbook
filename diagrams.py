@@ -18,6 +18,25 @@ OPTION_RE = re.compile(r"^(w|h|pad|cls|anchor|dy)=\S+$")
 STYLE_CLASS = {"box": "dg-box", "blue": "dg-blue", "accent": "dg-accent",
                "ok": "dg-ok", "ng": "dg-ng", "plain": None, "blank": "dg-blank"}
 
+# 色以外での区別(表示設定「色以外でも区別する」・高コントラストテーマ)で使う記号。ノードの左上の角に重ねる丸いバッジ。
+# 通常は display:none(style.css の .dg-bd)。フォントに頼らないよう、文字ではなく図形で描く
+BADGE_SHAPES = {
+    "ok": '<path d="M-4,0.5 L-1,3.5 L4.5,-3.5"/>',                                    # ✓
+    "ng": '<path d="M-3.5,-3.5 L3.5,3.5 M3.5,-3.5 L-3.5,3.5"/>',                      # ✕
+    "accent": '<polygon points="0,-6 1.8,-2 6,-1.8 2.8,1 3.7,5.5 0,3.2 -3.7,5.5 -2.8,1 -6,-1.8 -1.8,-2"/>',  # ★
+    "blue": '<polygon points="-2.5,-4.5 4.5,0 -2.5,4.5"/>',                           # ▶
+}
+BADGE_CLASS = {"ok": "dg-bd-ok", "ng": "dg-bd-ng", "accent": "dg-bd-ac", "blue": "dg-bd-bl"}
+# スタイルごとに出すバッジ。空欄(blank)は、構成演習の答え合わせで ok/ng に変わるので両方を用意する
+BADGE_KINDS = {"ok": ["ok"], "ng": ["ng"], "accent": ["accent"], "blue": ["blue"], "blank": ["ok", "ng"]}
+
+
+def badge(kind, cx, cy, scale=1.0):
+    t = f"translate({cx:.0f} {cy:.0f})" + (f" scale({scale})" if scale != 1.0 else "")
+    return (f'<g class="dg-bd {BADGE_CLASS[kind]}" transform="{t}" aria-hidden="true">'
+            f'<circle r="9"/>{BADGE_SHAPES[kind]}</g>')
+
+
 FIGURE_RE = re.compile(
     r'<figure class="figure" data-diagram>\s*(.*?)\s*(<figcaption>.*?</figcaption>)\s*</figure>', re.S)
 
@@ -135,6 +154,9 @@ class Diagram:
             if cls:
                 out.append(f'<rect x="{n["x"]:.0f}" y="{n["y"]:.0f}" width="{n["w"]:.0f}" '
                            f'height="{n["h"]:.0f}" rx="8" class="{cls}"/>')
+                # 色以外の区別用の記号(通常は非表示。rect のクラスに合うものだけを CSS で表示する)
+                for kind in BADGE_KINDS.get(n["style"], []):
+                    out.append(badge(kind, n["x"] + 3, n["y"] + 3))
             lines = [(t, "dg-tb" if n["style"] == "accent" else "dg-t", 18) for t in n["main"]]
             if n["sub"]:
                 lines.append((n["sub"], "dg-s", 17))

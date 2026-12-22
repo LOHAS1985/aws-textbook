@@ -15,6 +15,9 @@ try {
   ["font", "lh", "width", "ls", "dys"].forEach(function (k) {
     if (s[k]) document.documentElement.setAttribute("data-" + k, s[k]);
   });
+  var hc = s.theme === "contrast" || (!s.theme && window.matchMedia && matchMedia("(prefers-contrast: more)").matches);
+  if (hc) document.documentElement.setAttribute("data-contrast", "1");
+  if (hc || s.cvd === "1") document.documentElement.setAttribute("data-cvd", "1");
 } catch (e) {}
 </script>
 <link rel="stylesheet" href="../css/style.css">
@@ -75,15 +78,18 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <svg viewBox="0 0 718 114" style="max-width:718px;min-width:574px" role="img" aria-label="図1 RPOとRTO。RPOは障害の前の「失ってもよいデータの量」、RTOは障害の後の「止まってもよい時間」。どちらも小さくするほど、常に動かしておくリソースが増えてコストが上がる。"><defs><marker id="dgterms-dr-strategies-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
 <g data-node="bk">
 <rect x="34" y="38" width="150" height="52" rx="8" class="dg-ok"/>
+<g class="dg-bd dg-bd-ok" transform="translate(37 41)" aria-hidden="true"><circle r="9"/><path d="M-4,0.5 L-1,3.5 L4.5,-3.5"/></g>
 <text x="109" y="60" text-anchor="middle" class="dg-t">最後のバックアップ</text>
 <text x="109" y="78" text-anchor="middle" class="dg-s">ここまで戻せる</text>
 </g>
 <g data-node="dis">
 <rect x="289" y="44" width="150" height="40" rx="8" class="dg-ng"/>
+<g class="dg-bd dg-bd-ng" transform="translate(292 47)" aria-hidden="true"><circle r="9"/><path d="M-3.5,-3.5 L3.5,3.5 M3.5,-3.5 L-3.5,3.5"/></g>
 <text x="364" y="68" text-anchor="middle" class="dg-t">障害の発生</text>
 </g>
 <g data-node="rec">
 <rect x="544" y="44" width="150" height="40" rx="8" class="dg-ok"/>
+<g class="dg-bd dg-bd-ok" transform="translate(547 47)" aria-hidden="true"><circle r="9"/><path d="M-4,0.5 L-1,3.5 L4.5,-3.5"/></g>
 <text x="619" y="68" text-anchor="middle" class="dg-t">サービス再開</text>
 </g>
 <path d="M184.0,64.0 L289.0,64.0" class="dg-line" marker-end="url(#dgterms-dr-strategies-1)"/>
@@ -94,7 +100,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </div>
 <figcaption>図1 RPOとRTO。RPOは障害の前の「失ってもよいデータの量」、RTOは障害の後の「止まってもよい時間」。どちらも小さくするほど、常に動かしておくリソースが増えてコストが上がる。</figcaption>
 </figure>
-<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ng"/></svg> 失敗・非推奨・障害</span></p>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/><g class="dg-bd dg-bd-ok" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><path d="M-4,0.5 L-1,3.5 L4.5,-3.5"/></g></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ng"/><g class="dg-bd dg-bd-ng" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><path d="M-3.5,-3.5 L3.5,3.5 M3.5,-3.5 L-3.5,3.5"/></g></svg> 失敗・非推奨・障害</span></p>
 <p>RPOとRTOは別々に決まります。例えば、1時間ごとにバックアップしていればRPOは最大1時間ですが、そのバックアップから環境を作り直すのに4時間かかれば、RTOは4時間です。</p>
 
 <h3 id="c1-2">4つのDR戦略<a class="anchor" href="#c1-2" aria-label="この見出しへのリンク">#</a></h3>
@@ -118,6 +124,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </g>
 <g data-node="m">
 <rect x="529" y="43" width="145" height="52" rx="8" class="dg-accent"/>
+<g class="dg-bd dg-bd-ac" transform="translate(532 46)" aria-hidden="true"><circle r="9"/><polygon points="0,-6 1.8,-2 6,-1.8 2.8,1 3.7,5.5 0,3.2 -3.7,5.5 -2.8,1 -6,-1.8 -1.8,-2"/></g>
 <text x="602" y="64" text-anchor="middle" class="dg-tb">マルチサイト</text>
 <text x="602" y="82" text-anchor="middle" class="dg-s">本番と同規模で稼働</text>
 </g>
@@ -144,7 +151,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </div>
 <figcaption>図2 DR戦略の比較(下段はRTOの目安とコスト)。右に行くほど復旧が速く(RTO・RPOが小さく)なるが、待機させておくリソースが増えてコストが上がる。</figcaption>
 </figure>
-<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/><g class="dg-bd dg-bd-ac" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="0,-6 1.8,-2 6,-1.8 2.8,1 3.7,5.5 0,3.2 -3.7,5.5 -2.8,1 -6,-1.8 -1.8,-2"/></g></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
 <div class="table-wrap"><table class="stack">
 <tr><th>名称</th><th>DR側の状態</th><th>RTOの目安</th><th>RPOの目安</th><th>コスト</th></tr>
 <tr><td data-label="名称">バックアップと復元</td><td data-label="DR側の状態">バックアップだけを保管。障害時に環境を作り直す</td><td data-label="RTOの目安">数時間</td><td data-label="RPOの目安">バックアップの間隔(数時間)</td><td data-label="コスト">最小</td></tr>
@@ -193,6 +200,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <svg viewBox="0 0 871 228" style="max-width:871px;min-width:697px" role="img" aria-label="図3 DR戦略の選び方。要件を満たす中で、最もコストが低い戦略を選ぶ。試験では「最もコスト効率よく」と書かれていることが多い。"><defs><marker id="dgterms-dr-strategies-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
 <g data-node="q1">
 <rect x="34" y="84" width="150" height="40" rx="8" class="dg-blue"/>
+<g class="dg-bd dg-bd-bl" transform="translate(37 87)" aria-hidden="true"><circle r="9"/><polygon points="-2.5,-4.5 4.5,0 -2.5,4.5"/></g>
 <text x="109" y="108" text-anchor="middle" class="dg-t">RTO・RPOの要件</text>
 </g>
 <g data-node="q2">
@@ -205,6 +213,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </g>
 <g data-node="a1">
 <rect x="476" y="44" width="150" height="40" rx="8" class="dg-ok"/>
+<g class="dg-bd dg-bd-ok" transform="translate(479 47)" aria-hidden="true"><circle r="9"/><path d="M-4,0.5 L-1,3.5 L4.5,-3.5"/></g>
 <text x="551" y="68" text-anchor="middle" class="dg-t">バックアップと復元</text>
 </g>
 <g data-node="q4">
@@ -213,11 +222,13 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </g>
 <g data-node="a2">
 <rect x="697" y="78" width="150" height="52" rx="8" class="dg-ok"/>
+<g class="dg-bd dg-bd-ok" transform="translate(700 81)" aria-hidden="true"><circle r="9"/><path d="M-4,0.5 L-1,3.5 L4.5,-3.5"/></g>
 <text x="772" y="99" text-anchor="middle" class="dg-t">パイロットライト</text>
 <text x="772" y="117" text-anchor="middle" class="dg-t">ウォームスタンバイ</text>
 </g>
 <g data-node="a3">
 <rect x="697" y="164" width="150" height="40" rx="8" class="dg-accent"/>
+<g class="dg-bd dg-bd-ac" transform="translate(700 167)" aria-hidden="true"><circle r="9"/><polygon points="0,-6 1.8,-2 6,-1.8 2.8,1 3.7,5.5 0,3.2 -3.7,5.5 -2.8,1 -6,-1.8 -1.8,-2"/></g>
 <text x="772" y="188" text-anchor="middle" class="dg-tb">マルチサイト</text>
 </g>
 <path d="M184.0,90.4 L255.0,77.6" class="dg-line" marker-end="url(#dgterms-dr-strategies-3)"/>
@@ -232,7 +243,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 </div>
 <figcaption>図3 DR戦略の選び方。要件を満たす中で、最もコストが低い戦略を選ぶ。試験では「最もコスト効率よく」と書かれていることが多い。</figcaption>
 </figure>
-<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/><g class="dg-bd dg-bd-ac" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="0,-6 1.8,-2 6,-1.8 2.8,1 3.7,5.5 0,3.2 -3.7,5.5 -2.8,1 -6,-1.8 -1.8,-2"/></g></svg> 説明の中心</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/><g class="dg-bd dg-bd-ok" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><path d="M-4,0.5 L-1,3.5 L4.5,-3.5"/></g></svg> 成功・推奨・正常</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/><g class="dg-bd dg-bd-bl" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="-2.5,-4.5 4.5,0 -2.5,4.5"/></g></svg> 利用者・外部・送信元</span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> その他の構成要素</span></p>
 <ul>
 <li>要件(RTO・RPO)を満たす戦略のうち、<strong>最もコストが低いもの</strong>を選ぶ。</li>
 <li>切り替え手順は、実際に試さないと動くか分からない。AWS Fault Injection Service(FIS)で障害を起こす訓練や、AWS Backupの復元テストで、定期的に確かめる。</li>
