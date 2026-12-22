@@ -1,5 +1,5 @@
 // 全ページ共通の読みやすさ・使いやすさの機能(直接編集する)。
-// ・表示設定(テーマ・文字サイズ・説明の詳しさ・読み上げの速さ):ヘッダーの「Aa」ボタン。設定は localStorage に保存し、
+// ・表示設定(テーマ・文字サイズ・説明の詳しさ・読み上げの速さと声):ヘッダーの「Aa」ボタン。設定は localStorage に保存し、
 //   テーマ・文字サイズ・説明の詳しさは各ページの <head> の小さなスクリプトが描画前に反映する。
 //   説明の詳しさ(初学者向け/標準/上級者向け)は html の data-level に反映し、本文の class="adv"(上級者向け)・class="basic"(初学者向け)を
 //   CSS で出し分ける(既定の「標準」は全部表示。印刷・まとめ冊子・参考書は常に全部表示)
@@ -7,7 +7,8 @@
 //   data-width・data-ls・data-dys に反映し、CSS(style.css の「読みやすさの設定」)が見た目を変える。外部フォントは読み込まず、端末にある書体を指定する。
 //   既定は何も付けず今までの見た目。印刷は常に既定。描画前の反映は <head> の小さなスクリプト(build.py)
 // ・検索:ヘッダーの虫めがねでトップの全ページ検索へ。「/」キーでも移動する
-// ・読み上げ・印刷:サービス・用語・運用シナリオなどのページ見出しの下にボタンを出す
+// ・読み上げ・印刷:サービス・用語・運用シナリオなどのページ見出しの下にボタンを出す。読み上げは、読んでいる文・語のハイライト、
+//   各章の「この章を読む」、画面下のミニコントローラー(一時停止・段落スキップ・速さ 0.75〜2.0倍・声の選択)を備える(「読み上げ」ブロックの先頭のコメントを参照)
 // ・用語のポップアップ:本文中のサービス・用語へのリンクに、マウスを重ねる(スマホは1回タップ)と説明を出す
 //   (内容は build.py が作る js/glossary.js)
 // ・しおり・学習メモ:ページ見出しの下のボタン。localStorage に保存し、ヘッダーの「しおり」からマイページ(js/mypage.js)で見返す
@@ -76,7 +77,6 @@
   var THEMES = [["", "自動"], ["light", "ライト"], ["dark", "ダーク"], ["contrast", "高コントラスト"]];
   var SIZES = [["s", "小"], ["", "標準"], ["l", "大"], ["xl", "特大"]];
   var LEVELS = [["beginner", "初学者向け"], ["", "標準"], ["advanced", "上級者向け"]];
-  var RATES = [["0.8", "ゆっくり"], ["", "標準"], ["1.3", "速く"], ["1.6", "とても速く"]];
 
   // ---- 復習モード:強調語だけを目立たせる(対象の章は init で決める。対象がないページでは何もしない) ----
   var reviewChapters = [];
@@ -244,7 +244,7 @@
     btn.type = "button";
     btn.setAttribute("aria-label", "表示設定");
     btn.setAttribute("aria-expanded", "false");
-    btn.title = "表示設定(テーマ・文字サイズ・説明の詳しさ・フォント・行間・本文の幅・読み上げの速さ)";
+    btn.title = "表示設定(テーマ・文字サイズ・説明の詳しさ・フォント・行間・本文の幅・読み上げの速さと声)";
     var panel = el("div", "prefs-panel");
     panel.hidden = true;
     panel.setAttribute("role", "dialog");
@@ -258,7 +258,7 @@
     levelRow.appendChild(el("span", "prefs-hint", "初学者向けは試験向けの詳しい説明を、上級者向けは入門の補足を隠します。標準はすべて表示します。"));
     panel.appendChild(levelRow);
     addReadabilityRows(panel);
-    if ("speechSynthesis" in window) panel.appendChild(choiceRow("読み上げの速さ", "rate", RATES));
+    if (ttsOK) ttsPrefsRows(panel);
     panel.appendChild(bnavPrefRow());
     if (reviewChapters.length) {
       // 復習モード(強調だけを目立たせる)。ページ見出しの下のボタンとも連動する
@@ -306,153 +306,514 @@
     inner.appendChild(tools);
   }
 
-  // ---- 読み上げ ----
+  // ---- 読み上げ(位置のハイライト・章単位の再生・速さと声の選択。ここだけで完結する独立したブロック) ----
+  // ・読む単位は「段落」(見出し・p・li・dt・dd・図の説明・表の1行)。段落はさらに文(長い文は読点)で区切り、1文ずつ読み上げる
+  //   (Chrome で長い文が15秒ほどで止まる不具合を避けるため)。読み上げの位置(boundary イベント)が取れる環境では語も強調する
+  // ・位置の強調は CSS Custom Highlight API(::highlight(tts-sentence)・::highlight(tts-word))。本文の DOM は書き換えない。
+  //   使えない環境では、読んでいる段落に class="tts-now" を付けるだけ(段落単位)
+  // ・読まないもの:図(SVG。説明文 figcaption は読む)・コード・折りたたまれた章/節の本文・説明の詳しさの設定で隠れた段落・閉じたタブ
+  //   (運用シナリオの解説は「解説を読む」を開いたときだけ)。「この章を読む」は閉じた章を開いてから読む
   var BLOCKS = "h2, h3, h4, p, li, dt, dd, figcaption, tr";
-  var SKIP = ".backlinks, .graph-chapter, .page-toc, pre, svg, .ex-tabs, .ex-free, .anchor";
+  var SKIP = ".backlinks, .graph-chapter, .page-toc, pre, svg, .ex-tabs, .ex-free, .anchor, .tts-chap";
+  var TTS_NEST = "ul, ol, p, table, figure, dl, div, pre, svg, details, button, select, textarea, input, script, style, .anchor, .tts-chap";
+  var TTS_NEST_ROW = "svg, button, select, textarea, input, script, style, .anchor";
+  var TTS_MIN = 0.75, TTS_MAX = 2, TTS_STEP = 0.05;
+  var ttsOK = false;       // 読み上げが使える環境か(使えないときはボタンも設定も出さない)
+  var ttsVoices = [];      // 日本語(ja)の声
+  var ttsSyncers = [];     // 速さ・声が変わったとき、設定パネルとミニコントローラーの表示を合わせる関数
+  var ttsReader = null;    // setupReader が作る操作(章ごとのボタンが使う)
 
-  function blockText(e) {
-    if (e.tagName === "TR") {
-      var cells = e.querySelectorAll("th, td");
-      return Array.prototype.map.call(cells, function (c) { return c.textContent.trim(); }).filter(Boolean).join("、");
-    }
-    var c = e.cloneNode(true);
-    var drop = c.querySelectorAll("ul, ol, p, table, figure, dl, div, pre, svg, .anchor");
-    for (var i = 0; i < drop.length; i++) drop[i].remove();
-    return c.textContent.replace(/\s+/g, " ").trim();
+  function ttsInit() {
+    ttsOK = "speechSynthesis" in window && typeof window.SpeechSynthesisUtterance !== "undefined";
+    if (!ttsOK) return;
+    ttsLoadVoices();
+    try {
+      window.speechSynthesis.addEventListener("voiceschanged", function () { ttsLoadVoices(); ttsSync(); });
+    } catch (e) {}
+  }
+  function ttsLoadVoices() {
+    var vs = [];
+    try { vs = window.speechSynthesis.getVoices() || []; } catch (e) {}
+    ttsVoices = Array.prototype.filter.call(vs, function (v) { return /^ja([-_]|$)/i.test(v.lang || ""); });
+  }
+  function ttsSync() { for (var i = 0; i < ttsSyncers.length; i++) ttsSyncers[i](); }
+  function ttsRate() {
+    var r = parseFloat(prefs.rate);
+    if (!(r > 0)) r = 1;
+    return Math.min(TTS_MAX, Math.max(TTS_MIN, r));
+  }
+  function ttsSetRate(v) {
+    v = Math.min(TTS_MAX, Math.max(TTS_MIN, Math.round(v / TTS_STEP) * TTS_STEP));
+    v = Number(v.toFixed(2));
+    if (v === 1) delete prefs.rate; else prefs.rate = String(v);
+    save(prefs);
+    ttsSync();
+  }
+  function ttsVoice() {
+    var i;
+    if (prefs.voice) for (i = 0; i < ttsVoices.length; i++) if (ttsVoices[i].voiceURI === prefs.voice) return ttsVoices[i];
+    for (i = 0; i < ttsVoices.length; i++) if (ttsVoices[i].localService) return ttsVoices[i];
+    return ttsVoices[0] || null;
   }
 
-  function readingList(main) {
+  // 速さ(0.75〜2.0倍を0.05刻み)。表示設定のパネルとミニコントローラーで同じ値を共有する
+  function ttsRateInput() {
+    var box = el("div", "tts-rate");
+    var minus = el("button", "tts-step", "−"), plus = el("button", "tts-step", "+");
+    var inp = el("input"), out = el("output", "tts-rate-val");
+    minus.type = plus.type = "button";
+    minus.setAttribute("aria-label", "読み上げを遅くする");
+    plus.setAttribute("aria-label", "読み上げを速くする");
+    inp.type = "range";
+    inp.min = TTS_MIN; inp.max = TTS_MAX; inp.step = TTS_STEP;
+    inp.setAttribute("aria-label", "読み上げの速さ(0.75〜2.0倍)");
+    minus.addEventListener("click", function () { ttsSetRate(ttsRate() - TTS_STEP); });
+    plus.addEventListener("click", function () { ttsSetRate(ttsRate() + TTS_STEP); });
+    inp.addEventListener("input", function () { ttsSetRate(parseFloat(inp.value)); });
+    box.appendChild(minus);
+    box.appendChild(inp);
+    box.appendChild(plus);
+    box.appendChild(out);
+    ttsSyncers.push(function () {
+      var r = ttsRate();
+      inp.value = r;
+      out.textContent = r.toFixed(2).replace(/(\.\d)0$/, "$1") + "倍";
+      inp.setAttribute("aria-valuetext", out.textContent);
+    });
+    return box;
+  }
+  // 声(端末にある日本語の声から選ぶ。声が見つからないときは行ごと出さない)
+  function ttsVoiceSelect() {
+    var sel = el("select", "tts-voice");
+    sel.setAttribute("aria-label", "読み上げの声");
+    sel.addEventListener("change", function () {
+      if (sel.value) prefs.voice = sel.value; else delete prefs.voice;
+      save(prefs);
+      ttsSync();
+    });
+    ttsSyncers.push(function () {
+      sel.innerHTML = "";
+      var auto = el("option", "", "自動");
+      auto.value = "";
+      sel.appendChild(auto);
+      ttsVoices.forEach(function (v) {
+        var o = el("option");
+        o.value = v.voiceURI;
+        o.textContent = v.name + (v.localService ? "" : "(オンライン)");
+        sel.appendChild(o);
+      });
+      sel.value = prefs.voice && ttsVoices.some(function (v) { return v.voiceURI === prefs.voice; }) ? prefs.voice : "";
+      if (sel.parentNode) sel.parentNode.hidden = !ttsVoices.length;
+    });
+    return sel;
+  }
+  function ttsPrefsRows(panel) {
+    var row = el("div", "prefs-row");
+    row.appendChild(el("span", "prefs-label", "読み上げの速さ"));
+    row.appendChild(ttsRateInput());
+    row.appendChild(el("span", "prefs-hint", "0.75〜2.0倍。読み上げ中に変えると、次の文から反映します。"));
+    panel.appendChild(row);
+    var vrow = el("div", "prefs-row tts-voice-row");
+    vrow.appendChild(el("span", "prefs-label", "読み上げの声(日本語)"));
+    vrow.appendChild(ttsVoiceSelect());
+    panel.appendChild(vrow);
+    ttsSync();
+  }
+
+  // 要素が今読める状態か(折りたたみ・隠れた段落・閉じたタブは読まない。節の見出し=summary の中は読む)
+  function ttsVisible(e) {
+    if (e.closest("[hidden]")) return false;
+    for (var p = e.closest("details"); p; p = p.parentElement && p.parentElement.closest("details")) {
+      if (!p.open) {
+        var s = e.closest("summary");
+        if (!(s && s.parentNode === p)) return false;
+      }
+    }
+    var lv = e.closest(".adv, .basic");  // 説明の詳しさの設定で隠れている段落
+    if (lv && getComputedStyle(lv).display === "none") return false;
+    return e.getClientRects().length > 0;
+  }
+
+  // 読む段落の一覧。root の中を上から順に。ページ全体のときは、先頭にページの題名と一言説明を入れる
+  function ttsUnits(root, page) {
     var list = [];
-    var head = main.querySelector(".page-head h1");
-    if (head) list.push({ el: main.querySelector(".page-head"), text: head.textContent + "。" +
-      ((main.querySelector(".page-head .lead") || {}).textContent || "") });
-    var found = main.querySelectorAll("section.chapter :is(" + BLOCKS + ")");
+    if (page) {
+      var h1 = root.querySelector(".page-head h1");
+      if (h1) list.push({ el: h1, parts: [h1, root.querySelector(".page-head .lead")] });
+    }
+    var found = root.querySelectorAll((page ? "section.chapter " : "") + ":is(" + BLOCKS + ")");
     for (var i = 0; i < found.length; i++) {
       var e = found[i];
-      // 閉じているタブ(運用シナリオの解説など)は読まない
-      // 閉じている節(章の折りたたみ)の本文も読まない。節の見出し(summary の中)は読む
-      var folded = e.closest("details:not([open])") && !e.closest("summary");
-      var lv = e.closest(".adv, .basic");  // 説明の詳しさの設定で隠れている段落は読まない
-      if (lv && getComputedStyle(lv).display === "none") continue;
-      if (e.closest(SKIP) || e.closest("[hidden]") || folded || e.closest("tr") && e.tagName !== "TR") continue;
-      var text = blockText(e);
-      if (text) list.push({ el: e, text: text });
+      if (e.closest(SKIP) || e.closest("tr") && e.tagName !== "TR") continue;
+      if (!ttsVisible(e)) continue;
+      list.push({ el: e, parts: [e] });
     }
     return list;
   }
 
+  // 段落の文字列を作る。空白は1つにまとめ、文字ごとに「どのテキストノードの何文字目か」を覚える(強調の範囲を作るため)
+  function ttsBuild(unit) {
+    var e = unit.el, row = e.tagName === "TR";
+    var buf = [], nodes = [], offs = [], prevSpace = true, pendingSep = null, lastCell = null;
+    function virtual(str) {
+      if (!buf.length) return;
+      var n = nodes[nodes.length - 1], o = offs[offs.length - 1];
+      for (var k = 0; k < str.length; k++) { buf.push(str.charAt(k)); nodes.push(n); offs.push(o); }
+      prevSpace = false;
+    }
+    function trim() { while (buf.length && buf[buf.length - 1] === " ") { buf.pop(); nodes.pop(); offs.pop(); } }
+    unit.parts.forEach(function (part, pi) {
+      if (!part) return;
+      if (pi > 0 && buf.length) { trim(); if (!/[。.!?！？]$/.test(buf.join(""))) virtual("。"); }
+      var w = document.createTreeWalker(part, NodeFilter.SHOW_TEXT, {
+        acceptNode: function (n) {
+          for (var p = n.parentNode; p && p !== part && p !== e.parentNode; p = p.parentNode) {
+            if (p.nodeType === 1 && p.matches(row ? TTS_NEST_ROW : TTS_NEST)) return NodeFilter.FILTER_REJECT;
+          }
+          return NodeFilter.FILTER_ACCEPT;
+        }
+      });
+      for (var n = w.nextNode(); n; n = w.nextNode()) {
+        var cell = row ? n.parentNode.closest("th, td") : null;
+        if (row && cell !== lastCell) { lastCell = cell; pendingSep = "、"; }
+        var d = n.data;
+        for (var i = 0; i < d.length; i++) {
+          var ch = d.charAt(i);
+          if (/\s/.test(ch)) {
+            if (prevSpace || pendingSep) continue;
+            ch = " ";
+            prevSpace = true;
+          } else {
+            if (pendingSep) { trim(); virtual(pendingSep); pendingSep = null; }
+            prevSpace = false;
+          }
+          buf.push(ch); nodes.push(n); offs.push(i);
+        }
+      }
+    });
+    trim();
+    var text = buf.join("");
+    return { unit: unit, text: text, nodes: nodes, offs: offs, chunks: ttsChunks(text) };
+  }
+
+  // 文(。！？や「. 」)ごとに区切る。90文字を超える文は読点で区切る。読む文字(かな・漢字・英数字)が無い切れ端は捨てる
+  function ttsChunks(text) {
+    var out = [], start = 0, i, n = text.length;
+    function add(s, e) {
+      while (s < e && /\s/.test(text.charAt(s))) s++;
+      while (e > s && /\s/.test(text.charAt(e - 1))) e--;
+      if (e <= s) return;
+      if (e - s > 90) {
+        var cut = -1;
+        for (var k = s + 30; k < s + 90 && k < e; k++) if (/[、,，]/.test(text.charAt(k))) cut = k + 1;
+        if (cut < 0) cut = s + 90;
+        add(s, cut);
+        add(cut, e);
+        return;
+      }
+      if (/[0-9A-Za-z\u00c0-\u024f\u3040-\u30ff\u3400-\u9fff\uff10-\uff5a]/.test(text.slice(s, e))) out.push([s, e]);
+    }
+    for (i = 0; i < n; i++) {
+      var c = text.charAt(i);
+      var end = /[。！？!?]/.test(c) || c === "." && (i + 1 >= n || /\s/.test(text.charAt(i + 1))) && !/[0-9０-９]/.test(text.charAt(i - 1));  // 「3. 見出し」の番号では区切らない
+      if (!end) continue;
+      while (i + 1 < n && /[。！？!?.」』)）]/.test(text.charAt(i + 1))) i++;
+      add(start, i + 1);
+      start = i + 1;
+    }
+    add(start, n);
+    return out;
+  }
+
+  var ttsHasHL = typeof window.Highlight !== "undefined" && !!window.CSS && !!CSS.highlights;
+  function ttsHL(name, range) {
+    if (!ttsHasHL) return;
+    try {
+      if (range) CSS.highlights.set(name, new Highlight(range)); else CSS.highlights["delete"](name);
+    } catch (e) {}
+  }
+  function ttsRange(b, s, e) {
+    if (e <= s || !b.nodes[s] || !b.nodes[e - 1]) return null;
+    try {
+      var r = document.createRange();
+      r.setStart(b.nodes[s], b.offs[s]);
+      r.setEnd(b.nodes[e - 1], b.offs[e - 1] + 1);
+      return r;
+    } catch (x) { return null; }
+  }
+  var ttsSegmenter = null;
+  function ttsWordEnd(text, at, limit) {
+    if (ttsSegmenter === null) {
+      try { ttsSegmenter = typeof Intl !== "undefined" && Intl.Segmenter ? new Intl.Segmenter("ja", { granularity: "word" }) : false; } catch (e) { ttsSegmenter = false; }
+    }
+    var end = at + 1;
+    if (ttsSegmenter) {
+      try {
+        var s = ttsSegmenter.segment(text).containing(at);
+        if (s) end = Math.max(end, s.index + s.segment.length);
+      } catch (e) {}
+    } else {
+      var m = /^([A-Za-z0-9_.\-]+|[\u3040-\u309f]+|[\u30a0-\u30ff\u30fc]+|[\u3400-\u9fff]+)/.exec(text.slice(at, at + 20));
+      if (m) end = at + m[0].length;
+    }
+    return Math.min(end, limit);
+  }
+
   function setupReader(main, tools) {
-    if (!("speechSynthesis" in window)) return;
+    if (!ttsOK) return;
     var synth = window.speechSynthesis;
-    var list = null, index = 0, playing = false, token = 0, bar = null, status, playBtn;
-    var btn = el("button", "page-tool", '<span aria-hidden="true">▶</span> 読み上げ');
+    var st = { units: [], ui: 0, ci: 0, cur: null, playing: false, token: 0, page: true, sec: null, failures: 0, utt: null };
+    var bar = null, status, scopeLbl, playBtn, setPanel, setBtn;
+    var chapBtns = [];
+    var btn = el("button", "page-tool", "");
     btn.type = "button";
+    btn.title = "このページを最初から(少しスクロールしているときは画面の段落から)読み上げる。章ごとの「この章を読む」もあります";
     tools.appendChild(btn);
 
-    function voice() {
-      var vs = synth.getVoices().filter(function (v) { return /^ja/i.test(v.lang); });
-      return vs.filter(function (v) { return v.localService; })[0] || vs[0] || null;
+    function active() { return !!bar && !bar.hidden; }
+    function syncButtons() {
+      var pageOn = active() && st.page;
+      btn.innerHTML = pageOn ? '<span aria-hidden="true">■</span> 読み上げを止める' : '<span aria-hidden="true">▶</span> 読み上げ';
+      chapBtns.forEach(function (c) {
+        var on = active() && st.sec === c.sec;
+        c.btn.setAttribute("aria-pressed", on);
+        c.btn.querySelector(".tts-chap-long").textContent = on ? "読み上げを止める" : "この章を読む";
+        c.btn.querySelector(".tts-chap-short").textContent = on ? "止める" : "読む";
+        c.btn.firstChild.textContent = on ? "■" : "▶";
+      });
     }
-    function mark() {
-      var cur = main.querySelector(".tts-now");
-      if (cur) cur.classList.remove("tts-now");
-      if (!list[index]) return;
-      var e = list[index].el;
-      e.classList.add("tts-now");
-      var r = e.getBoundingClientRect();
-      if (r.top < 60 || r.bottom > innerHeight - 80) e.scrollIntoView({ block: "center", behavior: "smooth" });
-      status.textContent = (index + 1) + " / " + list.length;
+    function clearMarks() {
+      var cur = main.querySelectorAll(".tts-now");
+      for (var i = 0; i < cur.length; i++) cur[i].classList.remove("tts-now");
+      ttsHL("tts-sentence", null);
+      ttsHL("tts-word", null);
     }
-    var failures = 0;
-    function next(my) {
-      if (my !== token || !playing) return;
-      index++;
-      setTimeout(speak, 0);
+    // 読んでいる位置が画面の外に出たら、見える位置までスクロールする(ミニコントローラーの上に収める)
+    function reveal(rect) {
+      if (!rect || (!rect.width && !rect.height)) return;
+      var top = 64, bottom = (bar ? bar.getBoundingClientRect().top : innerHeight) - 16;
+      if (rect.top >= top && rect.bottom <= bottom) return;
+      var y;
+      if (rect.height > bottom - top) y = scrollY + rect.top - top - 8;
+      else y = scrollY + rect.top + rect.height / 2 - (top + bottom) / 2;
+      var calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: Math.max(0, y), behavior: calm ? "auto" : "smooth" });
     }
-    function speak() {
-      if (!playing) return;
-      if (index >= list.length) { stop(); return; }
-      mark();
-      var my = ++token;
-      var u = new SpeechSynthesisUtterance(list[index].text);
+    function present() {
+      var b = st.cur, c = b.chunks[st.ci];
+      clearMarks();
+      b.unit.el.classList.add("tts-now");
+      var r = ttsRange(b, c[0], c[1]);
+      ttsHL("tts-sentence", r);
+      reveal(r ? r.getBoundingClientRect() : b.unit.el.getBoundingClientRect());
+      status.textContent = (st.ui + 1) + " / " + st.units.length;
+    }
+    function showWord(b, c, ev) {
+      if (ev && ev.name && ev.name !== "word") return;
+      var at = c[0] + (ev.charIndex || 0);
+      if (at >= c[1]) return;
+      var len = ev.charLength > 0 ? ev.charLength : 0;
+      var end = len ? Math.min(at + len, c[1]) : ttsWordEnd(b.text, at, c[1]);
+      ttsHL("tts-word", ttsRange(b, at, end));
+    }
+    function speakChunk() {
+      var b = st.cur;
+      if (!b.nodes[0] || !b.nodes[0].isConnected) {  // マーカーの更新などで本文のノードが入れ替わったときは作り直す
+        var nb = ttsBuild(b.unit);
+        if (!nb.chunks.length) { go(st.ui + 1, 0, 1); return; }
+        st.cur = b = nb;
+        st.ci = Math.min(st.ci, nb.chunks.length - 1);
+      }
+      var c = b.chunks[st.ci];
+      present();
+      if (!st.playing) return;
+      var my = ++st.token;
+      var u = new SpeechSynthesisUtterance(b.text.slice(c[0], c[1]));
       u.lang = "ja-JP";
-      var v = voice();
-      if (v) u.voice = v;
-      u.rate = parseFloat(load().rate || "1");
-      u.onstart = function () { failures = 0; };
-      u.onend = function () { next(my); };
-      u.onerror = function (e) {
-        if (e.error === "interrupted" || e.error === "canceled") return;
-        // 音声が使えない環境では、何度も失敗するので止めて知らせる
-        if (++failures >= 3) {
-          pause();
-          status.textContent = "この端末では読み上げできません";
-          return;
-        }
-        next(my);
+      var v = ttsVoice();
+      if (v) { try { u.voice = v; } catch (e) {} }
+      u.rate = ttsRate();  // 1文ごとに読み直すので、読み上げ中に速さを変えると次の文から反映される
+      u.onstart = function () { st.failures = 0; };
+      u.onboundary = function (ev) { if (my === st.token && st.playing) showWord(b, c, ev); };
+      u.onend = function () {
+        if (my !== st.token || !st.playing) return;
+        ttsHL("tts-word", null);
+        if (st.ci + 1 < b.chunks.length) { st.ci++; speakChunk(); } else go(st.ui + 1, 0, 1);
       };
+      u.onerror = function (ev) {
+        if (my !== st.token) return;
+        if (ev.error === "interrupted" || ev.error === "canceled") return;
+        // 音声が使えない環境では何度も失敗するので、止めて知らせる
+        if (++st.failures >= 3) { pause(); status.textContent = "この端末では読み上げできません"; return; }
+        if (st.ci + 1 < b.chunks.length) { st.ci++; speakChunk(); } else go(st.ui + 1, 0, 1);
+      };
+      st.utt = u;  // 読み上げ中に Chrome が回収して終了イベントが来なくなるのを防ぐ
       synth.speak(u);
     }
+    // i番目の段落のci番目の文へ。読めない段落(折りたたまれた・隠れた・空)は dir の向きに飛ばす
+    function go(i, ci, dir) {
+      for (; i >= 0 && i < st.units.length; i += dir) {
+        var unit = st.units[i];
+        if (!ttsVisible(unit.el)) continue;
+        var b = ttsBuild(unit);
+        if (!b.chunks.length) continue;
+        st.ui = i;
+        st.cur = b;
+        st.ci = Math.min(ci, b.chunks.length - 1);
+        speakChunk();
+        return;
+      }
+      if (dir > 0) stop();
+    }
     function setPlaying(on) {
-      playing = on;
+      st.playing = on;
       playBtn.innerHTML = on ? "❚❚" : "▶";
       playBtn.setAttribute("aria-label", on ? "一時停止" : "再開");
+      playBtn.title = on ? "一時停止" : "再開";
     }
-    function play() { setPlaying(true); synth.cancel(); speak(); }
-    function pause() { setPlaying(false); token++; synth.cancel(); }
+    function play() { setPlaying(true); st.token++; synth.cancel(); speakChunk(); }
+    function pause() { setPlaying(false); st.token++; synth.cancel(); ttsHL("tts-word", null); }
     function stop() {
-      pause();
-      var cur = main.querySelector(".tts-now");
-      if (cur) cur.classList.remove("tts-now");
-      if (bar) bar.hidden = true;
+      if (bar) { setPlaying(false); bar.hidden = true; }
+      st.token++;
+      synth.cancel();
+      clearMarks();
+      document.body.classList.remove("tts-active");
+      st.sec = null;
+      st.page = true;
+      syncButtons();
     }
-    function move(d) {
-      index = Math.max(0, Math.min(list.length - 1, index + d));
-      if (playing) play(); else mark();
+    function skip(d) {
+      if (!st.cur) return;
+      st.token++;
+      synth.cancel();
+      var j = st.ui + d;
+      if (j < 0) j = st.ui;
+      if (j >= st.units.length) { stop(); return; }
+      go(j, 0, d);
     }
     function makeBar() {
       bar = el("div", "tts-bar");
+      bar.hidden = true;
       bar.setAttribute("role", "region");
       bar.setAttribute("aria-label", "読み上げ");
-      function b(label, text, fn) {
-        var x = el("button", "", text);
+      var row = el("div", "tts-row");
+      function b(label, text, fn, cls) {
+        var x = el("button", cls || "", text);
         x.type = "button";
         x.setAttribute("aria-label", label);
         x.title = label;
         x.addEventListener("click", fn);
-        bar.appendChild(x);
+        row.appendChild(x);
         return x;
       }
-      b("前の段落", "⏮", function () { move(-1); });
-      playBtn = b("一時停止", "❚❚", function () { if (playing) pause(); else play(); });
-      b("次の段落", "⏭", function () { move(1); });
+      b("前の段落", "⏮", function () { skip(-1); });
+      playBtn = b("一時停止", "❚❚", function () { if (st.playing) pause(); else play(); }, "tts-play");
+      b("次の段落", "⏭", function () { skip(1); });
+      var info = el("span", "tts-info");
+      scopeLbl = el("span", "tts-scope");
       status = el("span", "tts-status");
-      bar.appendChild(status);
+      info.appendChild(scopeLbl);
+      info.appendChild(status);
+      row.appendChild(info);
+      setBtn = b("速さ・声の設定", "⚙", function () {
+        setPanel.hidden = !setPanel.hidden;
+        setBtn.setAttribute("aria-expanded", !setPanel.hidden);
+      });
+      setBtn.setAttribute("aria-expanded", "false");
       b("読み上げを終了", "✕", stop);
+      bar.appendChild(row);
+      setPanel = el("div", "tts-set");
+      setPanel.hidden = true;
+      var rl = el("div", "tts-set-row", '<span class="tts-set-label">速さ</span>');
+      rl.appendChild(ttsRateInput());
+      setPanel.appendChild(rl);
+      var vl = el("div", "tts-set-row tts-voice-row", '<span class="tts-set-label">声</span>');
+      vl.appendChild(ttsVoiceSelect());
+      setPanel.appendChild(vl);
+      bar.appendChild(setPanel);
+      bar.addEventListener("keydown", function (e) { if (e.key === "Escape") { stop(); btn.focus(); } });
       document.body.appendChild(bar);
+      ttsSync();
     }
-    btn.addEventListener("click", function () {
-      list = readingList(main);
-      if (!list.length) return;
+    // 読み始める。units=読む段落の一覧、label=ミニコントローラーに出す範囲の名前
+    function begin(units, label, first, page, sec) {
+      if (!units.length) return;
       if (!bar) makeBar();
+      st.units = units;
+      st.page = page;
+      st.sec = sec || null;
+      st.cur = null;
+      st.ui = -1;
+      st.failures = 0;
+      scopeLbl.textContent = label;
       bar.hidden = false;
+      document.body.classList.add("tts-active");
+      setPlaying(true);
+      st.token++;
+      synth.cancel();
+      go(first, 0, 1);
+      syncButtons();
+    }
+    function startPage() {
+      if (active() && st.page) { stop(); return; }
+      var units = ttsUnits(main, true), first = 0;
       // 少しでもスクロールしていれば、画面に見えている段落から読む
-      index = 0;
       if (scrollY > 200) {
-        for (var i = 0; i < list.length; i++) {
-          if (list[i].el.getBoundingClientRect().bottom > 80) { index = i; break; }
+        for (var i = 0; i < units.length; i++) {
+          if (units[i].el.getBoundingClientRect().bottom > 80) { first = i; break; }
         }
       }
-      play();
-    });
+      begin(units, "ページ全体", first, true, null);
+    }
+    function playChapter(sec) {
+      if (active() && st.sec === sec) { stop(); return; }
+      var d = sec.querySelector(":scope > details.chap-fold");
+      if (d) d.open = true;  // 閉じた章は開いてから読む
+      var h2 = sec.querySelector("h2");
+      var name = h2 ? h2.cloneNode(true) : null;
+      if (name) { var an = name.querySelector(".anchor"); if (an) an.remove(); }
+      begin(ttsUnits(sec, false), name ? name.textContent.trim() : "この章", 0, false, sec);
+    }
+    btn.addEventListener("click", startPage);
+    syncButtons();
     // 本文の段落をダブルクリックすると、そこから読む(読み上げ中のみ)
     main.addEventListener("dblclick", function (e) {
-      if (!bar || bar.hidden || !list) return;
-      for (var i = 0; i < list.length; i++) {
-        if (list[i].el.contains(e.target)) { index = i; play(); return; }
+      if (!active()) return;
+      for (var i = 0; i < st.units.length; i++) {
+        if (st.units[i].el.contains(e.target)) { st.token++; synth.cancel(); setPlaying(true); go(i, 0, 1); return; }
       }
     });
-    addEventListener("pagehide", function () { synth.cancel(); });
+    addEventListener("pagehide", function () { st.token++; synth.cancel(); });
+    addEventListener("beforeunload", function () { synth.cancel(); });
+    ttsReader = {
+      addChapterButton: function (sec, b) { chapBtns.push({ sec: sec, btn: b }); syncButtons(); },
+      playChapter: playChapter
+    };
+  }
+
+  // 各章(h2)の見出しの横に「この章を読む」ボタンを付ける(見出しの文字は変えない。折りたたみの見出し=summary の中に置く)
+  function setupChapterReaders(main) {
+    if (!ttsReader || main.classList.contains("booklet") || main.classList.contains("quiz-page")) return;
+    var secs = main.querySelectorAll(":scope > section.chapter:not(.graph-chapter)");
+    Array.prototype.forEach.call(secs, function (sec) {
+      var h2 = sec.querySelector(":scope > h2, :scope > .chap-fold > summary > h2");
+      if (!h2 || sec.querySelector(".ex-item, .ex-tabs")) return;  // 運用シナリオの構成演習の章は読み上げの対象外
+      var b = el("button", "tts-chap",
+        '<span aria-hidden="true">▶</span><span class="tts-chap-long">この章を読む</span><span class="tts-chap-short" aria-hidden="true">読む</span>');
+      b.type = "button";
+      b.title = "この章だけを読み上げる(閉じている章は開きます)";
+      b.setAttribute("aria-pressed", "false");
+      b.addEventListener("click", function (e) {
+        e.preventDefault();  // 見出し(summary)の開閉にはしない
+        e.stopPropagation();
+        ttsReader.playChapter(sec);
+      });
+      b.addEventListener("keydown", function (e) { e.stopPropagation(); });
+      if (h2.parentNode.tagName === "SUMMARY") h2.parentNode.appendChild(b);
+      else { b.className += " tts-chap-solo"; h2.parentNode.insertBefore(b, h2.nextSibling); }
+      ttsReader.addChapterButton(sec, b);
+    });
   }
 
   function setupPageTools() {
@@ -2439,12 +2800,13 @@
 
   function init() {
     reviewChapters = findReviewChapters(document.querySelector("main"));
+    ttsInit();
     apply();
     setupHeader();
     setupPageTools();
     setupPopups();
     var main = document.querySelector("main");
-    if (main) { setupFigures(main); setupFolds(main); setupChapterFolds(main); buildReviewLists(); setupProgress(main); }
+    if (main) { setupFigures(main); setupFolds(main); setupChapterFolds(main); setupChapterReaders(main); buildReviewLists(); setupProgress(main); }
     reviewSyncers.forEach(function (f) { f(); });
     setupMarkPrefs();
     setupTextNotePrefs();

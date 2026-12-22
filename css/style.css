@@ -1269,22 +1269,6 @@ main:has(.svc-columns), body:has(.svc-columns) .site-header .inner { max-width: 
 }
 .page-tool:hover { border-color: var(--accent); color: var(--accent); }
 
-/* 読み上げ中の操作バーと、読んでいる段落 */
-.tts-bar {
-  position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 40;
-  display: flex; align-items: center; gap: 4px; padding: 6px 10px;
-  background: var(--surface); border: 1px solid var(--border-strong); border-radius: 999px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
-}
-.tts-bar[hidden] { display: none; }
-.tts-bar button {
-  width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--text);
-  font: inherit; font-size: 15px; cursor: pointer;
-}
-.tts-bar button:hover { background: var(--accent-soft); color: var(--accent); }
-.tts-status { font-size: 12px; color: var(--muted); min-width: 4.5em; text-align: center; font-variant-numeric: tabular-nums; }
-.tts-now { background: var(--accent-soft); box-shadow: 0 0 0 4px var(--accent-soft); border-radius: 4px; }
-
 /* 用語のポップアップ */
 a.has-pop { text-decoration-style: dotted; text-underline-offset: 3px; }
 .term-pop {
@@ -1846,6 +1830,93 @@ span.usr-note.is-flash { outline: 2px solid var(--accent); outline-offset: 1px; 
 }
 @media print {
   .swipe-hint { display: none !important; }
+}
+
+/* ---- 読み上げ(js/site.js の「読み上げ」ブロック。ここだけで完結する独立したブロック) ----
+   ・読んでいる段落(.tts-now)・読んでいる文(::highlight(tts-sentence))・読んでいる語(::highlight(tts-word))の強調
+   ・画面下のミニコントローラー(.tts-bar)と、各章の見出しの「この章を読む」ボタン(.tts-chap)
+   ・画面表示だけ。印刷では出さない(強調も消す)。高コントラストでは黄色の地に黒文字(7:1以上)と枠線で、色以外(枠・下線)でも区別する */
+:root { --tts-sent: #fde3c4; --tts-word: #f7b36b; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --tts-sent: #4a3520; --tts-word: #7a4f25; }
+}
+:root[data-theme="dark"] { --tts-sent: #4a3520; --tts-word: #7a4f25; }
+::highlight(tts-sentence) { background-color: var(--tts-sent); }
+::highlight(tts-word) { background-color: var(--tts-word); }
+.tts-now { background: var(--accent-soft); box-shadow: 0 0 0 4px var(--accent-soft); border-radius: 4px; }
+html[data-cvd] .tts-now { background: none; box-shadow: none; outline: 2px solid var(--accent); outline-offset: 3px; }
+html[data-cvd] ::highlight(tts-word) { text-decoration: underline; text-decoration-thickness: 2px; }
+
+.tts-bar {
+  position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 29;
+  box-sizing: border-box; width: min(560px, calc(100vw - 16px)); padding: 6px 8px;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); border-radius: 18px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+}
+.tts-bar[hidden], .tts-set[hidden], .tts-set-row[hidden] { display: none; }
+.tts-row { display: flex; align-items: center; gap: 2px; }
+.tts-row button {
+  flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%; background: transparent; color: var(--text);
+  font: inherit; font-size: 16px; line-height: 1; cursor: pointer;
+}
+.tts-row button:hover { background: var(--accent-soft); color: var(--accent); }
+.tts-row .tts-play { background: var(--accent); color: #111; }
+.tts-row .tts-play:hover { background: var(--accent); color: #111; filter: brightness(1.1); }
+.tts-info { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 0 6px; line-height: 1.35; }
+.tts-scope { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 700; }
+.tts-status { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tts-set { display: grid; gap: 8px; margin-top: 6px; padding: 8px 4px 2px; border-top: 1px solid var(--border); }
+.tts-set-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.tts-set-label { flex: none; width: 2em; font-size: 12px; font-weight: 700; color: var(--muted); }
+.tts-rate { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; }
+.tts-rate input[type="range"] { flex: 1; min-width: 0; height: 28px; margin: 0; accent-color: var(--accent); }
+.tts-step {
+  flex: none; width: 32px; height: 32px; padding: 0; border: 1px solid var(--border-strong); border-radius: 50%;
+  background: var(--surface); color: var(--text); font: inherit; font-size: 16px; line-height: 1; cursor: pointer;
+}
+.tts-step:hover { border-color: var(--accent); color: var(--accent); }
+.tts-rate-val { flex: none; min-width: 4.2em; text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; }
+.tts-voice {
+  flex: 1; min-width: 0; font: inherit; font-size: 13px; padding: 4px 6px; border: 1px solid var(--border-strong);
+  border-radius: 6px; background: var(--surface); color: var(--text);
+}
+.prefs-row.tts-voice-row[hidden] { display: none; }
+.tts-bar button:focus-visible, .tts-bar input:focus-visible, .tts-bar select:focus-visible, .tts-chap:focus-visible,
+.prefs-panel .tts-step:focus-visible, .prefs-panel .tts-rate input:focus-visible, .prefs-panel .tts-voice:focus-visible {
+  outline: 2px solid var(--focus); outline-offset: 2px;
+}
+body.tts-active { padding-bottom: 88px; }
+@media screen { html.bn-on body.tts-active { padding-bottom: calc(88px + var(--bn-size, 56px) + env(safe-area-inset-bottom, 0px)); } }
+body.tts-active .to-top, body.tts-active .read-resume { display: none; }
+
+.tts-chap {
+  flex: none; align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; margin-top: 0.4em;
+  font: inherit; font-size: 12px; line-height: 1.5; padding: 2px 10px; border: 1px solid var(--border-strong);
+  border-radius: 999px; background: var(--surface); color: var(--text); cursor: pointer; white-space: nowrap;
+}
+.tts-chap:hover { border-color: var(--accent); color: var(--accent); }
+.tts-chap[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+.tts-chap-short { display: none; }
+.tts-chap-solo { margin: 0 0 8px; }
+@media (max-width: 600px) {
+  .tts-chap-long { display: none; }
+  .tts-chap-short { display: inline; }
+}
+@media (prefers-reduced-motion: reduce) { .tts-bar { transition: none; } }
+@media screen {
+  html[data-contrast] ::highlight(tts-sentence) { background-color: var(--accent); color: #000; }
+  html[data-contrast] ::highlight(tts-word) { background-color: #fff; color: #000; text-decoration: underline; text-decoration-thickness: 2px; }
+  html[data-contrast] .tts-now { background: none; box-shadow: none; outline: 2px solid var(--accent); outline-offset: 3px; }
+  html[data-contrast] .tts-bar { border-width: 2px; box-shadow: none; }
+  html[data-contrast] .tts-row button:hover, html[data-contrast] .tts-row .tts-play { background: var(--accent); color: #000; }
+  html[data-contrast] .tts-chap, html[data-contrast] .tts-step, html[data-contrast] .tts-voice { border-color: #fff; border-width: 2px; }
+  html[data-contrast] .tts-chap[aria-pressed="true"] { background: var(--accent); color: #000; border-color: var(--accent); }
+  html[data-contrast] .tts-status, html[data-contrast] .tts-set-label { color: var(--text); }
+}
+@media print {
+  .tts-bar, .tts-chap { display: none !important; }
+  ::highlight(tts-sentence), ::highlight(tts-word) { background-color: transparent; }
+  body.tts-active { padding-bottom: 0; }
 }
 
 /* ---- 下部ナビゲーション(スマホ幅だけ。js/site.js の setupBottomNav。独立したブロック) ----
