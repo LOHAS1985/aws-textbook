@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AWS Account Management:閉鎖したアカウントを自分で再開できる | 2026年12月24日のAWSニュース | AWS教科書</title>
+<meta name="description" content="自分で閉鎖したアカウントを、閉鎖後の一定期間内ならサポートに連絡せず、ルートユーザーでコンソールから再開できるようになりました。">
+<script>
+// 表示設定(テーマ・文字サイズ・説明の詳しさ・フォント・行間・本文幅・表示言語など)を、画面が描かれる前に反映する(設定画面は js/site.js)
+try {
+  var s = JSON.parse(localStorage.getItem("aws-textbook-prefs") || "{}");
+  if (s.theme) document.documentElement.setAttribute("data-theme", s.theme);
+  if (s.size) document.documentElement.setAttribute("data-size", s.size);
+  if (s.level) document.documentElement.setAttribute("data-level", s.level);
+  ["font", "lh", "width", "ls", "dys"].forEach(function (k) {
+    if (s[k]) document.documentElement.setAttribute("data-" + k, s[k]);
+  });
+  if (s.lang === "en") { document.documentElement.setAttribute("lang", "en"); document.documentElement.setAttribute("data-lang", "en"); }
+  var hc = s.theme === "contrast" || (!s.theme && window.matchMedia && matchMedia("(prefers-contrast: more)").matches);
+  if (hc) document.documentElement.setAttribute("data-contrast", "1");
+  if (hc || s.cvd === "1") document.documentElement.setAttribute("data-cvd", "1");
+} catch (e) {}
+</script>
+<link rel="stylesheet" href="../css/style.css">
+<link rel="icon" type="image/png" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1d2127" media="(prefers-color-scheme: dark)">
+<script>
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  navigator.serviceWorker.register("../sw.js").catch(function () {});
+}
+</script>
+<script src="../js/site.js" defer></script>
+</head>
+<body>
+<header class="site-header" id="top">
+  <div class="inner">
+    <a class="site-title" href="../index.html" data-i18n="site.title">AWS教科書</a>
+    <nav class="site-nav"><a href="../services/index.html" data-i18n="nav.services">サービス</a><a href="../terms/index.html" data-i18n="nav.terms">用語</a><a href="../usecases/index.html" data-i18n="nav.usecases">運用シナリオ</a><a href="../news/index.html" class="current" data-i18n="nav.news">ニュース</a><a href="../exams/index.html" data-i18n="nav.exams">AWS認定資格</a><a href="../links.html" data-i18n="nav.links">公式リンク</a></nav>
+  </div>
+</header>
+<main>
+<div class="page-head hero">
+  <div class="hero-text">
+  <a class="category" href="index.html#cat1" data-i18n="cat.2026年12月">2026年12月</a>
+  <p class="news-date"><time datetime="2026-12-24" data-en="2026-12-24">2026年12月24日</time><span data-i18n="news.of">のAWSニュース</span></p>
+  <h1>AWS Account Management:閉鎖したアカウントを自分で再開できる</h1>
+  <p class="lead">自分で閉鎖したアカウントを、閉鎖後の一定期間内ならサポートに連絡せず、ルートユーザーでコンソールから再開できるようになりました。</p>
+  <div class="page-meta">
+  <p class="updated reading-time" data-i18n="meta.read" data-i18n-n="2">読む時間の目安:約2分</p>
+  <p class="updated"><span data-i18n="meta.updated">最終更新:</span><time datetime="2026-12-24">2026-12-24</time></p>
+  </div>
+  </div>
+</div>
+<section class="chapter">
+<h2 id="c1">1. 発表の内容<a class="anchor" href="#c1" aria-label="この見出しへのリンク">#</a></h2>
+<p>AWS アカウントを閉鎖しても、すぐには完全に削除されず「閉鎖後の期間」が設けられています。これまで、この期間内に誤って閉鎖したアカウントを戻すには、AWS サポートへの連絡が必要でした。</p>
+<p>今回、単独のアカウント・管理アカウント・メンバーアカウントのいずれでも、自分で閉鎖したものは、<a href="../terms/root-user.html">ルートユーザー</a>でサインインし、「アカウント」ページの「Reopen account」(アカウントを再開)から自分で再開できます。リンクされた AWS GovCloud (US) アカウントがあれば、一緒に再開されます。管理アカウントで<a href="../terms/iam-policy-evaluation.html">サービスコントロールポリシー(SCP)</a>を付ければ、メンバーアカウントが自分で再開するのを防げます。なお、管理アカウントから閉鎖したメンバーアカウントは、管理アカウントからサポートに連絡して再開します。GovCloud (US) と中国のリージョンでは使えません。</p>
+<figure class="figure">
+<div class="fig-scroll">
+<svg viewBox="0 0 1546 116" style="max-width:1546px;min-width:1237px" role="img" aria-labelledby="dgnews-2026-12-24-02-1-t dgnews-2026-12-24-02-1-d"><title id="dgnews-2026-12-24-02-1-t">図1 閉鎖後の期間内は自分で再開でき、メンバーの再開は SCP で止められる</title><desc id="dgnews-2026-12-24-02-1-d">構成要素は4個:これまで、アカウント閉鎖、Reopen account、SCP。つながりは3本:これまでからアカウント閉鎖へ(今回の発表)(点線)、アカウント閉鎖からReopen accountへ(期間内に再開)、SCPからReopen accountへ(防ぐ)(点線)。</desc><defs><marker id="dgnews-2026-12-24-02-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker></defs>
+<g data-node="before">
+<rect x="34" y="40" width="240" height="52" rx="8" class="dg-box"/>
+<text x="154" y="62" text-anchor="middle" class="dg-t">これまで</text>
+<text x="154" y="80" text-anchor="middle" class="dg-s">サポートに連絡</text>
+</g>
+<g data-node="close">
+<rect x="450" y="40" width="240" height="52" rx="8" class="dg-blue"/>
+<g class="dg-bd dg-bd-bl" transform="translate(453 44)" aria-hidden="true"><circle r="9"/><polygon points="-2.5,-4.5 4.5,0 -2.5,4.5"/></g>
+<text x="570" y="62" text-anchor="middle" class="dg-t">アカウント閉鎖</text>
+<text x="570" y="80" text-anchor="middle" class="dg-s">閉鎖後の期間へ</text>
+</g>
+<g data-node="reopen">
+<rect x="866" y="40" width="240" height="52" rx="8" class="dg-ok"/>
+<g class="dg-bd dg-bd-ok" transform="translate(869 44)" aria-hidden="true"><circle r="9"/><path d="M-4,0.5 L-1,3.5 L4.5,-3.5"/></g>
+<text x="986" y="62" text-anchor="middle" class="dg-t">Reopen account</text>
+<text x="986" y="80" text-anchor="middle" class="dg-s">ルートユーザーで再開</text>
+</g>
+<g data-node="scp">
+<rect x="1282" y="40" width="240" height="52" rx="8" class="dg-accent"/>
+<g class="dg-bd dg-bd-ac" transform="translate(1285 44)" aria-hidden="true"><circle r="9"/><polygon points="0,-6 1.8,-2 6,-1.8 2.8,1 3.7,5.5 0,3.2 -3.7,5.5 -2.8,1 -6,-1.8 -1.8,-2"/></g>
+<text x="1402" y="62" text-anchor="middle" class="dg-tb">SCP</text>
+<text x="1402" y="80" text-anchor="middle" class="dg-s">メンバーの再開を禁止</text>
+</g>
+<path d="M274.0,66.5 L450.0,66.5" class="dg-line dg-dash" marker-end="url(#dgnews-2026-12-24-02-1)"/>
+<text x="362" y="70" text-anchor="middle" class="dg-s dg-halo">今回の発表</text>
+<path d="M690.0,66.5 L866.0,66.5" class="dg-line" marker-end="url(#dgnews-2026-12-24-02-1)"/>
+<text x="778" y="70" text-anchor="middle" class="dg-s dg-halo">期間内に再開</text>
+<path d="M1282.0,66.5 L1106.0,66.5" class="dg-line dg-dash" marker-end="url(#dgnews-2026-12-24-02-1)"/>
+<text x="1194" y="70" text-anchor="middle" class="dg-s dg-halo">防ぐ</text>
+</svg>
+</div>
+<figcaption>図1 閉鎖後の期間内は自分で再開でき、メンバーの再開は SCP で止められる</figcaption>
+</figure>
+<p class="cat-desc fig-legend"><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-accent"/><g class="dg-bd dg-bd-ac" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="0,-6 1.8,-2 6,-1.8 2.8,1 3.7,5.5 0,3.2 -3.7,5.5 -2.8,1 -6,-1.8 -1.8,-2"/></g></svg> <span data-i18n="legend.accent">説明の中心</span></span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-ok"/><g class="dg-bd dg-bd-ok" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><path d="M-4,0.5 L-1,3.5 L4.5,-3.5"/></g></svg> <span data-i18n="legend.ok">成功・推奨・正常</span></span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-blue"/><g class="dg-bd dg-bd-bl" transform="translate(7 7) scale(0.6)" aria-hidden="true"><circle r="9"/><polygon points="-2.5,-4.5 4.5,0 -2.5,4.5"/></g></svg> <span data-i18n="legend.blue">利用者・外部・送信元</span></span><span class="fig-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="vertical-align:-2px"><rect x="1" y="1" width="12" height="12" rx="3" class="dg-box"/></svg> <span data-i18n="legend.box">その他の構成要素</span></span><span class="fig-item"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true" focusable="false" style="vertical-align:-1px"><line x1="1" y1="5" x2="21" y2="5" class="dg-line dg-dash"/></svg> <span data-i18n="legend.dash">点線の矢印(使われない・切り替え前・補足)</span></span></p>
+<dl>
+<dt>何がうれしいか</dt><dd>誤って閉鎖したときも、サポートの返事を待たずに素早く戻せます。</dd>
+<dt>試験・実務への影響</dt><dd>アカウントの閉鎖・再開は組織のガバナンスに関わります。メンバーアカウントの操作を SCP で制限する考え方とあわせて押さえましょう。</dd>
+<dt>関連するページ</dt><dd><a href="../services/organizations.html">AWS Organizations</a>、<a href="../terms/root-user.html">ルートユーザー</a>、<a href="../terms/iam-policy-evaluation.html">IAM ポリシーの評価</a>、<a href="../usecases/org-guardrails.html">運用シナリオ(組織のガードレール)</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/aws-account-management-self-service-reopening/">AWS Account Management now supports self-service account reopening</a>(2026-12-23)</dd>
+</dl>
+</section>
+<nav class="pager">
+  <a class="prev" href="2026-12-24-01.html"><span class="label"><span data-i18n="pager.prev">← 前へ</span> <span data-en="2026-12-24">2026年12月24日</span></span><span>AWS Organizations:管理アカウントのプライマリメールの変更に複数人の承認を求められる</span></a>
+  <a class="toc" href="index.html" data-i18n="pager.toc">目次へ戻る</a>
+  <a class="next" href="2026-12-24-03.html"><span class="label"><span data-i18n="pager.next">次へ →</span> <span data-en="2026-12-24">2026年12月24日</span></span><span>Amazon Cognito:1つのブランディングを複数のアプリクライアントで共有できる</span></a>
+</nav>
+</main>
+<a class="to-top" href="#top" aria-label="ページの先頭へ">↑</a>
+</body>
+</html>
