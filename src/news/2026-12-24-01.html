@@ -1,0 +1,25 @@
+<!-- title: AWS Organizations:管理アカウントのプライマリメールの変更に複数人の承認を求められる -->
+<!-- category: 2026年12月 -->
+<!-- lead: 管理アカウントのプライマリメールアドレスを変えるとき、IAM Identity Center のユーザーによる承認チームの承認を必須にでき、1人の操作だけでは変更できなくなります。 -->
+<section class="chapter">
+<h2>1. 発表の内容</h2>
+<p>AWS Organizations の管理アカウントには、連絡や復旧の窓口になるプライマリメールアドレスがあります。これまでは<a href="../terms/root-user.html">ルートユーザー</a>だけが変更でき、認証情報を持つ人が1人で書き換えられました。このアドレスを乗っ取られるとパスワードの再設定などでアカウントを奪われるおそれがあるため、重要な操作です。</p>
+<p>今回、マルチパーティ承認(Multi-party approval)を有効にすると、変更の申請はルートユーザーか、必要な権限を持つ IAM ロールから出せるようになり、承認チーム(IAM Identity Center のユーザー)の承認が集まるまで変更されません。申請者がメールを確認すると承認セッションが自動で始まり、チームに通知されます。承認されれば変更が自動で反映され、24時間以内に承認されなければ元のアドレスのままです。承認の記録は監査証跡として残ります。追加料金なしで、商用リージョンすべてで使えます。</p>
+<figure class="figure" data-diagram>
+grid 260 85
+node before 0 0 box "これまで" "ルートユーザー1人で変更"
+node req 1.6 0 blue "申請者" "ルート / IAM ロール"
+node team 3.2 0 accent "承認チーム" "Identity Center のユーザー"
+node mail 4.8 0 ok "メールを更新" "24時間以内に承認"
+edge before req "今回の発表" dash
+edge req team "変更を申請"
+edge team mail "承認"
+<figcaption>図1 承認チームの承認が集まって初めてプライマリメールが変わる</figcaption>
+</figure>
+<dl>
+<dt>何がうれしいか</dt><dd>1人の誤操作や認証情報の漏えいだけでは、アカウントの連絡先を書き換えられません。承認の履歴も残るので、監査にも役立ちます。</dd>
+<dt>試験・実務への影響</dt><dd>重要な操作を1人に任せない「職務分掌」と最小権限の考え方に当たります。ルートユーザーでしかできない操作の保護策として整理しておきましょう。</dd>
+<dt>関連するページ</dt><dd><a href="../services/organizations.html">AWS Organizations</a>、<a href="../terms/root-user.html">ルートユーザー</a>、<a href="../services/identity-center.html">AWS IAM Identity Center</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/multi-party-approval-primary-email/">AWS Organizations now protects primary email with multi-party approval</a>(2026-12-22)</dd>
+</dl>
+</section>
