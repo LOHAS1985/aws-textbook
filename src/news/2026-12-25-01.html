@@ -1,0 +1,26 @@
+<!-- title: Amazon ECS:Service Connect が FIPS モードに対応 -->
+<!-- category: 2026年12月 -->
+<!-- lead: ECS Service Connect のサービス間通信を、FIPS で承認された暗号スイートだけで暗号化できるようになりました。 -->
+<section class="chapter">
+<h2>1. 発表の内容</h2>
+<p>ECS Service Connect は、ECS 上のサービス同士を名前で呼び合えるようにする機能です。TLS を有効にすると、サービス間の通信が暗号化されます。FIPS は、暗号を扱う仕組みに対する米国・カナダ政府の標準で、FedRAMP のような基準が求められるシステムで使われます。</p>
+<p>今回、FIPS 対応のコンピューティング上でタスクが動くとき、Service Connect が FIPS で承認された AES-GCM の暗号スイートだけを受け付けるよう自動で設定されます。アプリケーションのコードや API の変更は要りません。有効にする方法は実行基盤ごとに違います。Fargate はアカウント設定の fargateFIPSMode、ECS Managed Instances はキャパシティプロバイダーの作成時の fipsEnabled、EC2 は最新の ECS 最適化 AMI を使ったコンテナインスタンスの OS 側の設定です。タスクは起動時に設定を取り込むので、既存のサービスは有効にしたあとで再デプロイします。</p>
+<p>追加料金はありませんが、Service Connect TLS が使う AWS Private CA には通常の料金がかかります。EC2 は Service Connect が使える全リージョンで、Fargate と Managed Instances は AWS GovCloud (US) リージョンで使えます。</p>
+<figure class="figure" data-diagram>
+grid 260 85
+node a 0 0 blue "サービスA" "クライアント側タスク"
+node sc 1.6 0 accent "Service Connect" "TLS・FIPS モード"
+node b 3.2 0 box "サービスB" "接続先タスク"
+node ca 1.6 1.1 box "Private CA" "TLS 証明書を発行"
+edge a sc "FIPS 承認の暗号のみ"
+edge sc b "暗号化して転送"
+edge ca sc "証明書" dash
+<figcaption>図1 FIPS モードでは、サービス間の TLS が承認された暗号スイートだけになる</figcaption>
+</figure>
+<dl>
+<dt>何がうれしいか</dt><dd>コンプライアンス上 FIPS が必須のワークロードでも、サービス間通信の暗号化を ECS の標準機能だけで満たせます。アプリの改修や、独自のプロキシの用意が要りません。</dd>
+<dt>試験・実務への影響</dt><dd>転送中のデータの暗号化(TLS)と、規制への対応を結び付けて整理する題材です。FIPS 対応は実行基盤ごとに設定の場所が違い、既存のタスクは再デプロイで反映される点も押さえておきましょう。</dd>
+<dt>関連するページ</dt><dd><a href="../services/ecs.html">Amazon ECS</a>、<a href="../terms/encryption.html">暗号化</a></dd>
+<dt>元の発表</dt><dd><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/ecs-service-connect-fipsmode/">Amazon ECS Service Connect now supports FIPS mode for service-to-service communication</a>(2026-12-23)</dd>
+</dl>
+</section>
